@@ -263,7 +263,12 @@ describe('kurzusoldal — akciós kapcsoló', () => {
     expect(html).toContain('BARION')
     expect(html).not.toContain('priceValidUntil')
     expect(html).not.toContain('kc-course-buybox')
-    expect(html).not.toContain('kc-course-breadcrumb')
+    // A fotós sablon is morzsát kap (2026-11-28, a témakurzusok helye miatt):
+    // a sötét fejléc ELŐTT, és felső kurzus nélkül a lapos, kétszintű lánc.
+    expect(html).toContain(
+      '<nav aria-label="Morzsamenü" class="kc-course-breadcrumb kc-course-breadcrumb--band"><ol role="list"><li><a href="/kurzusok">Kurzusok</a></li><li aria-current="page">Akciós kéztorna</li></ol></nav>',
+    )
+    expect(html.indexOf('kc-course-breadcrumb')).toBeLessThan(html.indexOf('kc-promo-hero'))
   })
 
   it('kikapcsolt akciónál a rendes kurzusoldal a rendes árral, priceValidUntil nélkül', async () => {

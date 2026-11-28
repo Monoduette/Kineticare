@@ -1,9 +1,12 @@
+import type { CourseParentLink } from '../../../lib/course-breadcrumb'
 import type { CourseCtaState } from '../../../lib/courses'
 import { ctaLabel } from '../../../lib/cta-vocabulary'
 import type { Media } from '../../../payload-types'
 import { MediaImage } from '../../content/MediaImage'
 import { Button } from '../../ui/Button'
 import { Container } from '../../ui/Container'
+import { CourseOwnerSignIn } from '../CourseOwnerSignIn'
+import { CoursePartOf } from '../CoursePartOf'
 import { PromoPrice } from './PromoPrice'
 
 /**
@@ -29,8 +32,9 @@ import { PromoPrice } from './PromoPrice'
  *     és a „mit kapok" a gomb KÖZELÉBEN csökkenti a kockázatérzetet).
  * A CTA-ágak a `resolveCourseCta` állapotgépből jönnek, itt csak
  * megjelenítés van: `buy` → gomb a pénztárba; `purchased` → a lejátszó
- * gombja + a „már megvetted" mondat; nem cselekvő ág → csak a magyarázat,
- * gomb nélkül (docs/ui-sztenderdek.md Á-3).
+ * gombja + a „már megvetted" mondat; `included` → a magyarázó mondat, alatta
+ * a megvett teljes program gombja (§3.2 #49); nem cselekvő ág → csak a
+ * magyarázat, gomb nélkül (docs/ui-sztenderdek.md Á-3).
  */
 export interface PromoHeroProps {
   title: string
@@ -63,6 +67,10 @@ export interface PromoHeroProps {
    * „Ár:" (a jelzés csak akkor igaz, ha az akció valóban él).
    */
   promoActive?: boolean
+  /** Témakurzusnál a teljes program („része” mondat a lead után), különben null. */
+  partOf?: CourseParentLink | null
+  /** Kijelentkezett látogatónak, témakurzuson: a belépő link a vásárlógomb alatt. */
+  ownerSignInHref?: string | null
 }
 
 export const PROMO_HERO_TITLE_ID = 'kurzus-cim'
@@ -81,6 +89,8 @@ export function PromoHero({
   guaranteeLabel,
   facts,
   promoActive = true,
+  partOf = null,
+  ownerSignInHref = null,
 }: PromoHeroProps) {
   const trustRows = [...(guaranteeLabel === null ? [] : [guaranteeLabel]), ...facts]
   return (
@@ -115,6 +125,9 @@ export function PromoHero({
             {title}
           </h1>
           {lead ? <p className="kc-promo-hero__lead">{lead}</p> : null}
+          {partOf !== null ? (
+            <CoursePartOf className="kc-promo-hero__partof" parent={partOf} />
+          ) : null}
 
           <div className="kc-promo-hero__purchase">
             <PromoPrice
@@ -129,6 +142,11 @@ export function PromoHero({
                 sora): kis kijelzőn a második gomb levágása ne mutassa a sávot,
                 amíg a vásárlógomb teljesen látszik (Codex, #278). */}
             <div className="kc-promo-hero__cta">
+              {/* A magyarázó mondat a gomb FÖLÖTT (§3.2 #49): előbb az ok, aztán
+                  a cselekvés. A nem cselekvő ágakon nincs gomb, csak a mondat. */}
+              {cta.note !== null ? (
+                <p className="kc-promo-hero__note kc-promo-hero__note--lead">{cta.note}</p>
+              ) : null}
               <div className="kc-promo-hero__actions">
                 {/* A felirat a szótárból, a CTA-ág szerint (§3.2 #1 / #8) — a
                     `resolveCourseCta` ugyanezt adja a `label` mezőben; a két
@@ -159,7 +177,9 @@ export function PromoHero({
                   </Button>
                 ) : null}
               </div>
-              {cta.note !== null ? <p className="kc-promo-hero__note">{cta.note}</p> : null}
+              {cta.kind === 'buy' && ownerSignInHref !== null ? (
+                <CourseOwnerSignIn className="kc-promo-hero__signin" href={ownerSignInHref} />
+              ) : null}
               {cta.kind === 'purchased' ? (
                 <p className="kc-promo-hero__note">
                   Már megvetted ezt a kurzust. A lejátszóban éred el.

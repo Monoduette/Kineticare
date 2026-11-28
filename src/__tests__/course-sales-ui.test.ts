@@ -10,6 +10,8 @@ import { CourseFitCheck } from '../components/courses/CourseFitCheck'
 import { CourseGuarantee } from '../components/courses/CourseGuarantee'
 import { CourseHowItWorks } from '../components/courses/CourseHowItWorks'
 import { CourseJumpNav } from '../components/courses/CourseJumpNav'
+import { PARENT_OWNER_SIGN_IN_NOTE } from '../components/courses/CourseOwnerSignIn'
+import { ctaLabel } from '../lib/cta-vocabulary'
 import type { CurriculumModule } from '../lib/curriculum/curriculum'
 import { formatPriceHuf } from '../lib/format-price'
 import type { Product } from '../payload-types'
@@ -154,6 +156,40 @@ describe('CourseBuybox — a lap egyetlen elsődleges célja', () => {
     expect(owned).toContain('A lejátszóban éred el.')
     expect(owned).not.toContain('/penztar?termek=42')
     expect(owned).not.toMatch(/[–—]/)
+  })
+
+  it('a program birtokosa: a mondat a gomb FÖLÖTT, a cím nem link, a gomb a programra visz (§3.2 #49)', () => {
+    const owned = buybox({ includedIn: { id: 1, title: 'Otthoni KézRehab Program' } })
+    const note = owned.indexOf(
+      'Ez a témakurzus benne van az általad megvett teljes programban: Otthoni KézRehab Program.',
+    )
+    const button = owned.indexOf(`>${ctaLabel('program-open-from-topic')}</a>`)
+    expect(note).toBeGreaterThan(-1)
+    expect(button).toBeGreaterThan(note)
+    expect(owned).toContain('href="/kurzusaim/1"')
+    expect(owned.match(/href="\/kurzusaim\/1"/g)).toHaveLength(1)
+    expect(owned).not.toContain('/penztar?termek=42')
+  })
+
+  it('témakurzus: a „része” mondat a lead után, az ár előtt, a felső kurzus oldalára mutató linkkel', () => {
+    const html = buybox({
+      partOf: { id: 1, title: 'Otthoni KézRehab Program', href: '/kurzusok/program' },
+    })
+    const sentence =
+      '<p class="kc-course-buybox__partof">Ez a témakurzus az <a href="/kurzusok/program">Otthoni KézRehab Program</a> része.</p>'
+    expect(html).toContain(sentence)
+    expect(html.indexOf('Otthon végezhető')).toBeLessThan(html.indexOf(sentence))
+    expect(html.indexOf(sentence)).toBeLessThan(html.indexOf('kc-course-buybox__price'))
+  })
+
+  it('kijelentkezett látogató, témakurzus: a belépő sor a vásárlógomb ALATT, csak a vásárlási ágon', () => {
+    const href = '/belepes?returnUrl=%2Fkurzusok%2Fcsuklo'
+    const html = buybox({ ownerSignInHref: href })
+    expect(html.indexOf('Megveszem')).toBeLessThan(html.indexOf(PARENT_OWNER_SIGN_IN_NOTE))
+    expect(html).toContain(`<a href="${href.replaceAll('&', '&amp;')}">${ctaLabel('sign-in')}</a>`)
+    expect(buybox({ ownerSignInHref: href, hasPurchased: true })).not.toContain(
+      PARENT_OWNER_SIGN_IN_NOTE,
+    )
   })
 
   it('a VÁSÁROLHATÓ termék gombja változatlanul megjelenik (nincs túlfogás)', () => {

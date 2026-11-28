@@ -17,6 +17,18 @@ import { PromoPrice } from './PromoPrice'
  * cta-banner.css): cím + ár + egy gomb + egy sor garancia. A sötét sávon az
  * elsődleges gomb fordul (fehér alap, ink felirat: 15,63:1), mert az
  * akcent-mély kitöltés az inken belefolyna a háttérbe (ui.css levezetése).
+ *
+ * A sáv címe akció nélkül a kurzus címe, alatta az ár és a vásárlógomb. A
+ * korábbi „Kezdd el a kurzust” betűre a §3.2 #8 felirata, ami a MÁR MEGVETT
+ * kurzus megnyitását jelenti: egy szó két jelentésben sérti a C-4-et és a
+ * WCAG 2.2 SC 3.2.4-et
+ * (https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html ),
+ * és a „kezdd el” ígérete itt fizetést takart (NN/g, Better Link Labels,
+ * „Sincere”: https://www.nngroup.com/articles/better-link-labels/ ). A cím
+ * azt mondja meg, MIRŐL szól a sáv, a gomb azt, mi történik.
+ * Az akciós változat („Kezdd el az akciós áron”) egyelőre marad: a szerkesztői
+ * súgó (ecommerce.ts) és útmutató szó szerint idézi, azokkal együtt kell
+ * átírni.
  */
 export interface PromoClosingCtaProps {
   priceHuf: number
@@ -26,6 +38,8 @@ export interface PromoClosingCtaProps {
   guaranteeLabel: string | null
   /** Él-e az akció: akció nélkül a cím nem ígér akciós árat. */
   promoActive?: boolean
+  /** A kurzus címe (a H1-gyel azonos): akció nélkül ez a sáv címe. */
+  title: string
 }
 
 export const PROMO_CLOSING_ID = 'akcios-vasarlas'
@@ -38,6 +52,7 @@ export function PromoClosingCta({
   href,
   guaranteeLabel,
   promoActive = true,
+  title,
 }: PromoClosingCtaProps) {
   return (
     <Section
@@ -49,7 +64,7 @@ export function PromoClosingCta({
       <Container className="kc-promo-closing__inner">
         <div className="kc-promo-closing__copy">
           <h2 className="kc-promo-closing__title" id={`${PROMO_CLOSING_ID}-cim`}>
-            {promoActive ? <>Kezdd el az akciós áron</> : <>Kezdd el a kurzust</>}
+            {promoActive ? <>Kezdd el az akciós áron</> : title}
           </h2>
           <PromoPrice
             className="kc-promo-closing__price"
