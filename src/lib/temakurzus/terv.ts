@@ -211,6 +211,9 @@ export function tervezdTemakurzust(input: {
     parentCourses: [input.szulo.id],
     category: kategoria,
     audience: input.szulo.audience ?? null,
+    // A hozzáférés ideje a programé: üresen (null) a témakurzus örök
+    // hozzáférést adna egy időkorlátos program mellett is.
+    accessDurationDays: input.szulo.accessDurationDays ?? null,
     coverImage: relacioId(input.szulo.coverImage),
     modules: modulok,
   }
@@ -246,6 +249,16 @@ export function leckekHozzaadasa(input: {
     lessons: [...(modul.lessons ?? [])],
   }))
   const meglevo = lessonRefsOf(input.kurzus)
+  // Elavult másolat: a témakurzus olyan sora, amely szöveggel együtt már nem
+  // egyezik a program egyik leckéjével sem (a programban közben javították).
+  // Ezeket elég cím szerint felismerni, hogy a javított lecke ne kerüljön be
+  // másodszor; a többi sornál a szöveg is számít, így a programban több
+  // azonos című, de más szövegű lecke is külön átvehető.
+  const szuloLeckei = lessonIndexOf(lessonRefsOf(input.szulo))
+  const elavult = lessonIndexOf(
+    lessonRefsOf(input.kurzus).filter((ref) => !szuloLeckei.has(ref)),
+    'title',
+  )
   const kert = new Set(input.leckeIdk)
   let hozzaadva = 0
   let marBenne = 0
@@ -260,7 +273,7 @@ export function leckekHozzaadasa(input: {
     for (const lecke of szuloModul.lessons ?? []) {
       if (typeof lecke.id !== 'string' || !kert.has(lecke.id)) continue
       const ref = leckeRef(lecke)
-      if (lessonIndexOf(meglevo).has(ref)) {
+      if (lessonIndexOf(meglevo).has(ref) || elavult.has(ref)) {
         marBenne += 1
         continue
       }

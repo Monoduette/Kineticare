@@ -20,6 +20,7 @@ function szulo(): Product {
     sku: 'Otthoni program',
     category: 5,
     audience: 'laikus',
+    accessDurationDays: 365,
     coverImage: { id: 9 },
     modules: [
       {
@@ -184,6 +185,7 @@ describe('tervezdTemakurzust', () => {
       parentCourses: [100],
       category: 5,
       audience: 'laikus',
+      accessDurationDays: 365,
       coverImage: 9,
       modules: [
         {
@@ -275,5 +277,29 @@ describe('leckekHozzaadasa', () => {
 
     const eredmeny = leckekHozzaadasa({ kurzus, szulo: masSzovegu(), leckeIdk: ['l6'] })
     expect([eredmeny.hozzaadva, eredmeny.marBenne]).toEqual([1, 0])
+  })
+
+  it('a programban közben javított lecke régi másolata „már benne van”, nem kerül be másodszor', () => {
+    // A témakurzus „Jegyzet” sora egyik programleckével sem egyezik már
+    // szöveggel együtt: elavult másolat, cím szerint is felismerjük.
+    const kurzus = {
+      modules: [
+        {
+          id: 'k1',
+          title: 'Ismétlés',
+          lessons: [
+            {
+              id: 'r1',
+              title: 'Jegyzet',
+              kind: 'szoveg',
+              content: { root: { children: [{ text: 'Régi, elírt szöveg.' }] } },
+            },
+          ],
+        },
+      ],
+    } as unknown as Product
+
+    const eredmeny = leckekHozzaadasa({ kurzus, szulo: szulo(), leckeIdk: ['l2'] })
+    expect([eredmeny.hozzaadva, eredmeny.marBenne]).toEqual([0, 1])
   })
 })

@@ -14,6 +14,7 @@ import {
   childLessonsWouldGoMissingMessage,
   courseHasChildrenMessage,
   courseFamilyViolation,
+  lessonIndexOf,
   lessonRefsOf,
   lessonRowCount,
   missingLessons,
@@ -146,6 +147,15 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
   }
   const lessons = lessonRefsOf(effective)
   const status = 'status' in incoming ? incoming.status : original?.status
+  // Az archivált kurzus a vevőinek továbbra is nyitva áll (a videó-token a
+  // közzétett és az archivált kurzusra is kiadható), ezért a lefedettségi
+  // szabályok rá is vonatkoznak.
+  const live = status === 'published' || status === 'archived'
+  const wasLive = original?.status === 'published' || original?.status === 'archived'
+  const restoring =
+    (original as { deletedAt?: unknown } | undefined)?.deletedAt != null &&
+    'deletedAt' in incoming &&
+    (incoming as { deletedAt?: unknown }).deletedAt == null
   const lessonsChanged =
     original === undefined || lessonSignature(lessons) !== lessonSignature(lessonRefsOf(original))
   // A program mentése: a témakurzusai leckéinek benne kell maradniuk. A
@@ -153,7 +163,7 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
   // nem csak a közzétételnél. Itt csak a videó azonosítója, illetve a fajta
   // és a cím számít: a program egy szöveges leckéjének javítása (elírás,
   // link) nem akadhat el azon, hogy a témakurzusban még a régi szöveg áll.
-  const checkChildren = selfId !== null && (status === 'published' || lessonsChanged)
+  const checkChildren = selfId !== null && (live || lessonsChanged)
   if (parentIds.length === 0 && !checkChildren) return data
 
   if (selfId !== null && parentIds.includes(selfId)) throw violationError('self')
@@ -165,8 +175,9 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
   }
 
   if (checkChildren) {
-    // Csak a közvetlen témakurzusok (a fő soruk, lomtár nélkül): egy szint
-    // van, és a lomtárban álló témakurzust a visszaállítása ellenőrzi újra.
+    // A közvetlen témakurzusok fő sora, a lomtárban állóké is: a lomtárból
+    // visszaállított témakurzus különben a programból már kivett leckét
+    // árulná. A visszaállítást a témakurzus oldalán is ellenőrizzük.
     const children = await req.payload.find({
       collection: 'products',
       where: { parentCourses: { in: [selfId] } },
@@ -174,6 +185,7 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
       pagination: false,
       select: { sku: true, displayTitle: true, modules: true, videos: true },
       overrideAccess: true,
+      trash: true,
       req,
     })
     const broken = children.docs
@@ -268,20 +280,34 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
   // programja változik, vagy először kerül közzé. Egy közzétett témakurzus
   // más mezőjének (leírás, kép) mentését nem akasztja meg, ha a programban
   // közben egy szöveges leckét javítottak.
-  const becomesPublished = status === 'published' && original?.status !== 'published'
-  if (becomesPublished || parentsChanged || lessonsChanged) {
+  const becomesLive = live && !wasLive
+  if (becomesLive || restoring || parentsChanged || lessonsChanged) {
+    // A témakurzusban már meglévő sort elég a fajtája és a címe szerint a
+    // programhoz mérni: ha a programban közben a szövegét javították, a régi
+    // másolat ne akassza meg egy új lecke felvételét. Az új vagy átírt sornak
+    // a szövegével együtt kell a program leckéjének lennie.
+    const ownBefore =
+      original === undefined || restoring || parentsChanged
+        ? null
+        : lessonIndexOf(lessonRefsOf(original))
+    const kept = ownBefore === null ? [] : lessons.filter((lesson) => ownBefore.has(lesson))
+    const added = ownBefore === null ? lessons : lessons.filter((lesson) => !ownBefore.has(lesson))
     for (const id of parentIds) {
       const parent = parents.docs.find((doc) => doc.id === id)
       // Törölt (lomtárba tett) vagy nem létező felső kurzus: a relációs mező
       // saját ellenőrzése dönt róla, itt nincs mihez mérni.
       if (parent === undefined) continue
-      const missing = missingLessons(lessons, lessonRefsOf(parent))
+      const parentRefs = lessonRefsOf(parent)
+      const missing = [
+        ...missingLessons(kept, parentRefs, 'title'),
+        ...missingLessons(added, parentRefs),
+      ]
       if (missing.length > 0)
         throw modulesError(missingLessonsMessage(courseTitle(parent), missing))
     }
   }
 
-  if (status === 'published') {
+  if (live) {
     const topicLessons = lessonRowCount(effective)
     const parentLessons = topicCoversProgram({
       topicLessons,
