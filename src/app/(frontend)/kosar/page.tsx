@@ -169,14 +169,13 @@ export default async function KosarPage({ searchParams }: KosarPageProps) {
             </p>
           </div>
         ) : null}
+        {/* Csak a mondat: a megvett felsőbb kurzus gombja a CartView sávjában
+            áll (§3.2 #49). Ugyanaz a cél két linkkel, két súllyal fölösleges
+            választás (NN/g, The Same Link Twice on the Same Page,
+            https://www.nngroup.com/articles/duplicate-links/ ). */}
         {includedIn !== null ? (
           <div className="kc-cart-notice" role="status">
-            <p>
-              {includedInProgramNote(includedIn.title)}{' '}
-              <Link href={myCoursePlayerHref(includedIn.id)}>
-                {ctaLabel('program-open-from-topic')}
-              </Link>
-            </p>
+            <p>{includedInProgramNote(includedIn.title)}</p>
           </div>
         ) : null}
         <CartView
