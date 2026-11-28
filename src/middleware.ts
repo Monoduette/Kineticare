@@ -1,7 +1,16 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
+import {
+  AGENT_SEARCH_LOOPBACK_TIMEOUT_MS,
+  AGENT_SEARCH_UNAVAILABLE_MESSAGE,
+  equivalentGetPath,
+  isAgentSearchQuery,
+  loopbackSearchUrl,
+  parseQueryRequest,
+} from './lib/agent-search-query'
 import { canonicalHostRedirectUrl } from './lib/canonical-host'
 import { LEGACY_GONE_HTML, isLegacyGonePath } from './lib/legacy-redirects'
+import { logger } from './lib/logger'
 import { REQUEST_ID_HEADER, resolveRequestId } from './lib/request-id'
 
 /**
@@ -89,6 +98,64 @@ function isUnexpectedMultipartPagePost(request: NextRequest): boolean {
 }
 
 /**
+ * `QUERY /.well-known/search` (RFC 10008): a törzsből kiolvasott kérdéssel a
+ * GET-végpont válasza. Indoklás és a biztonsági megkötések:
+ * src/lib/agent-search-query.ts.
+ */
+const AGENT_SEARCH_HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex',
+  'X-Content-Type-Options': 'nosniff',
+} as const
+
+async function agentSearchQueryResponse(
+  request: NextRequest,
+  requestId: string,
+): Promise<NextResponse> {
+  const parsed = await parseQueryRequest(request)
+  let response: NextResponse
+  if (!parsed.ok) {
+    response = new NextResponse(`${parsed.message}\n`, {
+      status: parsed.status,
+      headers: { ...AGENT_SEARCH_HEADERS, 'Content-Type': 'text/markdown; charset=utf-8' },
+    })
+  } else {
+    try {
+      const upstream = await fetch(loopbackSearchUrl(parsed.query, process.env.PORT), {
+        headers: { [REQUEST_ID_HEADER]: requestId },
+        cache: 'no-store',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(AGENT_SEARCH_LOOPBACK_TIMEOUT_MS),
+      })
+      response = new NextResponse(upstream.body, {
+        status: upstream.status,
+        headers: {
+          ...AGENT_SEARCH_HEADERS,
+          'Content-Type': upstream.headers.get('content-type') ?? 'text/markdown; charset=utf-8',
+          // A QUERY-válasz gyorsítótár-kulcsába a törzsnek is bele kell tartoznia
+          // (RFC 10008, 2.7); a köztes rétegek ezt nem tudják, ezért itt nincs
+          // tárolás. A törzs nélkül gyorsítótárazható alak a Content-Location
+          // GET-címe (RFC 10008, 2.3).
+          'Content-Location': equivalentGetPath(parsed.query),
+        },
+      })
+    } catch (error) {
+      // Leálló szerver (Railway-drain), időtúllépés: 503, request ID-vel naplózva.
+      logger.error('Az ügynöki keresés QUERY-továbbhívása elbukott', {
+        requestId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      response = new NextResponse(`${AGENT_SEARCH_UNAVAILABLE_MESSAGE}\n`, {
+        status: 503,
+        headers: { ...AGENT_SEARCH_HEADERS, 'Content-Type': 'text/markdown; charset=utf-8' },
+      })
+    }
+  }
+  response.headers.set(REQUEST_ID_HEADER, requestId)
+  return response
+}
+
+/**
  * Request ID middleware: minden bejövő kéréshez egyedi azonosítót rendel.
  *
  * - A meglévő `x-request-id` headert tiszteletben tartja (ha formailag érvényes),
@@ -110,9 +177,16 @@ function isUnexpectedMultipartPagePost(request: NextRequest): boolean {
  * A második elutasító ág az oldal-útvonalra küldött, `Next-Action` fejléc
  * nélküli multipart POST-ot 400-zal zárja le (lásd
  * `isUnexpectedMultipartPagePost`).
+ *
+ * Egyetlen aszinkron ág van: a `QUERY /.well-known/search` (ügynöki keresés),
+ * amely a kérés törzsét olvassa (`agentSearchQueryResponse`).
  */
-export function middleware(request: NextRequest): NextResponse {
+export function middleware(request: NextRequest): NextResponse | Promise<NextResponse> {
   const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER))
+
+  if (isAgentSearchQuery(request.method, request.nextUrl.pathname)) {
+    return agentSearchQueryResponse(request, requestId)
+  }
 
   // A Railway-hostra érkező oldal-kérés a saját domainre megy (308, a metódus
   // és a query megmarad). Indoklás és kivételek: src/lib/canonical-host.ts.
