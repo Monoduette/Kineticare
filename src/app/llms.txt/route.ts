@@ -1,13 +1,5 @@
-import {
-  getAllPublishedPages,
-  getPosts,
-  getPublishedPageSlugs,
-  getPublishedProducts,
-} from '@/lib/cms'
+import { loadLlmsSource } from '@/lib/llms-source'
 import { buildLlmsTxt } from '@/lib/seo-llms'
-import { getTudastarLathato } from '@/lib/tudastar-lathatosag'
-import { hubUtvonalTerkep } from '@/lib/tudastar/hub-oldalak'
-import type { Post } from '@/payload-types'
 
 /**
  * `/llms.txt` — a webhely gépi olvasásra szánt térképe az llmstxt.org
@@ -40,20 +32,7 @@ export const dynamic = 'force-dynamic'
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-revalidate=300'
 
 export async function GET(): Promise<Response> {
-  // Rejtett Tudástárnál a cikkek lekérdezése sem fut; a builder a hub-oldalakat
-  // és a lapok Tudástár-linkjeit is kiveszi (src/lib/seo-llms.ts).
-  const tudastarLathato = await getTudastarLathato()
-  const [pages, posts, products, publikaltOldalak] = await Promise.all([
-    getAllPublishedPages(),
-    tudastarLathato ? getPosts({ limit: 500 }) : Promise.resolve<Post[]>([]),
-    getPublishedProducts(100),
-    getPublishedPageSlugs(),
-  ])
-  const hubUtvonalak = hubUtvonalTerkep(
-    posts.map((post) => post.slug).filter((slug): slug is string => typeof slug === 'string'),
-    publikaltOldalak,
-  )
-  const body = buildLlmsTxt({ pages, posts, products, hubUtvonalak, tudastarLathato })
+  const body = buildLlmsTxt(await loadLlmsSource())
   return new Response(body, {
     status: 200,
     headers: {

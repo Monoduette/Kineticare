@@ -14,6 +14,7 @@ import { FeloldottFooter } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { AnchorScroll } from '@/components/motion/AnchorScroll'
 import { resolveServerUrl } from '@/env'
+import { agentSearchMeta } from '@/lib/agent-search'
 import { isMetaPixelConfigured } from '@/lib/analytics/meta-pixel'
 import { getPageBySlug } from '@/lib/cms'
 import { KAPCSOLAT_OLDAL_WEBCIM } from '@/lib/contact-email'
@@ -46,7 +47,12 @@ export const metadata: Metadata = {
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
   creator: 'Barna Norbert',
-  other: { 'creator-url': 'https://www.barnanorbert.com/' },
+  other: {
+    'creator-url': 'https://www.barnanorbert.com/',
+    // Keresés AI-ügynököknek (`/.well-known/search`): a Cloudflare „Search for
+    // Agents” felfedezési címkéi, src/lib/agent-search.ts.
+    ...agentSearchMeta(),
+  },
   // Indexelhető alapállapot; a privát lapok saját `NOINDEX_ROBOTS`-t adnak.
   robots: INDEX_ROBOTS,
   openGraph: {

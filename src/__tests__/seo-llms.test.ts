@@ -192,9 +192,10 @@ describe('llms.txt — llmstxt.org alak', () => {
     expect(body).not.toContain('- [Kéztőalagút szindróma](')
   })
 
-  it('mutat az llms-full.txt-re és a sitemapre', () => {
+  it('mutat az llms-full.txt-re, a sitemapre és az ügynöki keresésre', () => {
     expect(body).toContain(absoluteUrl('/llms-full.txt'))
     expect(body).toContain(absoluteUrl('/sitemap.xml'))
+    expect(body).toContain(`(${absoluteUrl('/.well-known/search?q=')})`)
   })
 })
 

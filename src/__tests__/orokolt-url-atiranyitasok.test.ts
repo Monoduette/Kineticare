@@ -160,13 +160,15 @@ describe('next.config.ts redirects() — örökölt URL-ek', () => {
     const sources = new Set(rules.map((rule) => rule.source))
 
     for (const rule of rules) {
-      expect(CANONICAL_DESTINATIONS.has(rule.destination), `ismeretlen cél: ${rule.destination}`).toBe(
-        true,
-      )
+      expect(
+        CANONICAL_DESTINATIONS.has(rule.destination),
+        `ismeretlen cél: ${rule.destination}`,
+      ).toBe(true)
       const destinationPath = rule.destination.split('#')[0]
-      expect(sources.has(destinationPath), `${rule.source} → ${rule.destination} láncot képez`).toBe(
-        false,
-      )
+      expect(
+        sources.has(destinationPath),
+        `${rule.source} → ${rule.destination} láncot képez`,
+      ).toBe(false)
       expect(LEGACY_GONE_PATHS).not.toContain(destinationPath)
     }
   })
@@ -265,10 +267,9 @@ describe('őr — a mért 25 régi sitemap-URL mindegyike kap sorsot', () => {
     const rules = await configuredRedirects()
 
     for (const rule of rules) {
-      expect(
-        unchanged.has(rule.source),
-        `${rule.source} valódi oldal — a szabály elnyelné`,
-      ).toBe(false)
+      expect(unchanged.has(rule.source), `${rule.source} valódi oldal — a szabály elnyelné`).toBe(
+        false,
+      )
     }
   })
 
@@ -392,7 +393,7 @@ describe('410 Gone — a régi oldal spam-posztjai', () => {
     const { NextRequest } = await import('next/server')
     const { middleware } = await import('../middleware')
 
-    const response = middleware(new NextRequest('https://kineticare.hu/kathmandu-nepal'))
+    const response = await middleware(new NextRequest('https://kineticare.hu/kathmandu-nepal'))
 
     expect(response.status).toBe(410)
     expect(response.headers.get('content-type')).toContain('text/html')
@@ -405,7 +406,7 @@ describe('410 Gone — a régi oldal spam-posztjai', () => {
     const { NextRequest } = await import('next/server')
     const { middleware } = await import('../middleware')
 
-    const response = middleware(new NextRequest('https://kineticare.hu/kurzusok'))
+    const response = await middleware(new NextRequest('https://kineticare.hu/kurzusok'))
 
     expect(response.status).toBe(200)
     expect(response.headers.get('x-request-id')).toBeTruthy()

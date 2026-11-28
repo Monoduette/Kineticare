@@ -34,8 +34,8 @@ function requestWith(pathname: string): NextRequest {
 describe('middleware — PostHog-proxy fejlécszűrés', () => {
   it.each(['/ingest', '/ingest/e/', '/ingest/flags', '/ingest/static/array.js'])(
     '%s: a Cookie és az Authorization nem megy tovább',
-    (pathname) => {
-      const response = middleware(requestWith(pathname))
+    async (pathname) => {
+      const response = await middleware(requestWith(pathname))
       const headers = overriddenHeaders(response)
       expect(headers).not.toContain('cookie')
       expect(headers).not.toContain('authorization')
@@ -49,8 +49,8 @@ describe('middleware — PostHog-proxy fejlécszűrés', () => {
 
   it.each(['/', '/kurzusok/valami', '/api/users/me', '/ingestx', '/admin'])(
     '%s: a munkamenet-süti megmarad',
-    (pathname) => {
-      const response = middleware(requestWith(pathname))
+    async (pathname) => {
+      const response = await middleware(requestWith(pathname))
       expect(overriddenHeaders(response)).toContain('cookie')
       expect(response.headers.get('x-middleware-request-cookie')).toContain('payload-token=')
     },

@@ -1,4 +1,5 @@
 import type { Page, Post, Product } from '../payload-types'
+import { AGENT_SEARCH_PATH } from './agent-search-query'
 import { feloldottKapcsolatiEmail, KAPCSOLAT_OLDAL_WEBCIM } from './contact-email'
 import { isLegacyNoindexPage } from './legacy-noindex'
 import { isDiscoverableCourse } from './course-discovery'
@@ -603,6 +604,11 @@ export function buildLlmsTxt(input: LlmsSource): string {
       'A nyilvános lapok teljes szövege egy markdown fájlban.',
     ),
     linkLine('Sitemap', '/sitemap.xml', 'XML oldaltérkép.'),
+    linkLine(
+      'Keresés',
+      `${AGENT_SEARCH_PATH}?q=`,
+      'Kulcsszavas vagy természetes nyelvű keresés a nyilvános tartalomban, markdown találatokkal (GET ?q=, vagy QUERY törzzsel).',
+    ),
   )
   if (legalPages.length > 0) {
     lines.push('', '## Optional', '')
@@ -666,32 +672,73 @@ function productMarkdown(product: LlmsProduct): string {
   return parts.join('\n\n')
 }
 
+/** Egy nyilvános dokumentum gépi olvasásra: kanonikus cím, cím és markdown. */
+export interface LlmsDocument {
+  kind: 'page' | 'product' | 'post'
+  /** Abszolút, kanonikus webcím. */
+  url: string
+  title: string
+  /** A dokumentum teljes markdownja, a `# cím` és az `URL:` sorral együtt. */
+  markdown: string
+}
+
 /**
- * `/llms-full.txt` — a nyilvános lapok teljes szövege. A hub-lapok (a
+ * A nyilvános dokumentumok sora: lapok, kurzusok, cikkek, ebben a
+ * sorrendben. Az `/llms-full.txt` és az ügynöki keresés
+ * (`/.well-known/search`, src/lib/agent-search.ts) ugyanezt a listát
+ * használja, így a kereső sem talál olyat, ami a teljes szövegben nincs
+ * (rejtett Tudástár, piszkozat, örökölt noindex-lap). A hub-lapok (a
  * `pages`-ben élő tünet-gyökerek) a cikkük szövegét viszik, ahogy a lapon
  * is a cikk látszik; a cikk így egyszer szerepel, a kanonikus címén.
  */
-export function buildLlmsFullTxt(input: LlmsSource): string {
+export function buildLlmsDocuments(input: LlmsSource): LlmsDocument[] {
   const source = tudastarSzurtForras(input)
-  const contact = source.pages.find((page) => page.slug === KAPCSOLAT_OLDAL_WEBCIM)
+  const documents: LlmsDocument[] = []
+  const hubSlugs = hubSlugSet(source.hubUtvonalak)
+  for (const page of source.pages.filter(isPublicPage)) {
+    if (hubSlugs.has(page.slug)) continue
+    documents.push({
+      kind: 'page',
+      url: absoluteUrl(pagePath(page)),
+      title: clean(page.title),
+      markdown: pageMarkdown(page, source.ingyenesSos === true),
+    })
+  }
+  for (const product of source.products) {
+    documents.push({
+      kind: 'product',
+      url: absoluteUrl(courseHref(product)),
+      title: clean(courseTitle(product)),
+      markdown: productMarkdown(product),
+    })
+  }
+  for (const post of source.posts) {
+    if (typeof post.slug !== 'string' || post.slug.length === 0) continue
+    documents.push({
+      kind: 'post',
+      url: absoluteUrl(cikkUtvonal(post.slug, source.hubUtvonalak)),
+      title: clean(post.title),
+      markdown: postMarkdown(post, source.hubUtvonalak),
+    })
+  }
+  return documents
+}
+
+/**
+ * `/llms-full.txt` — a nyilvános lapok teljes szövege: a fejléc után a
+ * `buildLlmsDocuments` dokumentumai, vízszintes vonallal elválasztva.
+ */
+export function buildLlmsFullTxt(input: LlmsSource): string {
+  const contact = tudastarSzurtForras(input).pages.find(
+    (page) => page.slug === KAPCSOLAT_OLDAL_WEBCIM,
+  )
   // Az llms.txt bevezetőjével azonos kapcsolati e-mail, ugyanabból a láncból.
   const sections: string[] = [
     `# ${SITE_NAME}`,
     `> ${SITE_DESCRIPTION}`,
     `Forrás: ${absoluteUrl('/llms.txt')}`,
     `Kapcsolat: ${feloldottKapcsolatiEmail(contact?.layout)}`,
+    ...buildLlmsDocuments(input).map((document) => document.markdown),
   ]
-  const hubSlugs = hubSlugSet(source.hubUtvonalak)
-  for (const page of source.pages.filter(isPublicPage)) {
-    if (hubSlugs.has(page.slug)) continue
-    sections.push(pageMarkdown(page, source.ingyenesSos === true))
-  }
-  for (const product of source.products) {
-    sections.push(productMarkdown(product))
-  }
-  for (const post of source.posts) {
-    if (typeof post.slug !== 'string' || post.slug.length === 0) continue
-    sections.push(postMarkdown(post, source.hubUtvonalak))
-  }
   return `${sections.join('\n\n---\n\n')}\n`
 }
