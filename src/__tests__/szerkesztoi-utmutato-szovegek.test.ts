@@ -12,7 +12,12 @@ import {
   SZERKESZTO_NEZET_LINK,
   UJ_LAPON,
 } from '../components/admin/AdminNavLinks'
+import {
+  editorialGroups,
+  OWNER_PENDING_LABEL,
+} from '../components/admin/course-editorial-checklist'
 import { ADMIN_UTAK } from '../components/admin/KezdolapCel'
+import { MENTES_ELOTT, SIKER_CIM } from '../components/admin/TemakurzusVarazsloLogika'
 import {
   CROSS_SELL_HEADING,
   CROSS_SELL_LEAD,
@@ -445,5 +450,65 @@ describe('a „Mi hol szerkeszthető” táblázat', () => {
     ]) {
       vanBenne(fejezet, tilalom)
     }
+  })
+})
+
+describe('„Témakurzus készítése”: az Új témakurzus oldal és a Tananyag fül feliratai', () => {
+  it('a menüpont, a gombok és az üzenetek betűre a kódból valók', () => {
+    const fejezet = egySorba(
+      UTMUTATO.slice(
+        UTMUTATO.indexOf('### Témakurzus készítése'),
+        UTMUTATO.indexOf('## 13. Mi hol szerkeszthető?'),
+      ),
+    )
+    vanBenne(forras('components/admin/AdminNavLinks.tsx'), "cim: 'Kurzuskészítés'")
+    const kodbol: ReadonlyArray<readonly [string, readonly string[]]> = [
+      [
+        'components/admin/TemakurzusVarazslo.tsx',
+        [
+          'Melyik kurzus része lesz?',
+          '1. A témakurzus címe',
+          '2. Mely leckék kerüljenek bele?',
+          'Létrehozom a témakurzust',
+        ],
+      ],
+      ['components/admin/LeckeValaszto.tsx', ['Az egész modul', "'Már benne van'"]],
+      [
+        'components/admin/LeckeValasztoMezo.tsx',
+        [
+          'Lecke hozzáadása a felsőbb kurzusból',
+          'Válaszd ki a leckéket',
+          'Hozzáadom a leckéket',
+          'Készíts új témakurzust',
+        ],
+      ],
+      ['components/admin/TopicCoursesPanel.tsx', ['Témakurzusok ebből a programból']],
+      ['fields/course-family.ts', ["'Teljes program, amelynek része'"]],
+      ['plugins/ecommerce.ts', ["'Kapcsolódó kurzusok'"]],
+    ]
+    for (const [fajl, feliratok] of kodbol) {
+      const kod = forras(fajl)
+      for (const felirat of feliratok) {
+        vanBenne(kod, felirat)
+        vanBenne(fejezet, felirat.replace(/^'|'$/g, ''))
+      }
+    }
+    const [munkatars, tulajdonos] = editorialGroups([], false)
+    for (const felirat of [
+      ADMIN_UTAK.ujTemakurzus.felirat,
+      'Kurzuskészítés',
+      SIKER_CIM,
+      MENTES_ELOTT,
+      OWNER_PENDING_LABEL,
+      munkatars!.title,
+      tulajdonos!.title,
+      'Kézzel írt ár a szövegben',
+    ]) {
+      vanBenne(fejezet, felirat)
+    }
+    vanBenne(
+      forras('components/admin/course-editorial-checklist.ts'),
+      "'Kézzel írt ár a szövegben'",
+    )
   })
 })

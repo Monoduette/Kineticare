@@ -771,27 +771,77 @@ benne lévő szöveg a teljes program már jóváhagyott mondataiból áll, a cs
 szűkítve. Az ára (19 900 Ft) csak mintaár. Ha a minta még nincs a listában, a
 tulajdonos hozza létre (`npm run temakurzus:minta`).
 
-Új témakurzus lépésről lépésre:
+Új témakurzus lépésről lépésre (a munkatárs része):
 
-1. Nyisd meg a mintát vagy a teljes programot, és a jobb felső menüben válaszd a
-   **Duplikálás** lehetőséget. A másolat piszkozat, nem vásárolható, nem
-   örökli a programhoz kötést és az akciót. A leckék védett fájljai sem jönnek
-   át, ezeket a másolathoz újra kell feltölteni. A címe és a
-   Belső azonosítója „- Copy” végű; amíg így marad, a kurzus nem tehető
-   közzé.
-2. Írd át a **címet**, a **Belső azonosítót** és a **webcímet** a témára.
-3. A **Tananyag** fülön töröld azokat a leckéket, amelyek nem tartoznak a
-   témához. A megmaradó lecke ugyanazt a videót játssza, mint a programban,
-   videót újra feltölteni nem kell.
-4. Írd meg a szövegeket: rövid leírás, részletes leírás, „Kinek való?”,
+1. Nyisd meg az **Új témakurzus** oldalt. Három helyről érhető el: a bal oldali
+   menü **Kurzuskészítés** csoportjából, a teljes program **Ár és hozzáférés**
+   fülén a „Témakurzusok ebből a programból” doboz **„Készíts új
+   témakurzust”** gombjával, vagy egy leckés, önálló kurzus **Tananyag**
+   fülén ugyanezzel a gombbal. A két gomb a kiinduló kurzust előre kiválasztja.
+2. A témakurzus mindig a teljes program része, ezért az oldal a teljes
+   programot előre kiválasztja. Témakurzus nem lehet egy másik témakurzus
+   része, ezért témakurzus nem is szerepel a választék között. Ha több önálló
+   kurzusból is készülhet, a **„Melyik kurzus része lesz?”** mezőben
+   válaszd ki a kurzust.
+3. Írd be a **címet** („1. A témakurzus címe”). Ebből lesz a Belső azonosító
+   és a webcím is, ezeket nem kell kézzel kitölteni.
+4. A **„2. Mely leckék kerüljenek bele?”** listában jelöld be a témához
+   tartozó leckéket. Modulonként az **„Az egész modul”** négyzet egyszerre
+   jelöli ki vagy veszi ki a modul leckéit. Alul látod, hány leckét jelöltél
+   ki. Az összes leckét nem jelölheted be, mert a témakurzus a kurzusnak csak
+   egy része. A lista a kurzus közzétett leckéit mutatja: a csak
+   piszkozatként mentett lecke a kurzus közzététele után jelenik meg itt.
+5. Nyomd meg a **„Létrehozom a témakurzust”** gombot. Ha valami hiányzik, a
+   lap tetején felsorolja, mit kell javítani, és a hibás mezőhöz visz.
+6. Sikeres létrehozás után a szerkesztő az új piszkozatot nyitja meg, a
+   tetején az **„Elkészült a témakurzus piszkozata.”** üzenettel. A piszkozat
+   rejtett, a kurzusoldal kinézete **Fotós fejléc**, a borítókép és a
+   kategória a kiinduló kurzusé. A leckék ugyanazt a videót játsszák, mint a
+   kiinduló kurzusban, videót újra feltölteni nem kell. A **mellékletek
+   viszont nem jönnek át**: az üzenet felsorolja, melyik leckéhez hány
+   melléklet tartozott. Ezeket a **Tananyag** fülön töltsd fel újra, majd az
+   üzenetet a **Bezárás** gombbal zárd be.
+7. Írd meg a szövegeket: rövid leírás, részletes leírás, „Kinek való?”,
    „Nem javasoljuk, ha…”, garancia. **Árat ne írj a szövegbe**, az oldal az ár
    mezőből mutatja. Ha mégis maradt benne (például a program 79 500 Ft-ja),
-   az oldalsáv ellenőrzőlistájának **Témakurzus** sora szól.
-5. A **Kurzusoldal kinézete** legyen **Fotós fejléc**. A fejléc háttere a
-   **Borítókép**; kép nélkül sötét háttér jelenik meg.
-6. Ha kész, szólj a tulajdonosnak. Ő állítja be az **árat**, a **„Teljes
-   program, amelynek része”** mezőt, a **„Rejtett kurzus”** pipát és a
-   **„Megjelenés a weboldalon”** mezőt, és ő teszi közzé.
+   a **Kurzus áttekintése** doboz **„Kézzel írt ár a szövegben”** sora szól.
+   Ha kell, cseréld a **Borítóképet**; kép nélkül sötét háttér jelenik meg.
+
+Ha később kimaradt lecke kell, a témakurzus **Tananyag** fülén a **„Lecke
+hozzáadása a felsőbb kurzusból”** résznél nyomd meg a **„Válaszd ki a
+leckéket”** gombot. Ami már benne van, azt bejelölve és **„Már benne van”**
+felirattal látod. Jelöld be az újakat, és nyomd meg a **„Hozzáadom a
+leckéket”** gombot; a szerkesztő utána újratölt, és kiírja, hány lecke került
+be. Mentetlen módosítás mellett a gomb nem nyomható (**„Előbb mentsd el a
+változtatásokat.”**), mert a hozzáadás a mentett változatot bővíti. Leckét
+kivenni a megszokott módon, a Tananyag fülön lehet.
+
+**Ki mit intéz.** A szerkesztő tetején álló **Kurzus áttekintése** doboz két
+csoportra bontja a teendőket. Az **„Ezt te intézed”** csoport a munkatársé:
+cím, kategória, tananyag, szövegek, borítókép és kinézet, valamint a
+**„Kézzel írt ár a szövegben”** sor. **„A tulajdonosra vár: ár, közzététel”** csoportban az
+**ár**, a **„Teljes program, amelynek része”** mező, a **„Rejtett kurzus”**
+pipa és a **„Megjelenés a weboldalon”** mező áll. Ezek a munkatársnál
+**„A tulajdonosra vár”** állapotot mutatnak, ugrógomb nélkül. Ha a te részed
+kész, a doboz ezt ki is mondja: ilyenkor szólj a tulajdonosnak, ő állítja be
+az árat, és ő teszi közzé. A **„Teljes program, amelynek része”** mezőt és a
+**„Rejtett kurzus”** pipát az Új témakurzus oldal már kitölti, a tulajdonos
+csak ellenőrzi.
+
+**Másik út: duplikálás.** Ha az Új témakurzus oldal valamiért nem elérhető,
+a régi út is működik. Nyisd meg a mintát vagy a teljes programot, és a jobb
+felső menüben válaszd a **Duplikálás** lehetőséget. A másolat piszkozat, nem
+vásárolható, nem örökli a programhoz kötést és az akciót, a leckék védett
+fájljai sem jönnek át. A címe és a Belső azonosítója „- Copy” végű; amíg így
+marad, a kurzus nem tehető közzé. Írd át a **címet**, a **Belső azonosítót**
+és a **webcímet**, a **Tananyag** fülön töröld a témához nem tartozó
+leckéket, és a **Kurzusoldal kinézete** legyen **Fotós fejléc**. A szövegekkel
+a fenti hetedik lépés szerint haladj. A programhoz kötést ilyenkor a
+tulajdonos állítja be.
+
+Két témakurzus nem kerülhet egymás alá. Ha az egyik oldalán a másikat is
+ajánlanád, azt a **„Kapcsolódó kurzusok”** mezőben állítsd be: ott ajánlásként
+jelenik meg, a kurzusok szerkezete nem változik.
 
 > A teljes program ára a témakurzusoktól függetlenül mindig ugyanannyi: aki
 > korábban témakurzust vett, nem kap belőle levonást. Kedvezmény csak a szokásos
