@@ -68,6 +68,11 @@ export const RATE_LIMIT_RULES = {
   // bőven elég a kézi használatra (a panel egy kattintás = egy hívás), és a
   // kimenő kérést felhasználónként százra korlátozza.
   'bunny-videos': { limit: 20, windowMs: ONE_MINUTE_MS },
+  // Témakurzus létrehozása és leckék hozzáadása (staff/owner, per-user): egy
+  // kattintás egy hívás, és minden hívás kurzussort vagy verziót ír. Percenként
+  // tíz bőven elég a kézi szerkesztésre, egy elszabadult kliens viszont nem
+  // tud tömegesen piszkozatot gyártani.
+  'temakurzus-admin': { limit: 10, windowMs: ONE_MINUTE_MS },
   // Ismeretlen Barion-PaymentId (nincs orders.barionPaymentId): véletlen
   // GUID-zápor ellen, IP-nként. A handler hívja (`checkIpRateLimit`) — az
   // útvonal NINCS a ROUTE_CLASS_BY_PATH-ban, különben a valódi Barion-retry
