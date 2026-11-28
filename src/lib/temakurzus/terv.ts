@@ -233,6 +233,47 @@ function leckeRef(lecke: Lecke): LessonRef {
 }
 
 /**
+ * Elavult másolat: a témakurzus olyan sora, amely szöveggel együtt már nem
+ * egyezik a program egyik leckéjével sem (a programban közben javították).
+ * Ezeket elég cím szerint felismerni, hogy a javított lecke ne kerüljön be
+ * másodszor; a többi sornál a szöveg is számít, így a programban több
+ * azonos című, de más szövegű lecke is külön átvehető.
+ */
+function elavultMasolatok(
+  kurzus: Pick<Product, 'modules' | 'videos'>,
+  szulo: Pick<Product, 'modules'>,
+) {
+  const szuloLeckei = lessonIndexOf(lessonRefsOf(szulo))
+  return lessonIndexOf(
+    lessonRefsOf(kurzus).filter((ref) => !szuloLeckei.has(ref)),
+    'title',
+  )
+}
+
+/**
+ * A felső kurzus azon leckesorai (azonosító szerint), amelyeket a
+ * `leckekHozzaadasa` „már benne van”-nak venne és kihagyna. A leckeválasztó
+ * ezt jelöli bejelölve és letiltva, így ugyanazt látja a szerkesztő, amit a
+ * szerver tesz.
+ */
+export function marBenneLevoSzuloLeckek(
+  kurzus: Pick<Product, 'modules' | 'videos'>,
+  szulo: Pick<Product, 'modules'>,
+): Set<string> {
+  const meglevo = lessonIndexOf(lessonRefsOf(kurzus))
+  const elavult = elavultMasolatok(kurzus, szulo)
+  const benne = new Set<string>()
+  for (const modul of szulo.modules ?? []) {
+    for (const lecke of modul.lessons ?? []) {
+      if (typeof lecke.id !== 'string') continue
+      const ref = leckeRef(lecke)
+      if (meglevo.has(ref) || elavult.has(ref)) benne.add(lecke.id)
+    }
+  }
+  return benne
+}
+
+/**
  * A felső kurzus kiválasztott leckéinek hozzáadása egy meglévő témakurzushoz.
  *
  * Semmit nem töröl és nem rendez át. A már meglévő leckét (a „része” szabály
@@ -252,16 +293,7 @@ export function leckekHozzaadasa(input: {
     lessons: [...(modul.lessons ?? [])],
   }))
   const meglevo = lessonRefsOf(input.kurzus)
-  // Elavult másolat: a témakurzus olyan sora, amely szöveggel együtt már nem
-  // egyezik a program egyik leckéjével sem (a programban közben javították).
-  // Ezeket elég cím szerint felismerni, hogy a javított lecke ne kerüljön be
-  // másodszor; a többi sornál a szöveg is számít, így a programban több
-  // azonos című, de más szövegű lecke is külön átvehető.
-  const szuloLeckei = lessonIndexOf(lessonRefsOf(input.szulo))
-  const elavult = lessonIndexOf(
-    lessonRefsOf(input.kurzus).filter((ref) => !szuloLeckei.has(ref)),
-    'title',
-  )
+  const elavult = elavultMasolatok(input.kurzus, input.szulo)
   const kert = new Set(input.leckeIdk)
   let hozzaadva = 0
   let marBenne = 0

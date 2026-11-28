@@ -32,6 +32,7 @@ import {
   MENTES_ELOTT,
   mindBekerulneUzenet,
   SZERVER_HIBA,
+  SZULO_MIN_LECKE,
 } from './TemakurzusVarazsloLogika'
 import './TemakurzusVarazslo.css'
 
@@ -66,7 +67,7 @@ type Betoltes =
   | { allapot: 'zarva' }
   | { allapot: 'tolt' }
   | { allapot: 'hiba' }
-  | { allapot: 'kesz'; szulo: SzuloKurzus }
+  | { allapot: 'kesz'; szulo: SzuloKurzus; szuloModulok: unknown }
 
 function szuloLekeresCime(id: number): string {
   const query = new URLSearchParams({
@@ -81,6 +82,10 @@ function szuloLekeresCime(id: number): string {
     'select[modules][lessons][kind]': 'true',
     'select[modules][lessons][durationSec]': 'true',
     'select[modules][lessons][streamAssetId]': 'true',
+    // A „Már benne van” a végpont szabálya szerint a szöveget és a linket is
+    // egyezteti (lib/temakurzus/terv `marBenneLevoSzuloLeckek`).
+    'select[modules][lessons][content]': 'true',
+    'select[modules][lessons][url]': 'true',
     'select[modules][lessons][attachments][id]': 'true',
   })
   return `/api/products/${id}?${query.toString()}`
@@ -136,8 +141,13 @@ export function LeckeValasztoMezo() {
         signal: AbortSignal.timeout(KERES_IDOKORLAT_MS),
       })
       if (!valasz.ok) throw new Error(String(valasz.status))
-      const szulo = szuloKurzusDokbol(await valasz.json())
-      setBetoltes(szulo === null ? { allapot: 'hiba' } : { allapot: 'kesz', szulo })
+      const doc: unknown = await valasz.json()
+      const szulo = szuloKurzusDokbol(doc)
+      setBetoltes(
+        szulo === null
+          ? { allapot: 'hiba' }
+          : { allapot: 'kesz', szulo, szuloModulok: (doc as { modules?: unknown }).modules },
+      )
     } catch {
       setBetoltes({ allapot: 'hiba' })
     }
@@ -146,7 +156,7 @@ export function LeckeValasztoMezo() {
   const marBenne = useMemo(
     () =>
       betoltes.allapot === 'kesz'
-        ? marBenneLevoLeckek(betoltes.szulo.modulok, ertekek.modules)
+        ? marBenneLevoLeckek(betoltes.szuloModulok, ertekek.modules)
         : new Set<string>(),
     [betoltes, ertekek.modules],
   )
@@ -154,7 +164,8 @@ export function LeckeValasztoMezo() {
   if (docId === null) return null
 
   if (szuloId === null) {
-    if (sajatLeckeSzam === 0) return null
+    // Egy leckéből nem lehet részt választani (SZULO_MIN_LECKE).
+    if (sajatLeckeSzam < SZULO_MIN_LECKE) return null
     return (
       <section
         aria-labelledby={cimId}

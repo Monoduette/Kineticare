@@ -346,21 +346,38 @@ describe('szerveroldali segédek', () => {
   const doc = (id: number, cim: string, extra: Record<string, unknown> = {}) => ({
     id,
     displayTitle: cim,
-    modules: [{ title: 'M', lessons: [{ id: `x${id}`, title: 'L', kind: 'video' }] }],
+    modules: [
+      {
+        title: 'M',
+        lessons: [
+          { id: `x${id}`, title: 'L', kind: 'video' },
+          { id: `y${id}`, title: 'K', kind: 'video' },
+        ],
+      },
+    ],
     ...extra,
   })
 
-  it('a program elöl, a témakurzus nem jelölt, a lecke nélküliek külön', () => {
+  it('a program elöl, a témakurzus nem jelölt, a kettőnél kevesebb leckések külön', () => {
     const { jeloltek, uresek } = szuloJeloltek([
       doc(3, 'Szakmai kurzus'),
       doc(5, 'Csukló témakurzus', { parentCourses: [1] }),
       doc(1, 'Otthoni KézRehab Program', { sku: 'Otthoni KézRehab Program' }),
       doc(2, 'Alapozó'),
       { id: 9, displayTitle: 'Üres', modules: [] },
+      // Egy leckéből nem választható rész: minden kijelölés elbukna (Codex P2, PR #361).
+      {
+        id: 8,
+        displayTitle: 'Egyleckés',
+        modules: [{ title: 'M', lessons: [{ id: 'e', title: 'E' }] }],
+      },
     ])
     // Egy szint: a témakurzus (5) nem lehet felsőbb kurzus.
     expect(jeloltek.map((k) => k.id)).toEqual([1, 2, 3])
-    expect(uresek).toEqual([{ id: 9, cim: 'Üres' }])
+    expect(uresek).toEqual([
+      { id: 9, cim: 'Üres' },
+      { id: 8, cim: 'Egyleckés' },
+    ])
     expect(alapSzulo(jeloltek, null)).toBe(1)
     expect(alapSzulo(jeloltek, 3)).toBe(3)
     expect(alapSzulo(jeloltek, 9)).toBe(1)

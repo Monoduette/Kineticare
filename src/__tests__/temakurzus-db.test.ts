@@ -22,6 +22,7 @@ import {
   topicHasAllLessonsMessage,
 } from '../lib/course-family'
 import { findOwnedIncludingProgram } from '../lib/course-family-owned'
+import { TOPIC_COURSES_LIMIT, findTopicCoursesOf } from '../lib/course-family-topics'
 import type { Logger } from '../lib/logger'
 import { FIRST_USER_BOOTSTRAP_HEADER, FIRST_USER_BOOTSTRAP_TOKEN_ENV } from '../collections/Users'
 import type { Product } from '../payload-types'
@@ -342,6 +343,29 @@ describe.skipIf(!hasDb)('témakurzusok valódi mentési és pénztári úton (DB
         await observer.end()
       }
     }, 60_000)
+  })
+
+  describe('a program oldalának témakurzus-listája', () => {
+    it('a rejtett témakurzus nem foglal helyet a korlát előtt', async () => {
+      const program = await createCourse('lista-program')
+      // A rejtett áll ábécérendben elöl, utána a korlátnyi listázható.
+      await createCourse('lista-rejtett', {
+        parentCourses: [program],
+        displayTitle: `A rejtett ${stamp}`,
+        unlisted: true,
+      })
+      for (let index = 1; index <= TOPIC_COURSES_LIMIT; index += 1) {
+        await createCourse(`lista-${index}`, {
+          parentCourses: [program],
+          displayTitle: `B ${String(index).padStart(2, '0')} ${stamp}`,
+        })
+      }
+      const topics = await findTopicCoursesOf({ payload, programId: program, logger: silentLog })
+      expect([topics.length, topics.some((topic) => topic.unlisted === true)]).toEqual([
+        TOPIC_COURSES_LIMIT,
+        false,
+      ])
+    })
   })
 
   describe('program lomtárba tétele és törlése', () => {

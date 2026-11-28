@@ -48,9 +48,16 @@ export function mindBekerulneUzenet(osszes: number): string {
 
 /** Az üres szülő mondata (UX 3.1.4: a gomb helyett mondat és visszaút). */
 export const URES_SZULO =
-  'Ennek a kurzusnak még nincs leckéje, ezért témakurzus sem készíthető belőle. Előbb a Tananyag fülön vegyél fel leckéket.'
+  'Ebből a kurzusból nem készíthető témakurzus: a témakurzus a leckéinek csak egy része lehet, ehhez legalább két lecke kell. Előbb a Tananyag fülön vegyél fel leckéket.'
 export const NINCS_JELOLT =
-  'Még egyik kurzusnak sincs leckéje, ezért témakurzus sem készíthető. Előbb egy kurzus Tananyag fülén vegyél fel leckéket.'
+  'Még egyik kurzusnak sincs legalább két leckéje, ezért témakurzus sem készíthető. Előbb egy kurzus Tananyag fülén vegyél fel leckéket.'
+
+/**
+ * Ennyi lecke kell egy kurzusban, hogy témakurzus készülhessen belőle: legalább
+ * egyet ki kell jelölni, és legalább egyet ki kell hagyni (terv.ts
+ * `RESZ_LEHET_CSAK`), különben minden választás elbukna.
+ */
+export const SZULO_MIN_LECKE = 2
 
 export interface UresKurzus {
   id: number
@@ -66,8 +73,8 @@ export interface SzuloJeloltek {
  * A szülőnek választható kurzusok: minden kurzus, amelynek van leckéje.
  * Sorrend: a teljes program elöl (a leggyakoribb kiinduló kurzus), utána a
  * többi nem témakurzus, végül a témakurzusok, mindkét csoport magyar
- * ábécérendben. A lecke nélküli kurzusok külön listába kerülnek, hogy a
- * `?szulo=` egy üres kurzusra a magyarázó mondatot kaphassa.
+ * ábécérendben. A kettőnél kevesebb leckés kurzusok külön listába kerülnek,
+ * hogy a `?szulo=` egy ilyen kurzusra a magyarázó mondatot kaphassa.
  */
 /**
  * Felsőbb kurzus csak olyan kurzus lehet, amelynek magának nincs felsőbb
@@ -82,7 +89,7 @@ export function szuloJeloltek(docs: readonly unknown[]): SzuloJeloltek {
   for (const doc of docs) {
     const kurzus = szuloKurzusDokbol(doc)
     if (kurzus === null || kurzus.temakurzus) continue
-    if (osszesLecke(kurzus.modulok).length === 0) {
+    if (osszesLecke(kurzus.modulok).length < SZULO_MIN_LECKE) {
       uresek.push({ id: kurzus.id, cim: kurzus.cim })
       continue
     }

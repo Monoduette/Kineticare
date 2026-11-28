@@ -10,6 +10,8 @@
  * összesen 4”), mert a szám utáni rag számfüggő („4-ből”, „23-ból”);
  * UX-követelmények 3.1.3 (/mnt/project-files/temakurzus/ux-kovetelmenyek.md).
  */
+import { marBenneLevoSzuloLeckek } from '../../lib/temakurzus/terv'
+import type { Product } from '../../payload-types'
 
 export type LeckeFajta = 'video' | 'szoveg' | 'link'
 
@@ -183,49 +185,21 @@ export function leckeReszletek(lecke: LeckeAdat): string {
   return reszek.join(', ')
 }
 
-function cimKulcs(fajta: unknown, cim: unknown): string | null {
-  const tisztaCim = szoveg(cim)
-  return tisztaCim === null
-    ? null
-    : `${leckeFajta(fajta)}|${tisztaCim.replace(/\s+/gu, ' ').toLocaleLowerCase('hu')}`
-}
-
 /**
- * A szülő azon leckéi, amelyek a témakurzusban már benne vannak. Videós
- * leckénél a videó azonosítója dönt, videó nélkül a fajta és a normalizált
- * cím (szóközök összevonva, kisbetűsen), a saját kurzus bármelyik leckéjéhez
- * mérve. Ugyanez a „része” szabály, amellyel a hozzáadás végpontja a már bent
- * lévőt kihagyja (lib/course-family `lessonIndexOf`), így a választó azt
- * jelöli „Már benne van”-nak, amit a szerver sem venne fel újra.
+ * A szülő azon leckéi (sorazonosító szerint), amelyek a témakurzusban már
+ * benne vannak. A hozzáadás végpontjának saját szabálya dönt
+ * (lib/temakurzus/terv `marBenneLevoSzuloLeckek`): videós leckénél a videó
+ * azonosítója, videó nélkül a fajta, a cím és a tartalom, az elavult
+ * másolatnál a cím. Így a választó pontosan azt jelöli „Már benne van”-nak,
+ * amit a szerver sem venne fel újra, és két azonos című, de más szövegű
+ * leckét sem von össze.
  */
-export function marBenneLevoLeckek(
-  szuloModulok: readonly ModulAdat[],
-  sajatModulok: unknown,
-): Set<string> {
-  const videok = new Set<string>()
-  const cimek = new Set<string>()
-  if (Array.isArray(sajatModulok)) {
-    for (const modul of sajatModulok) {
-      if (!isRecord(modul) || !Array.isArray(modul.lessons)) continue
-      for (const lecke of modul.lessons) {
-        if (!isRecord(lecke)) continue
-        const video = szoveg(lecke.streamAssetId)
-        if (video !== null) videok.add(video)
-        const kulcs = cimKulcs(lecke.kind, lecke.title)
-        if (kulcs !== null) cimek.add(kulcs)
-      }
-    }
-  }
-  const benne = new Set<string>()
-  for (const lecke of osszesLecke(szuloModulok)) {
-    if (lecke.videoAzonosito !== null) {
-      if (videok.has(lecke.videoAzonosito)) benne.add(lecke.id)
-      continue
-    }
-    const kulcs = cimKulcs(lecke.kind, lecke.cim)
-    if (kulcs !== null && cimek.has(kulcs)) benne.add(lecke.id)
-  }
-  return benne
+export function marBenneLevoLeckek(szuloModulok: unknown, sajatModulok: unknown): Set<string> {
+  if (!Array.isArray(szuloModulok)) return new Set()
+  return marBenneLevoSzuloLeckek(
+    { modules: Array.isArray(sajatModulok) ? (sajatModulok as Product['modules']) : [] },
+    { modules: szuloModulok as Product['modules'] },
+  )
 }
 
 /**

@@ -2,6 +2,8 @@ import { Window } from 'happy-dom'
 import { act, createElement, type ReactNode } from 'react'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { leckekHozzaadasa } from '../lib/temakurzus/terv'
+import type { Product } from '../payload-types'
 
 /**
  * A Tananyag fül témakurzus-mezője (src/components/admin/LeckeValasztoMezo.tsx):
@@ -170,7 +172,7 @@ afterEach(async () => {
 
 describe('felsőbb kurzus nélkül: a varázsló belépője', () => {
   it('leckés kurzuson a kiinduló kurzussal előválasztott linket adja', async () => {
-    ui.fields = temakurzusMezok([], ['v-a'])
+    ui.fields = temakurzusMezok([], ['v-a', 'v-b'])
     await render()
     const link = container.querySelector('a')
     expect(link?.textContent).toBe('Készíts új témakurzust')
@@ -179,6 +181,8 @@ describe('felsőbb kurzus nélkül: a varázsló belépője', () => {
 
   it.each([
     ['lecke nélküli kurzuson', 12, temakurzusMezok([], [])],
+    // Egy leckéből nem választható rész (Codex P2, PR #361).
+    ['egyleckés kurzuson', 12, temakurzusMezok([], ['v-a'])],
     ['mentetlen új kurzuson', undefined, temakurzusMezok([], ['v-a'])],
   ])('%s nem rajzol semmit', async (_nev, id, mezok) => {
     ui.id = id
@@ -253,56 +257,42 @@ describe('témakurzuson: lecke hozzáadása a felsőbb kurzusból', () => {
 })
 
 describe('„Már benne van”: ugyanaz a szabály, mint a hozzáadás végpontján', () => {
-  it('videó szerint, különben fajta és normalizált cím szerint egyeztet', () => {
+  it('pontosan azt jelöli, amit a végpont kihagyna: videó, tartalom és elavult másolat szerint', () => {
     const szulo = [
       {
-        cim: 'Alapok',
-        leckek: [
-          {
-            id: 'v',
-            cim: 'Bármi',
-            kind: 'video' as const,
-            mellekletDb: 0,
-            hosszMp: null,
-            videoAzonosito: 'v-1',
-          },
-          {
-            id: 'sz',
-            cim: 'Csukló  Nyújtás',
-            kind: 'szoveg' as const,
-            mellekletDb: 0,
-            hosszMp: null,
-            videoAzonosito: null,
-          },
-          {
-            id: 'uj',
-            cim: 'Készülő videó',
-            kind: 'video' as const,
-            mellekletDb: 0,
-            hosszMp: null,
-            videoAzonosito: null,
-          },
-          {
-            id: 'mas',
-            cim: 'Más cím',
-            kind: 'video' as const,
-            mellekletDb: 0,
-            hosszMp: null,
-            videoAzonosito: 'v-9',
-          },
+        title: 'Alapok',
+        lessons: [
+          { id: 'v', kind: 'video', title: 'Bármi', streamAssetId: 'v-1' },
+          { id: 'sz1', kind: 'szoveg', title: 'Csukló  Nyújtás', content: 'Első szöveg.' },
+          // Ugyanaz a cím, más szöveg: külön lecke (Codex P2, PR #361).
+          { id: 'sz2', kind: 'szoveg', title: 'Csukló nyújtás', content: 'Második szöveg.' },
+          { id: 'jav', kind: 'szoveg', title: 'Javított', content: 'Új változat.' },
+          { id: 'mas', kind: 'video', title: 'Más cím', streamAssetId: 'v-9' },
         ],
       },
     ]
     const sajat = [
       {
+        title: 'Alapok',
         lessons: [
           { kind: 'video', title: 'Átnevezett', streamAssetId: 'v-1' },
-          { kind: 'szoveg', title: ' csukló nyújtás ' },
-          { kind: 'video', title: 'Készülő videó', streamAssetId: 'v-2' },
+          { kind: 'szoveg', title: ' csukló nyújtás ', content: 'Első szöveg.' },
+          // A programban azóta javított lecke régi másolata.
+          { kind: 'szoveg', title: 'Javított', content: 'Régi változat.' },
           { kind: 'szoveg', title: 'Más cím' },
         ],
       },
     ]
-    expect([...marBenneLevoLeckek(szulo, sajat)].sort()).toEqual(['sz', 'uj', 'v'])
+    const benne = marBenneLevoLeckek(szulo, sajat)
+    expect([...benne].sort()).toEqual(['jav', 'sz1', 'v'])
+    // A végpont tiszta szabálya leckénként ugyanezt mondja.
+    for (const lecke of szulo[0].lessons) {
+      const { marBenne } = leckekHozzaadasa({
+        kurzus: { modules: sajat } as unknown as Product,
+        szulo: { modules: szulo } as unknown as Product,
+        leckeIdk: [lecke.id],
+      })
+      expect([lecke.id, marBenne === 1]).toEqual([lecke.id, benne.has(lecke.id)])
+    }
   })
 })

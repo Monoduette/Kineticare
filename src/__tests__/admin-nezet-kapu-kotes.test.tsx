@@ -196,7 +196,15 @@ describe('Új témakurzus nézet: a kapu a kurzuslekérdezés ELŐTT zár', () =
         id: 7,
         sku: 'Otthoni KézRehab Program',
         displayTitle: 'Otthoni KézRehab Program',
-        modules: [{ title: 'Alapok', lessons: [{ id: 'l1', title: 'Első', kind: 'video' }] }],
+        modules: [
+          {
+            title: 'Alapok',
+            lessons: [
+              { id: 'l1', title: 'Első', kind: 'video' },
+              { id: 'l2', title: 'Második', kind: 'video' },
+            ],
+          },
+        ],
       },
     ],
   }))
