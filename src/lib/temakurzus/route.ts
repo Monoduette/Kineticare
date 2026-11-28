@@ -2,7 +2,7 @@ import { ValidationError, type Payload, type Where } from 'payload'
 
 import { hasStaffOrOwnerRole } from '../../access/roles'
 import type { Product } from '../../payload-types'
-import { parentCourseIdsOf } from '../course-family'
+import { lessonRefsOf, missingLessons, parentCourseIdsOf } from '../course-family'
 import { logger, type Logger } from '../logger'
 import { generateRequestId, getRequestId } from '../request-id'
 import {
@@ -13,6 +13,7 @@ import {
 import { readJsonWithCap } from '../security/request-body'
 import { assertSameOrigin } from '../security/same-origin'
 import {
+  RESZ_LEHET_CSAK,
   leckeIdkHibaja,
   leckekHozzaadasa,
   temakurzusAzonositoi,
@@ -240,7 +241,7 @@ export function createTemakurzusHandler(
       }
       const leckeIdk = szovegLista(body.leckeIdk)
       if (leckeIdk === null) {
-        return hibaValasz(400, 'Válassz legalább egy leckét.', 'leckeIdk')
+        return hibaValasz(400, 'Jelölj be legalább egy leckét.', 'leckeIdk')
       }
 
       const szulo = await kurzusFoSora(payload, szuloId)
@@ -309,7 +310,7 @@ export function createTemakurzusLeckekHandler(
       if (kurzusId === null) return hibaValasz(404, 'A témakurzus nem található.')
       const leckeIdk = szovegLista(body.leckeIdk)
       if (leckeIdk === null) {
-        return hibaValasz(400, 'Válassz legalább egy leckét.', 'leckeIdk')
+        return hibaValasz(400, 'Jelölj be legalább egy leckét.', 'leckeIdk')
       }
 
       // A legutóbbi piszkozat: a szerkesztő ezt látja, és a mentés is erre épül.
@@ -335,6 +336,12 @@ export function createTemakurzusLeckekHandler(
       if (leckeHiba !== null) return hibaValasz(400, leckeHiba, 'leckeIdk')
 
       const { modulok, hozzaadva, marBenne } = leckekHozzaadasa({ kurzus, szulo, leckeIdk })
+      // Ugyanaz a szabály, mint a létrehozásnál: a bővítéssel sem kerülhet a
+      // témakurzusba a program minden leckéje (a közzététel úgyis megakadna,
+      // de a szerkesztő itt, a pipálásnál tudja meg).
+      if (missingLessons(lessonRefsOf(szulo), lessonRefsOf({ modules: modulok })).length === 0) {
+        return hibaValasz(400, RESZ_LEHET_CSAK, 'leckeIdk')
+      }
       if (hozzaadva > 0) {
         // Munkatársi jogosultsággal: a `modules` mezőt a staff is írhatja, így
         // owner-only mező ezen az úton nem változik.

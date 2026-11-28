@@ -30,7 +30,7 @@ import {
   leckekVegpont,
   LISTA_HIBA,
   MENTES_ELOTT,
-  mindKijelolveUzenet,
+  mindBekerulneUzenet,
   SZERVER_HIBA,
 } from './TemakurzusVarazsloLogika'
 import './TemakurzusVarazslo.css'
@@ -192,7 +192,7 @@ export function LeckeValasztoMezo() {
       kijelolt.size === 0
         ? LECKE_HIANYZIK
         : marBenne.size + kijelolt.size >= osszes
-          ? mindKijelolveUzenet(osszes)
+          ? mindBekerulneUzenet(osszes)
           : null
     if (uzenet !== null) {
       setMezoHiba(uzenet)

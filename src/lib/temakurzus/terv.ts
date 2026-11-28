@@ -99,7 +99,7 @@ export function leckeIdkHibaja(
   szulo: Pick<Product, 'modules'>,
   leckeIdk: readonly string[],
 ): string | null {
-  if (leckeIdk.length === 0) return 'Válassz legalább egy leckét.'
+  if (leckeIdk.length === 0) return 'Jelölj be legalább egy leckét.'
   if (new Set(leckeIdk).size !== leckeIdk.length) {
     return 'Egy leckét csak egyszer választhatsz ki. Frissítsd az oldalt, és válaszd ki újra a leckéket.'
   }
@@ -117,7 +117,7 @@ function hibas(hiba: TemakurzusHiba): TemakurzusTerv {
 /** Vezérlő- és formázókarakter (sortörés, tabulátor, nulla szélességű jel, irányváltó jel). */
 const VEZERLO_KARAKTER = /[\p{Cc}\p{Cf}]/u
 
-const RESZ_LEHET_CSAK =
+export const RESZ_LEHET_CSAK =
   'A témakurzus a teljes programnak csak egy része lehet. Hagyj ki legalább egy leckét, különben a teljes anyag a témakurzus áráért lenne megvehető.'
 
 /** A témakurzus terve. A `szulo` a teljes program fő táblás sora. */

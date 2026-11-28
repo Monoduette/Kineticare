@@ -27,6 +27,20 @@
   color: var(--theme-elevation-800);
 }
 
+/* Sorhossz: legfeljebb kb. 70 karakter (skill 3. pont: 45–85; 1280 px-en a
+   korlátozatlan súgó 94–99 karakteres sorokat adott). */
+.kc-temakurzus p {
+  max-inline-size: 70ch;
+}
+
+/* A szövegközi link kivétel nélküli célméret-előírása (SC 2.5.8): a
+   különálló „Vissza a kurzushoz” link legalább 24 px magas. */
+.kc-temakurzus__vissza {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
+
 .kc-temakurzus__cimke {
   display: block;
   font-weight: 600;
@@ -159,7 +173,8 @@
   flex-direction: column;
   justify-content: center;
   min-inline-size: 0;
-  min-height: 2.75rem;
+  /* px, nem rem: az admin gyökér-betűmérete 13 px, így a 2,75rem csak 35,75 px. */
+  min-height: 44px;
   cursor: pointer;
   line-height: 1.5;
 }

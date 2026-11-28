@@ -160,7 +160,9 @@ export function TemakurzusVarazslo({
         <p>{uresKert !== null ? URES_SZULO : NINCS_JELOLT}</p>
         {uresKert !== null ? (
           <p>
-            <a href={szerkesztoCim(adminRoute, uresKert.id)}>Vissza a kurzushoz</a>
+            <a className="kc-temakurzus__vissza" href={szerkesztoCim(adminRoute, uresKert.id)}>
+              Vissza a kurzushoz
+            </a>
           </p>
         ) : null}
       </div>
@@ -404,8 +406,11 @@ export function TemakurzusVarazslo({
             <h2>2. Mely leckék kerüljenek bele?</h2>
           </legend>
           <p className="kc-temakurzus__sugo">
-            Jelöld be mindazt, ami a témakurzusba kerüljön. A kurzus összes leckéje nem kerülhet
-            bele. A leckék mellékletei nem jönnek át, azokat a témakurzushoz újra fel kell tölteni.{' '}
+            Jelöld be, mi kerüljön a témakurzusba. Legalább egy leckét hagyj ki: a teljes program
+            nem lehet témakurzus.
+          </p>
+          <p className="kc-temakurzus__sugo">
+            A leckék mellékletei nem jönnek át, azokat a témakurzushoz újra fel kell tölteni.{' '}
             {KOZZETETT_LECKEK_SUGO}
           </p>
           <LeckeValaszto
@@ -448,7 +453,9 @@ export function TemakurzusVarazslo({
           >
             {mentes ? 'Mentés…' : 'Létrehozom a témakurzust'}
           </Button>
-          <a href={szerkesztoCim(adminRoute, szulo.id)}>Vissza a kurzushoz</a>
+          <a className="kc-temakurzus__vissza" href={szerkesztoCim(adminRoute, szulo.id)}>
+            Vissza a kurzushoz
+          </a>
         </div>
         {mentes ? (
           <p className="kc-temakurzus__ok" id={okId}>

@@ -53,7 +53,7 @@ vi.mock('@payloadcms/ui', () => ({
 
 const { LeckeValasztoMezo } = await import('../components/admin/LeckeValasztoMezo')
 const { marBenneLevoLeckek } = await import('../components/admin/LeckeValasztoLogika')
-const { MENTES_ELOTT, mindKijelolveUzenet } =
+const { MENTES_ELOTT, mindBekerulneUzenet } =
   await import('../components/admin/TemakurzusVarazsloLogika')
 
 type Mezo = { value: unknown; disableFormData?: boolean }
@@ -244,7 +244,10 @@ describe('témakurzuson: lecke hozzáadása a felsőbb kurzusból', () => {
     await katt(negyzet('l-b'))
     await katt(negyzet('l-c'))
     await katt(gomb('Hozzáadom a leckéket'))
-    expect(container.textContent).toContain(mindKijelolveUzenet(3))
+    expect(container.textContent).toContain(mindBekerulneUzenet(3))
+    // A modul számlálója külön mondja a bent lévőt, így nem mond ellent az
+    // alsó összegzésnek (amely csak az újakat számolja).
+    expect(container.textContent).toContain('1 már benne van, 1 új kiválasztva (2 leckéből)')
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

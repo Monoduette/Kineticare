@@ -30,12 +30,20 @@ export const HALOZATI_HIBA =
   'Nem sikerült elérni a szervert. A kiválasztásod megmaradt, ellenőrizd a kapcsolatot, és próbáld újra.'
 export const SIKER_CIM = 'Elkészült a témakurzus piszkozata.'
 export const SIKER_TEENDO =
-  'Írd meg a szövegeit. Az árat a tulajdonos állítja be, és ő teszi közzé.'
+  'Írd meg a Rövid leírást az Alapadatok fülön, a Részletes leírást a Kurzusoldal fülön. Az árat a tulajdonos állítja be, és ő teszi közzé.'
 export const MENTES_ELOTT = 'Előbb mentsd el a változtatásokat.'
 
 /** „Mind a 23 leckét bejelölted…” (a topicCoversProgram tiltott állapota). */
 export function mindKijelolveUzenet(osszes: number): string {
   return `Mind a ${osszes} leckét bejelölted. Témakurzusba a kurzusnak csak egy része kerülhet, vegyél ki legalább egy leckét.`
+}
+
+/**
+ * A leckeválasztó (Tananyag fül) mondata: ott a már bent lévő leckék is
+ * számítanak, ezért nem a bejelöltek számáról szól, hanem az eredményről.
+ */
+export function mindBekerulneUzenet(osszes: number): string {
+  return `Ezzel a kurzus mind a ${osszes} leckéje a témakurzusba kerülne. Legalább egyet hagyj ki.`
 }
 
 /** Az üres szülő mondata (UX 3.1.4: a gomb helyett mondat és visszaút). */

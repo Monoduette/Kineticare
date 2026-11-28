@@ -180,6 +180,8 @@ kérésre, külön PR-ben (`CLAUDE.md`, TILOS ZÓNÁK 5.). A 3.90.2-re és a Nex
 | TK10 | Rejtett (unlisted) program a morzsamenüben | A témakurzus morzsamenüje és „része” mondata a közzétett programra mutat akkor is, ha a program rejtett. A mai programnál ez nem kérdés (nyilvános), egy jövőbeli rejtett programnál tulajdonosi döntés. |
 | TK11 | Kosár: a „már megvetted” értesítés kettős linkje | A „Ezt a kurzust már megvetted.” sor és a CartView gombja ugyanoda visz; a témakurzus-ágnál ezt már egy útra vontuk össze, ezt az ágat még nem. |
 | TK12 | Szerkesztői felirat-szótár és leckeválasztó súgó | Az `ui-sztenderdek.md` §8-ba felveendő: „Kijelölés törlése”, „Készíts új témakurzust”. A leckeválasztó csak a program közzétett leckéit listázza; a súgómondat erről szól, a Katákkal egyeztetendő, hogy érthető-e. |
+| TK13 | Munkatárs a közzétételi gombot látja a témakurzus piszkozatán | A Payload saját „Módosítások közzététele” gombja munkatársnak is látszik; megnyomva „Sikeresen frissítve.” jelenik meg, de a kurzus piszkozat és rejtett marad (a „Megjelenés a weboldalon” tulajdonosi mező). A Kata azt hiheti, hogy közzétette. Javaslat: munkatársnak más felirat vagy egy mondat a gomb mellett (jogosultsági kódhoz közel, 4. zóna). |
+| TK14 | Az „Új témakurzus” belépője a kezdőlapon | A „Gyakori teendők” között nincs témakurzus-kártya, és 1440 px alatt a menü csukva indul, így a belépő könnyen elkerüli a figyelmet. |
 
 ## Kész 2026 szeptemberében (#283–#307)
 

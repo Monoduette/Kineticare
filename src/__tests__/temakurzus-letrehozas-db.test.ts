@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { FIRST_USER_BOOTSTRAP_HEADER, FIRST_USER_BOOTSTRAP_TOKEN_ENV } from '../collections/Users'
 import { SlidingWindowRateLimiter } from '../lib/security/rate-limit'
 import { createTemakurzusHandler, createTemakurzusLeckekHandler } from '../lib/temakurzus/route'
+import { RESZ_LEHET_CSAK } from '../lib/temakurzus/terv'
 import type { Product } from '../payload-types'
 import configPromise from '../payload.config'
 import { isDatabaseAvailable } from './helpers/db-available'
@@ -266,5 +267,32 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
     expect(
       (await mainRow(id)).modules?.flatMap((m) => (m.lessons ?? []).map((l) => l.title)),
     ).toEqual(['Első'])
+  })
+
+  it('bővítéssel sem kerülhet a témakurzusba a program minden leckéje', async () => {
+    const program = await mainRow(programId)
+    const ids = lessonIds(program)
+    const created = await createTopic(programId, `${SKU_PREFIX} teljesre bővülő ${stamp}`, [ids[0]])
+    const id = Number(created.body.id)
+
+    const handler = createTemakurzusLeckekHandler({
+      getPayload: async () => asStaff,
+      rateLimit: { limiter: new SlidingWindowRateLimiter() },
+    })
+    const response = await handler(request({ leckeIdk: ids.slice(1) }, `/${id}/leckek`), {
+      params: Promise.resolve({ id: String(id) }),
+    })
+    expect([response.status, await response.json()]).toEqual([
+      400,
+      { hiba: RESZ_LEHET_CSAK, mezo: 'leckeIdk' },
+    ])
+    const draft = await payload.findByID({
+      collection: 'products',
+      id,
+      depth: 0,
+      draft: true,
+      overrideAccess: true,
+    })
+    expect((draft.modules ?? []).flatMap((m) => m.lessons ?? []).length).toBe(1)
   })
 })

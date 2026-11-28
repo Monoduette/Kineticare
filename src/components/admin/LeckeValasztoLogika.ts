@@ -140,14 +140,21 @@ export function modulValtasa(
   return kovetkezo
 }
 
-/** A modul számlálója a legend után: „2 lecke kiválasztva, összesen 4”. */
+/**
+ * A modul számlálója a legend után: „2 lecke kiválasztva, összesen 4”. Ha a
+ * modulból már van lecke a kurzusban, külön mondja, hogy az alsó összegzéssel
+ * (amely csak az újakat számolja) ne mondjon ellent: „1 már benne van, 1 új
+ * kiválasztva (4 leckéből)”.
+ */
 export function modulSzamlalo(
   modul: ModulAdat,
   kijelolt: ReadonlySet<string>,
   marBenne: ReadonlySet<string> = new Set(),
 ): string {
-  const bejelolt = modul.leckek.filter((l) => kijelolt.has(l.id) || marBenne.has(l.id)).length
-  return `${bejelolt} lecke kiválasztva, összesen ${modul.leckek.length}`
+  const bent = modul.leckek.filter((l) => marBenne.has(l.id)).length
+  const uj = modul.leckek.filter((l) => !marBenne.has(l.id) && kijelolt.has(l.id)).length
+  if (bent === 0) return `${uj} lecke kiválasztva, összesen ${modul.leckek.length}`
+  return `${bent} már benne van, ${uj} új kiválasztva (${modul.leckek.length} leckéből)`
 }
 
 /** Az összegzés élő régiójának szövege (WCAG 2.2 SC 4.1.3 Status Messages). */
@@ -227,4 +234,4 @@ export function marBenneLevoLeckek(
  * frissen, csak piszkozatként felvett lecke hiánya ne tűnjön hibának.
  */
 export const KOZZETETT_LECKEK_SUGO =
-  'A lista a kurzus közzétett leckéit mutatja: a csak piszkozatként mentett lecke a kurzus közzététele után jelenik meg itt.'
+  'Itt csak a kurzus közzétett leckéi látszanak. Az új lecke a kurzus következő közzététele után jelenik meg.'
