@@ -62,7 +62,16 @@ import {
   courseWithTopicsStaysOutOfTrash,
   topicPublishNeedsPrice,
 } from '../lib/course-family-guard'
-import { DUPLICATE_SKU_PUBLISH_MESSAGE, hasDuplicateSkuSuffix } from '../lib/course-family'
+import {
+  DUPLICATE_SKU_PUBLISH_MESSAGE,
+  hasDuplicateSkuSuffix,
+  parentCourseIdsOf,
+} from '../lib/course-family'
+import {
+  TEMAKURZUS_SZULO_AR_ISMERETLEN_UZENET,
+  temakurzusLegkisebbAra,
+  temakurzusLegkisebbArUzenet,
+} from '../lib/temakurzus/legkisebb-ar'
 import { forceDraftVersionOnDuplicate } from '../lib/duplicate'
 import { budapestDateString } from '../lib/date/budapest'
 import { formatPriceHuf } from '../lib/format-price'
@@ -863,6 +872,65 @@ async function priceChangeVerdict(
 }
 
 /**
+ * A felsőbb kurzusok (teljes programok) fő sorának érvényes ára. A sort a
+ * munkatárs nem írhatja (a program ár-mezői tulajdonosiak), ezért a küszöb
+ * nem mozdítható el a munkatárs mentésével. Bármely hiba, ár nélküli vagy
+ * ingyenes felsőbb kurzus: `null`, és a hívó elutasít (fail-closed).
+ */
+async function szuloProgramArak(options: GuardOptions): Promise<number[] | null> {
+  const req = options.req
+  if (req === undefined) return null
+  const ids = parentCourseIdsOf(options.data as { parentCourses?: unknown } | undefined)
+  if (ids.length === 0) return null
+  try {
+    const arak: number[] = []
+    for (const id of ids) {
+      const szulo = await req.payload.findByID({
+        collection: 'products',
+        id,
+        depth: 0,
+        draft: false,
+        overrideAccess: true,
+        req,
+      })
+      const ar = (szulo as { priceInHUF?: unknown }).priceInHUF
+      if (
+        (szulo as { priceInHUFEnabled?: unknown }).priceInHUFEnabled !== true ||
+        typeof ar !== 'number'
+      ) {
+        return null
+      }
+      arak.push(ar)
+    }
+    return arak
+  } catch (error) {
+    logger.warn('temakurzus-legkisebb-ar: a felsőbb kurzus ára nem olvasható', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
+}
+
+/**
+ * A munkatárs témakurzus-árának alsó határa (src/lib/temakurzus/legkisebb-ar.ts).
+ * A tulajdonosra nem vonatkozik, és a változatlan, már közzétett ár átmegy,
+ * hogy a tulajdonos korábbi, kisebb ára ne zárja ki a munkatárs más mentéseit.
+ */
+async function temakurzusArKuszobDontes(
+  options: GuardOptions,
+  value: number,
+  reference: ProductReference | null,
+): Promise<string | true> {
+  if (await ownerMayWrite(options)) return true
+  if (!staffMayEditTopicCourseIn(options)) return true
+  if (unchangedPublishedValue(options, value, reference, 'priceInHUF')) return true
+  const arak = await szuloProgramArak(options)
+  const kuszob = arak === null ? null : temakurzusLegkisebbAra(arak)
+  if (kuszob === null) return TEMAKURZUS_SZULO_AR_ISMERETLEN_UZENET
+  return value >= kuszob ? true : temakurzusLegkisebbArUzenet(kuszob)
+}
+
+/**
  * r2-termekor (a-cms-2): a rendes ár (a plugin gyári `priceInHUF` mezője)
  * eddig semmilyen szerver-oldali ellenőrzést nem kapott. Mért hiba: a plugin
  * beviteli mezője a „79.500”-at 80 Ft-ként mentette, és a pénztár minden
@@ -896,6 +964,8 @@ export const validatePriceInHUF: NumberFieldSingleValidation = async (value, opt
       ? true
       : refusalFor(options, PRICE_MESSAGE)
   }
+  const kuszobDontes = await temakurzusArKuszobDontes(options, value, reference)
+  if (kuszobDontes !== true) return kuszobDontes
   return priceChangeVerdict(options, value, reference, 'rendes')
 }
 
@@ -1142,7 +1212,7 @@ const courseFieldAdminOverrides: Record<
   inventory: { hidden: true },
   priceInHUF: {
     label: 'Ár (Ft)',
-    description: `A kurzus rendes, bruttó ára egész forintban, legalább ${MIN_PRICE_HUF} Ft. Ennyit fizet a vásárló a pénztárnál, ha nincs élő akció. Ezres tagolónak szóközt vagy pontot is írhatsz (79 500 vagy 79.500), a mező alatt látod, hogyan jelenik meg. Témakurzusnál a munkatárs is beállíthatja, de a közzétett ár felénél kisebb árat a tulajdonos erősíti meg. Minden más kurzusnál csak a tulajdonos állíthatja.`,
+    description: `A kurzus rendes, bruttó ára egész forintban, legalább ${MIN_PRICE_HUF} Ft. Ennyit fizet a vásárló a pénztárnál, ha nincs élő akció. Ezres tagolónak szóközt vagy pontot is írhatsz (79 500 vagy 79.500), a mező alatt látod, hogyan jelenik meg. Témakurzusnál a munkatárs is beállíthatja, legalább a teljes program árának 15%-ára; ennél kisebb árat és a közzétett ár felénél kisebbet a tulajdonos állít be. Minden más kurzusnál csak a tulajdonos állíthatja.`,
   },
   /*
    * r2-termekor (a-cms-1): a felirat azt mondja, amit a kód csinál. A régi

@@ -1808,7 +1808,7 @@ export interface Product {
    */
   priceInHUFEnabled?: boolean | null;
   /**
-   * A kurzus rendes, bruttó ára egész forintban, legalább 10 Ft. Ennyit fizet a vásárló a pénztárnál, ha nincs élő akció. Ezres tagolónak szóközt vagy pontot is írhatsz (79 500 vagy 79.500), a mező alatt látod, hogyan jelenik meg. Témakurzusnál a munkatárs is beállíthatja, de a közzétett ár felénél kisebb árat a tulajdonos erősíti meg. Minden más kurzusnál csak a tulajdonos állíthatja.
+   * A kurzus rendes, bruttó ára egész forintban, legalább 10 Ft. Ennyit fizet a vásárló a pénztárnál, ha nincs élő akció. Ezres tagolónak szóközt vagy pontot is írhatsz (79 500 vagy 79.500), a mező alatt látod, hogyan jelenik meg. Témakurzusnál a munkatárs is beállíthatja, legalább a teljes program árának 15%-ára; ennél kisebb árat és a közzétett ár felénél kisebbet a tulajdonos állít be. Minden más kurzusnál csak a tulajdonos állíthatja.
    */
   priceInHUF?: number | null;
   /**

@@ -839,13 +839,16 @@ tulajdonos döntése szerint az **ár**, a **„Rejtett kurzus”** pipa és a
 **„Teljes program, amelynek része”** mező marad, ezt az Új témakurzus oldal
 már kitölti.
 
-A munkatárs három dolgot nem tehet meg, ezekhez a tulajdonos kell:
+A munkatárs négy dolgot nem tehet meg, ezekhez a tulajdonos kell:
 
 - **ár nélkül nem teheti közzé** a témakurzust. Közzététel előtt az **Ár és
   hozzáférés** fülön kapcsold be a **„Fizetős kurzus”** pipát, és töltsd ki
   az **Ár (Ft)** mezőt;
 - **ingyenessé nem teheti**, és a közzétett ár **felénél kisebb árat** sem
   tehet közzé. Ilyenkor a mentés hibát ad, és a tulajdonos erősíti meg;
+- a teljes program árának **15%-ánál kisebb árat** sem adhat meg (a
+  79 500 Ft-os programnál ez 11 925 Ft). Ez a még soha közzé nem tett
+  témakurzusra is igaz: ennél kisebb árat a tulajdonos állít be;
 - a **teljes program** és minden más, nem témakurzus árához, rejtéséhez és
   megjelenéséhez nem nyúlhat. Ott ezek a sorok **„A tulajdonosra vár: ár,
   közzététel”** csoportban állnak, **„A tulajdonosra vár”** állapottal.

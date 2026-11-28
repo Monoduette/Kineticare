@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { FIRST_USER_BOOTSTRAP_HEADER, FIRST_USER_BOOTSTRAP_TOKEN_ENV } from '../collections/Users'
 import { SlidingWindowRateLimiter } from '../lib/security/rate-limit'
 import { createTemakurzusHandler, createTemakurzusLeckekHandler } from '../lib/temakurzus/route'
+import { temakurzusLegkisebbArUzenet } from '../lib/temakurzus/legkisebb-ar'
 import { RESZ_LEHET_CSAK } from '../lib/temakurzus/terv'
 import { OWNER_ONLY_CHANGE_MESSAGE } from '../components/admin/huf-price'
 import { TOPIC_PUBLISH_NEEDS_PRICE_MESSAGE } from '../lib/course-family-guard'
@@ -381,7 +382,7 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
       expect(
         await staffUpdate(id, {
           priceInHUFEnabled: true,
-          priceInHUF: 9_900,
+          priceInHUF: 40_000,
           unlisted: false,
           status: 'published',
           _status: 'published',
@@ -392,7 +393,7 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
         _status: 'published',
         unlisted: false,
         priceInHUFEnabled: true,
-        priceInHUF: 9_900,
+        priceInHUF: 40_000,
       }
       expect(sales(await mainRow(id))).toEqual(published)
 
@@ -402,10 +403,40 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
 
       // Ellenpróba: a közzétett ár felénél nem kisebb új árat a munkatárs is
       // közzéteheti, tehát a lenti elutasítás a csökkenés mértékéből jön.
-      expect(await staffUpdate(id, { priceInHUF: 6_000, _status: 'published' })).toBe('OK')
-      const halved = await staffUpdate(id, { priceInHUF: 2_900, _status: 'published' })
+      // A 12 000 Ft a program 15%-os küszöbe (11 925 Ft) fölött van, így a
+      // lenti elutasítást a felezési szabály adja, nem a küszöb.
+      expect(await staffUpdate(id, { priceInHUF: 25_000, _status: 'published' })).toBe('OK')
+      const halved = await staffUpdate(id, { priceInHUF: 12_000, _status: 'published' })
       expect(halved).toEqual([`priceInHUF: ${OWNER_ONLY_CHANGE_MESSAGE}`])
-      expect(sales(await mainRow(id))).toEqual({ ...published, priceInHUF: 6_000 })
+      expect(sales(await mainRow(id))).toEqual({ ...published, priceInHUF: 25_000 })
+    })
+
+    it('a még soha közzé nem tett témakurzusnak sem adhat a program árának 15%-ánál kisebb árat', async () => {
+      const program = await mainRow(programId)
+      const created = await createTopic(programId, `${SKU_PREFIX} munkatárs olcsón ${stamp}`, [
+        lessonIds(program)[2],
+      ])
+      const id = Number(created.body.id)
+      const publish = (priceInHUF: number) =>
+        staffUpdate(id, {
+          priceInHUFEnabled: true,
+          priceInHUF,
+          unlisted: false,
+          status: 'published',
+          _status: 'published',
+        })
+
+      // A program 79 500 Ft, a küszöb ennek 15%-a felfelé kerekítve: 11 925 Ft.
+      expect(await publish(11_924)).toEqual([`priceInHUF: ${temakurzusLegkisebbArUzenet(11_925)}`])
+      expect(sales(await mainRow(id))).toEqual({
+        status: 'draft',
+        _status: 'draft',
+        unlisted: true,
+        priceInHUFEnabled: null,
+        priceInHUF: null,
+      })
+      expect(await publish(11_925)).toBe('OK')
+      expect(sales(await mainRow(id))).toMatchObject({ _status: 'published', priceInHUF: 11_925 })
     })
 
     it('ár nélkül nem teheti közzé a témakurzust', async () => {
