@@ -117,21 +117,19 @@ describe('UX 3.1.7: ki intézi a sort, munkatárs vagy tulajdonos', () => {
       .items.filter((item) => item.owner === owner)
       .map((item) => item.key)
 
-  it('az ár, a felsőbb kurzus, a rejtettség és a közzététel a tulajdonosé', () => {
-    expect(kulcsok({ ...kesz, parentCourses: [7] }, 'tulajdonos')).toEqual([
-      'price',
-      'parent-course',
-      'unlisted',
-      'publish',
-    ])
+  it('az ár, a rejtettség és a közzététel a tulajdonosé; témakurzuson a munkatársé, a felsőbb kurzus marad a tulajdonosé', () => {
     expect(kulcsok(kesz, 'tulajdonos')).toEqual(['price', 'unlisted', 'publish'])
+    expect(kulcsok({ ...kesz, parentCourses: [7] }, 'tulajdonos')).toEqual(['parent-course'])
     expect(kulcsok({ ...kesz, parentCourses: [7] }, 'munkatars')).toEqual([
       'title',
       'category',
+      'price',
       'lessons',
       'texts',
       'cover',
       'topic-course',
+      'unlisted',
+      'publish',
     ])
   })
 
@@ -145,7 +143,7 @@ describe('UX 3.1.7: ki intézi a sort, munkatárs vagy tulajdonos', () => {
   })
 
   it('a csoportcím a néző szerepköréhez igazodik, az összesítő számol', () => {
-    const items = courseEditorialChecklist({ ...kesz, parentCourses: [7], status: 'draft' }).items
+    const items = courseEditorialChecklist({ ...kesz, status: 'draft' }).items
     const munkatarsnak = editorialGroups(items, false)
     expect(munkatarsnak.map((group) => group.title)).toEqual([
       'Ezt te intézed',
@@ -156,6 +154,13 @@ describe('UX 3.1.7: ki intézi a sort, munkatárs vagy tulajdonos', () => {
       'Ezt te intézed',
     ])
     const [, tulajdonos] = munkatarsnak
-    expect(groupTally(tulajdonos!)).toBe('Kész: 3, hátra: 1.')
+    expect(groupTally(tulajdonos!)).toBe('Kész: 2, hátra: 1.')
+
+    // Témakurzuson a tulajdonosi csoportban csak a felsőbb kurzus áll.
+    const topic = courseEditorialChecklist({ ...kesz, parentCourses: [7], status: 'draft' }).items
+    expect(editorialGroups(topic, false).map((group) => group.title)).toEqual([
+      'Ezt te intézed',
+      'A tulajdonos állítja be',
+    ])
   })
 })

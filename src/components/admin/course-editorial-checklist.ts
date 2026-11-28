@@ -3,13 +3,17 @@ import { resolveCoursePromo } from '../../lib/course-promo'
 import { buildCurriculum } from '../../lib/curriculum/curriculum'
 import { coursePriceBadgeKind } from '../../lib/courses'
 import { formatPriceHuf } from '../../lib/format-price'
+import { alapszovegMaradt } from '../../lib/temakurzus/alapszoveg'
 import { lexicalPlainText, pricesInText } from '../../lib/text-prices'
 import type { Product } from '../../payload-types'
 
 /**
  * Kié a sor. A tulajdonosi sorok mezőit (ár, felsőbb kurzus, rejtettség,
  * megjelenés) csak a tulajdonos írhatja (field access, TILOS ZÓNA 4), ezért a
- * munkatárs ezeket nem javíthatja, csak látja, hogy várnak-e még.
+ * munkatárs ezeket nem javíthatja, csak látja, hogy várnak-e még. Kivétel a
+ * témakurzus: az árát, a rejtettségét és a megjelenését a munkatárs is
+ * állíthatja (tulajdonosi döntés, 2026-11-28;
+ * src/access/topic-course-field-access.ts), ezért ott ezek a sorok az övéi.
  */
 export type EditorialOwner = 'munkatars' | 'tulajdonos'
 
@@ -112,15 +116,20 @@ function textsCheck(product: Partial<Product>): EditorialCheck {
   if (lexicalPlainText(product.longDescription).trim().length === 0) {
     missing.push('részletes leírás')
   }
+  // A varázsló szövegváza (src/lib/temakurzus/alapszoveg.ts) igaz, de
+  // általános: a témára írt szöveg nélkül a sor nem kész.
+  const template = missing.length === 0 ? alapszovegMaradt(product) : []
   return {
     key: 'texts',
     label: 'Szövegek',
     owner: 'munkatars',
-    ready: missing.length === 0,
+    ready: missing.length === 0 && template.length === 0,
     detail:
-      missing.length === 0
-        ? 'A rövid és a részletes leírás kitöltve.'
-        : `Hiányzik: ${missing.join(', ')}.`,
+      missing.length > 0
+        ? `Hiányzik: ${missing.join(', ')}.`
+        : template.length > 0
+          ? `Még az Új témakurzus oldal általános szövege áll itt: ${template.join(', ')}. Írd át a témára.`
+          : 'A rövid és a részletes leírás kitöltve.',
   }
 }
 
@@ -150,8 +159,12 @@ const PUBLISH_DETAILS: Record<string, string> = {
   draft: 'Piszkozat: a weboldalon még nem látszik.',
 }
 
-/** A tulajdonos sorai: felsőbb kurzus (csak témakurzuson), rejtettség, megjelenés. */
+/**
+ * A felsőbb kurzus sora (csak témakurzuson, mindig a tulajdonosé), a
+ * rejtettség és a megjelenés (témakurzuson a munkatársé).
+ */
 function ownerChecks(product: Partial<Product>, topic: boolean): EditorialCheck[] {
+  const salesOwner: EditorialOwner = topic ? 'munkatars' : 'tulajdonos'
   const items: EditorialCheck[] = []
   if (topic) {
     items.push({
@@ -169,7 +182,7 @@ function ownerChecks(product: Partial<Product>, topic: boolean): EditorialCheck[
     {
       key: 'unlisted',
       label: 'Rejtett kurzus',
-      owner: 'tulajdonos',
+      owner: salesOwner,
       // Döntés, nem hiba: mindkét érték lehet helyes, a sor az állapotot mondja ki.
       ready: true,
       detail: product.unlisted
@@ -179,7 +192,7 @@ function ownerChecks(product: Partial<Product>, topic: boolean): EditorialCheck[
     {
       key: 'publish',
       label: 'Megjelenés a weboldalon',
-      owner: 'tulajdonos',
+      owner: salesOwner,
       ready: product.status === 'published',
       detail: PUBLISH_DETAILS[product.status ?? 'draft'] ?? PUBLISH_DETAILS.draft,
     },
@@ -200,12 +213,17 @@ export interface EditorialGroup {
  * GOV.UK Complete multiple tasks: a feladatok csoportokban, saját
  * állapottal, https://design-system.service.gov.uk/patterns/complete-multiple-tasks/).
  * A munkatársnak a saját része áll elöl; a tulajdonosnak a sajátja a második
- * csoport, a megszokott helyén.
+ * csoport, a megszokott helyén. Témakurzuson a tulajdonosi csoportban csak a
+ * felsőbb kurzus sora áll, ezért a cím ott nem ígér árat és közzétételt.
  */
 export function editorialGroups(items: readonly EditorialCheck[], isOwner: boolean) {
+  const ownerSells = items.some((item) => item.owner === 'tulajdonos' && item.key === 'publish')
   const titles: Record<EditorialOwner, string> = isOwner
     ? { munkatars: 'A munkatársak intézik', tulajdonos: 'Ezt te intézed' }
-    : { munkatars: 'Ezt te intézed', tulajdonos: 'A tulajdonosra vár: ár, közzététel' }
+    : {
+        munkatars: 'Ezt te intézed',
+        tulajdonos: ownerSells ? 'A tulajdonosra vár: ár, közzététel' : 'A tulajdonos állítja be',
+      }
   return (['munkatars', 'tulajdonos'] as const).map((owner): EditorialGroup => {
     const own = items.filter((item) => item.owner === owner)
     const done = own.filter((item) => item.ready).length
@@ -253,14 +271,16 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
     {
       key: 'price',
       label: 'Árazás',
-      owner: 'tulajdonos',
+      owner: topic ? 'munkatars' : 'tulajdonos',
       ready: price !== 'none' && !promo?.invalid,
       detail:
         price === 'price'
           ? `Ár megadva. ${promo?.text ?? ''}`.trim()
           : price === 'free'
             ? 'Ingyenes kurzus.'
-            : 'Nincs érvényes ár. Tulajdonosi ellenőrzés szükséges.',
+            : topic
+              ? 'Nincs érvényes ár. Kapcsold be a „Fizetős kurzus” pipát, és töltsd ki az Ár (Ft) mezőt.'
+              : 'Nincs érvényes ár. Tulajdonosi ellenőrzés szükséges.',
       tab: PRICE_TAB_LABEL,
     },
     {

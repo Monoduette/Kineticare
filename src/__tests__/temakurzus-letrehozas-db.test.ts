@@ -5,6 +5,8 @@ import { FIRST_USER_BOOTSTRAP_HEADER, FIRST_USER_BOOTSTRAP_TOKEN_ENV } from '../
 import { SlidingWindowRateLimiter } from '../lib/security/rate-limit'
 import { createTemakurzusHandler, createTemakurzusLeckekHandler } from '../lib/temakurzus/route'
 import { RESZ_LEHET_CSAK } from '../lib/temakurzus/terv'
+import { OWNER_ONLY_CHANGE_MESSAGE } from '../components/admin/huf-price'
+import { TOPIC_PUBLISH_NEEDS_PRICE_MESSAGE } from '../lib/course-family-guard'
 import type { Product } from '../payload-types'
 import configPromise from '../payload.config'
 import { isDatabaseAvailable } from './helpers/db-available'
@@ -37,6 +39,8 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
   let categoryId: number
   let programId: number
   let staffId: number
+  let ownerId: number | undefined
+  let staffUser: Record<string, unknown> & { id: number; collection: 'users' }
   const stamp = Date.now()
   const productIds: number[] = []
 
@@ -65,6 +69,36 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
 
   async function mainRow(id: number): Promise<Product> {
     return payload.findByID({ collection: 'products', id, depth: 0, overrideAccess: true })
+  }
+
+  /** A munkatárs saját mentése (mezőszintű jogosultsággal); 'OK' vagy a mezőhibák. */
+  async function staffUpdate(id: number, data: Record<string, unknown>): Promise<'OK' | string[]> {
+    try {
+      await payload.update({
+        collection: 'products',
+        id,
+        data,
+        depth: 0,
+        user: staffUser,
+        overrideAccess: false,
+      })
+      return 'OK'
+    } catch (error) {
+      const errors = (error as { data?: { errors?: Array<{ path?: string; message?: string }> } })
+        .data?.errors
+      if (!Array.isArray(errors)) throw error
+      return errors.map((entry) => `${entry.path}: ${entry.message}`)
+    }
+  }
+
+  function sales(row: Product) {
+    return {
+      status: row.status,
+      _status: row._status,
+      unlisted: row.unlisted ?? null,
+      priceInHUFEnabled: row.priceInHUFEnabled ?? null,
+      priceInHUF: row.priceInHUF ?? null,
+    }
   }
 
   function lessonIds(product: Product): string[] {
@@ -130,6 +164,21 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
     programId = program.id
     productIds.push(programId)
 
+    // Üres adatbázisban az első felhasználó tulajdonos lesz (Users.ts
+    // promoteFirstUserToOwner), ezért a munkatárs elé egy tulajdonos kerül;
+    // különben a „munkatárs” valójában tulajdonosként mentene.
+    const owner = await payload.create({
+      collection: 'users',
+      data: {
+        email: `vegpont-owner-${stamp}@example.test`,
+        password: `DUMMY-Tulaj-${stamp}-Nem-valodi-Jelszo`,
+        name: 'Végpont Tulajdonos',
+        role: 'owner',
+      },
+      overrideAccess: true,
+      req: { headers: new Headers({ [FIRST_USER_BOOTSTRAP_HEADER]: bootstrapToken }) },
+    })
+    ownerId = owner.id
     const staff = await payload.create({
       collection: 'users',
       data: {
@@ -139,10 +188,12 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
         role: 'staff',
       },
       overrideAccess: true,
-      req: { headers: new Headers({ [FIRST_USER_BOOTSTRAP_HEADER]: bootstrapToken }) },
     })
     staffId = staff.id
-    const staffUser = { ...staff, collection: 'users' as const }
+    if (staff.role !== 'staff') {
+      throw new Error(`A teszt munkatársa nem munkatárs, hanem „${staff.role}” szerepkörű.`)
+    }
+    staffUser = { ...staff, collection: 'users' as const }
     asStaff = new Proxy(payload, {
       get(target, property) {
         if (property === 'auth') return async () => ({ user: staffUser })
@@ -161,8 +212,8 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
     for (const id of [...productIds].reverse()) {
       await payload.delete({ collection: 'products', id, overrideAccess: true, trash: true })
     }
-    if (staffId !== undefined) {
-      await payload.delete({ collection: 'users', id: staffId, overrideAccess: true })
+    for (const id of [staffId, ownerId]) {
+      if (id !== undefined) await payload.delete({ collection: 'users', id, overrideAccess: true })
     }
     if (categoryId !== undefined) {
       await payload.delete({ collection: 'categories', id: categoryId, overrideAccess: true })
@@ -170,7 +221,7 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
     await payload.db?.destroy?.()
   })
 
-  it('a munkatárs rejtett, ár nélküli piszkozatot hoz létre a programhoz kötve; a látogató nem látja, az audit rögzíti', async () => {
+  it('a munkatárs rejtett, ár nélküli piszkozatot hoz létre a programhoz kötve, a szövegvázzal; a látogató nem látja, az audit rögzíti', async () => {
     const program = await mainRow(programId)
     const [first, , third] = lessonIds(program)
     const { status, body } = await createTopic(programId, `${SKU_PREFIX} csukló ${stamp}`, [
@@ -195,6 +246,29 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
       parentCourses: [programId],
       priceInHUF: null,
       leckek: ['Első', 'Harmadik'],
+    })
+    // A szövegváz is eltárolódik (a mezők és a richText a valódi sémán).
+    expect({
+      rovid: row.shortDescription?.endsWith(
+        ' válogatott része: könnyen követhető, otthon is biztonságosan alkalmazható gyakorlatok gyógytornászoktól, a saját tempódban.',
+      ),
+      reszletes: (row.longDescription?.root.children ?? []).length,
+      kinekVal: (row.fitFor ?? []).length,
+      nemJavasolt: (row.notFitFor ?? []).length,
+      garancia: row.guaranteeTitle,
+      gyik: (row.faq ?? []).map((sor) => sor.question),
+    }).toEqual({
+      rovid: true,
+      reszletes: 2,
+      kinekVal: 2,
+      nemJavasolt: 6,
+      garancia: '30 napos kipróbálási garancia',
+      gyik: [
+        'Miben különbözik a teljes programtól?',
+        'Beszámít az ára, ha később a teljes programot is megveszem?',
+        'Mennyi ideig férek hozzá a videókhoz?',
+        'Mi van, ha nem válik be?',
+      ],
     })
 
     const visitor = await payload.find({
@@ -294,5 +368,102 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
       overrideAccess: true,
     })
     expect((draft.modules ?? []).flatMap((m) => m.lessons ?? []).length).toBe(1)
+  })
+
+  describe('a munkatárs jogai a témakurzus árán, rejtésén és megjelenésén (tulajdonosi döntés, 2026-11-28)', () => {
+    it('a témakurzusnak árat ad, kiveszi a rejtettből és közzéteszi; ingyenessé és fél ár alá nem teheti', async () => {
+      const program = await mainRow(programId)
+      const created = await createTopic(programId, `${SKU_PREFIX} munkatárs közzéteszi ${stamp}`, [
+        lessonIds(program)[0],
+      ])
+      const id = Number(created.body.id)
+
+      expect(
+        await staffUpdate(id, {
+          priceInHUFEnabled: true,
+          priceInHUF: 9_900,
+          unlisted: false,
+          status: 'published',
+          _status: 'published',
+        }),
+      ).toBe('OK')
+      const published = {
+        status: 'published',
+        _status: 'published',
+        unlisted: false,
+        priceInHUFEnabled: true,
+        priceInHUF: 9_900,
+      }
+      expect(sales(await mainRow(id))).toEqual(published)
+
+      const free = await staffUpdate(id, { priceInHUFEnabled: false, _status: 'published' })
+      expect(free).toEqual([`priceInHUFEnabled: ${OWNER_ONLY_CHANGE_MESSAGE}`])
+      expect(sales(await mainRow(id))).toEqual(published)
+
+      // Ellenpróba: a közzétett ár felénél nem kisebb új árat a munkatárs is
+      // közzéteheti, tehát a lenti elutasítás a csökkenés mértékéből jön.
+      expect(await staffUpdate(id, { priceInHUF: 6_000, _status: 'published' })).toBe('OK')
+      const halved = await staffUpdate(id, { priceInHUF: 2_900, _status: 'published' })
+      expect(halved).toEqual([`priceInHUF: ${OWNER_ONLY_CHANGE_MESSAGE}`])
+      expect(sales(await mainRow(id))).toEqual({ ...published, priceInHUF: 6_000 })
+    })
+
+    it('ár nélkül nem teheti közzé a témakurzust', async () => {
+      const program = await mainRow(programId)
+      const created = await createTopic(programId, `${SKU_PREFIX} munkatárs ár nélkül ${stamp}`, [
+        lessonIds(program)[1],
+      ])
+      const id = Number(created.body.id)
+
+      expect(
+        await staffUpdate(id, { unlisted: false, status: 'published', _status: 'published' }),
+      ).toEqual([`priceInHUF: ${TOPIC_PUBLISH_NEEDS_PRICE_MESSAGE}`])
+      expect(sales(await mainRow(id))).toEqual({
+        status: 'draft',
+        _status: 'draft',
+        unlisted: true,
+        priceInHUFEnabled: null,
+        priceInHUF: null,
+      })
+    })
+
+    it('a teljes program árához, rejtéséhez és megjelenéséhez nem nyúlhat', async () => {
+      const before = sales(await mainRow(programId))
+      expect(
+        await staffUpdate(programId, {
+          priceInHUF: 99_000,
+          unlisted: true,
+          status: 'archived',
+          _status: 'published',
+        }),
+      ).toBe('OK')
+      expect(sales(await mainRow(programId))).toEqual(before)
+    })
+
+    it('saját létrehozással nem készít témakurzust, és nem tesz közzé árat', async () => {
+      const created = await payload.create({
+        collection: 'products',
+        data: {
+          sku: `${SKU_PREFIX} munkatárs létrehozza ${stamp}`,
+          category: categoryId,
+          parentCourses: [programId],
+          priceInHUFEnabled: true,
+          priceInHUF: 9_900,
+          unlisted: false,
+          status: 'published',
+          _status: 'draft',
+        },
+        depth: 0,
+        user: staffUser,
+        overrideAccess: false,
+      })
+      productIds.push(created.id)
+      const row = await mainRow(created.id)
+      expect({ parentCourses: row.parentCourses ?? [], ...sales(row) }).toMatchObject({
+        parentCourses: [],
+        status: 'draft',
+        priceInHUF: null,
+      })
+    })
   })
 })

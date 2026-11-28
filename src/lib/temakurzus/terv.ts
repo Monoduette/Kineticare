@@ -10,6 +10,7 @@ import {
   type LessonRef,
 } from '../course-family'
 import { buildCourseSlug } from '../course-url'
+import { temakurzusAlapszoveg } from './alapszoveg'
 import {
   atvettLecke,
   kihagyottMellekletekOf,
@@ -34,8 +35,9 @@ import {
  * kurzusban) szerkezetéből adódóan teljesüljön: csak a felső kurzus leckéi
  * kerülnek bele, változatlanul.
  *
- * A létrehozott kurzus piszkozat és rejtett, ár és vevői szöveg nélkül: az
- * árat és a közzétételt a tulajdonos dönti el, a szövegeket a szerkesztő írja.
+ * A létrehozott kurzus piszkozat és rejtett, ár nélkül, a csuklós minta
+ * szövegvázával (alapszoveg.ts): a szerkesztő a témára írja át, majd árat ad
+ * és közzéteszi (a munkatárs is, tulajdonosi döntés, 2026-11-28).
  */
 
 export const TEMAKURZUS_CIM_MIN = 3
@@ -215,6 +217,7 @@ export function tervezdTemakurzust(input: {
     // hozzáférést adna egy időkorlátos program mellett is.
     accessDurationDays: input.szulo.accessDurationDays ?? null,
     coverImage: relacioId(input.szulo.coverImage),
+    ...temakurzusAlapszoveg(input.szulo),
     modules: modulok,
   }
   return {

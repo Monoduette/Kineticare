@@ -27,6 +27,7 @@ import type { RequiredDataFromCollectionSlug } from 'payload'
 import type { Product } from '../payload-types'
 import { OTTHONI_COURSE_SKU } from './curriculum/bunny-keszlet'
 import { formatPriceHuf } from './format-price'
+import { GARANCIA_CIM, GARANCIA_SZOVEG, PROGRAM_NEM_JAVASOLT } from './temakurzus/alapszoveg'
 import { valogatottModulok } from './temakurzus/modulok'
 
 export { OTTHONI_COURSE_SKU }
@@ -78,19 +79,11 @@ export const CSUKLO_MINTA_KINEK_VALO: readonly string[] = [
 ]
 
 /** A program „Nem javasoljuk, ha…” listája, változatlan tartalommal. */
-export const CSUKLO_MINTA_NEM_JAVASOLT: readonly string[] = [
-  'a kezed érintő traumás (pl. törés) sérülésed volt, és az orvos még nem enged mindent csinálni,',
-  'már jelentkezett érzéskiesés, vagy régebb óta tart, észlelhető, jelentős gyengülés a szorítóerőben, esetleg látható izomtömeg-vesztés a tenyéren,',
-  'már műtétre vársz, esetleg onkológiai kezelés alatt állsz, vagy folyamatban lévő orvosi kezelésben részesülsz, ilyenkor mindenképp kérdezd meg előbb a kezelőorvosod,',
-  'nem szeretnéd megérteni a kézproblémáid miértjét,',
-  'csak az olyan passzív kezelésektől (masszázs, manuálterápia) várod a megoldást, amiket „rajtad végeznek”, de otthon nem akarod végezni a gyakorlatokat,',
-  'nincs napi 5 perced magadra.',
-]
+export const CSUKLO_MINTA_NEM_JAVASOLT: readonly string[] = PROGRAM_NEM_JAVASOLT
 
-export const CSUKLO_MINTA_GARANCIA_CIM = '30 napos kipróbálási garancia'
+export const CSUKLO_MINTA_GARANCIA_CIM = GARANCIA_CIM
 /** A program garancia-szövege a program ár-mondata nélkül. */
-export const CSUKLO_MINTA_GARANCIA_SZOVEG =
-  'Próbáld ki a kurzust 30 napig, és tapasztald meg, milyen változást hoz a kezed állapotában! Ha úgy érzed, hogy nem segített, csak írj egy e-mailt, és kérdés nélkül visszafizetjük a kurzus árát. (A kurzus nem helyettesíti a szakorvosi kontrollt.)'
+export const CSUKLO_MINTA_GARANCIA_SZOVEG = GARANCIA_SZOVEG
 
 export type CsukloMintaAdat = RequiredDataFromCollectionSlug<'products'>
 

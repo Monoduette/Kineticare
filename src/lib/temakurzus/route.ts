@@ -188,8 +188,10 @@ async function letezikSkuVagySlug(
  * szerkesztő a felső kurzushoz kötött témakurzust maga is létrehozhatja. Ez
  * azért biztonságos, mert az `adat` KIZÁRÓLAG a szerver által épített
  * fehérlista (terv.ts `tervezdTemakurzust`): piszkozat, rejtett, a felső
- * kurzus leckéiből, ár nélkül. A kérés törzséből semmi nem kerül bele
- * közvetlenül, az ár és a közzététel továbbra is a tulajdonosé. A `user` a
+ * kurzus leckéiből, ár nélkül, a szerver állandó szövegvázával
+ * (alapszoveg.ts). A kérés törzséből csak a tisztított cím kerül bele. Az árat
+ * és a közzétételt a munkatárs utána a saját, mezőszintű jogosultsággal
+ * szűrt mentésével állítja (topic-course-field-access.ts). A `user` a
  * naplózáshoz kell (az audit plugin a létrehozót így rögzíti); a
  * jogosultságot itt nem ő dönti el.
  */

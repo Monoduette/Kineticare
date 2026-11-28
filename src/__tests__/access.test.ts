@@ -9,6 +9,7 @@ import {
   isDocumentOwner,
   isOwner,
   isOwnerFieldAccess,
+  ownerOrStaffOnTopicCourseFieldAccess,
   isSelfOrAdmin,
   isStaffOrOwner,
   isStaffOrOwnerFieldAccess,
@@ -385,11 +386,19 @@ describe('collection access bekötés a végleges configban', () => {
       CollectionConfig | undefined
     expect(products).toBeDefined()
 
-    for (const name of ['priceInHUF', 'priceInHUFEnabled', 'parentCourses']) {
+    // A „része” kapcsolat továbbra is csak a tulajdonosé: ettől függ, hogy a
+    // munkatárs mely kurzus árát és megjelenését írhatja.
+    const parentCourses = findField(products as CollectionConfig, 'parentCourses')
+    expect(parentCourses?.access?.create).toBe(isOwnerFieldAccess)
+    expect(parentCourses?.access?.update).toBe(isOwnerFieldAccess)
+
+    // Tulajdonosi döntés (2026-11-28): témakurzuson a munkatárs is írhatja az
+    // árat és a rejtést; létrehozáskor továbbra is csak a tulajdonos.
+    for (const name of ['priceInHUF', 'priceInHUFEnabled', 'unlisted']) {
       const field = findField(products as CollectionConfig, name)
       expect(field, name).toBeDefined()
       expect(field?.access?.create, name).toBe(isOwnerFieldAccess)
-      expect(field?.access?.update, name).toBe(isOwnerFieldAccess)
+      expect(field?.access?.update, name).toBe(ownerOrStaffOnTopicCourseFieldAccess)
     }
 
     // A status a videos[].status miatt nem egyedi név — a top-level mezőt vizsgáljuk.
@@ -398,7 +407,7 @@ describe('collection access bekötés a végleges configban', () => {
     ) as NamedTestField | undefined
     expect(statusField).toBeDefined()
     expect(statusField?.access?.create).toBe(isOwnerFieldAccess)
-    expect(statusField?.access?.update).toBe(isOwnerFieldAccess)
+    expect(statusField?.access?.update).toBe(ownerOrStaffOnTopicCourseFieldAccess)
 
     const accessDurationDays = findField(products as CollectionConfig, 'accessDurationDays')
     expect(accessDurationDays).toBeDefined()

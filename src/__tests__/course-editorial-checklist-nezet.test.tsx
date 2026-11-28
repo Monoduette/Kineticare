@@ -85,29 +85,36 @@ afterEach(async () => {
 })
 
 describe('szerepkör szerinti sorok', () => {
-  it('a munkatárs az árat olvassa, ugrógomb nélkül; a tulajdonosnak gomb jár', async () => {
+  it('témakurzuson a munkatárs árazza be (ugrógombbal), más kurzuson csak olvassa; a tulajdonosnak gomb jár', async () => {
     await render()
-    const csoportok = Array.from(container.querySelectorAll('[data-kc-csoport] h3')).map(
-      (h3) => h3.textContent,
-    )
-    expect(csoportok).toEqual(['Ezt te intézed', 'A tulajdonosra vár: ár, közzététel'])
+    const csoportok = () =>
+      Array.from(container.querySelectorAll('[data-kc-csoport] h3')).map((h3) => h3.textContent)
+    const ugras = 'Ugrás az „Ár és hozzáférés” fülre'
+    // Tulajdonosi döntés, 2026-11-28: a témakurzus árát a munkatárs is állítja.
+    expect(csoportok()).toEqual(['Ezt te intézed', 'A tulajdonos állítja be'])
+    expect(sor('Árazás')?.querySelector('button')?.textContent).toBe(ugras)
+    expect(sor('Teljes program, amelynek része')?.querySelector('button')).toBeNull()
+
+    const ujra = async () => {
+      await act(async () => {
+        root.unmount()
+      })
+      const { createRoot } = await import('react-dom/client')
+      root = createRoot(container)
+      await render()
+    }
+    ui.fields = { ...TEMAKURZUS, parentCourses: { value: [] } }
+    await ujra()
+    expect(csoportok()).toEqual(['Ezt te intézed', 'A tulajdonosra vár: ár, közzététel'])
     const ar = sor('Árazás')
     expect(ar?.querySelector('[data-kc-allapot]')?.textContent).toContain('A tulajdonosra vár')
     expect(ar?.querySelector('button')).toBeNull()
-    expect(sor('Teljes program, amelynek része')?.querySelector('button')).toBeNull()
 
-    await act(async () => {
-      root.unmount()
-    })
     ui.role = 'owner'
-    const { createRoot } = await import('react-dom/client')
-    root = createRoot(container)
-    await render()
+    await ujra()
     const tulajdonosAr = sor('Árazás')
     expect(tulajdonosAr?.querySelector('[data-kc-allapot]')?.textContent).toContain('Ellenőrizendő')
-    expect(tulajdonosAr?.querySelector('button')?.textContent).toBe(
-      'Ugrás az „Ár és hozzáférés” fülre',
-    )
+    expect(tulajdonosAr?.querySelector('button')?.textContent).toBe(ugras)
   })
 
   it('felsőbb kurzus nélkül a Témakurzus sorai nem látszanak', async () => {

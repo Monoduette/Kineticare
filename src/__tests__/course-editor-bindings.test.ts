@@ -14,7 +14,7 @@ vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
 import { ecommerce } from '../plugins/ecommerce'
 import { courseContentReadAccess } from '../access/courseContentRead'
 import { streamAssetReadAccess } from '../access/streamAssetRead'
-import { isOwnerFieldAccess } from '../access'
+import { isOwnerFieldAccess, ownerOrStaffOnTopicCourseFieldAccess } from '../access'
 
 beforeAll(async () => {
   await ecommerce({ collections: [] } as unknown as Config)
@@ -57,7 +57,10 @@ describe('course editor presentation bindings', () => {
       admin: { position: 'sidebar' },
     })
     expect(field && 'access' in field ? field.access?.create : null).toBe(isOwnerFieldAccess)
-    expect(field && 'access' in field ? field.access?.update : null).toBe(isOwnerFieldAccess)
+    // Témakurzuson a munkatárs is (tulajdonosi döntés, 2026-11-28).
+    expect(field && 'access' in field ? field.access?.update : null).toBe(
+      ownerOrStaffOnTopicCourseFieldAccess,
+    )
     expect(field?.type === 'checkbox' ? field.admin?.description : null).toContain(
       'nem hozzáférés-védelem',
     )
@@ -133,9 +136,11 @@ describe('course editor presentation bindings', () => {
       const field = fields.get(path)!
       expect('access' in field && field.access?.read).toBe(courseContentReadAccess)
     }
-    for (const path of ['priceInHUF', 'priceInHUFEnabled', 'accessDurationDays', 'status']) {
+    const duration = fields.get('accessDurationDays')!
+    expect('access' in duration && duration.access?.update).toBe(isOwnerFieldAccess)
+    for (const path of ['priceInHUF', 'priceInHUFEnabled', 'status']) {
       const field = fields.get(path)!
-      expect('access' in field && field.access?.update).toBe(isOwnerFieldAccess)
+      expect('access' in field && field.access?.update).toBe(ownerOrStaffOnTopicCourseFieldAccess)
     }
     expect(fields.has('courseEditorialChecklist')).toBe(true)
     for (const prefix of ['modules.lessons', 'videos']) {
@@ -213,7 +218,7 @@ describe('course editor labels and texts (K34)', () => {
     for (const name of ['priceInHUF', 'priceInHUFEnabled']) {
       const field = fields.get(name)!
       expect('access' in field && field.access?.create).toBe(isOwnerFieldAccess)
-      expect('access' in field && field.access?.update).toBe(isOwnerFieldAccess)
+      expect('access' in field && field.access?.update).toBe(ownerOrStaffOnTopicCourseFieldAccess)
     }
   })
 

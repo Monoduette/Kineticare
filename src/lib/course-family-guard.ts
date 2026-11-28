@@ -7,6 +7,7 @@ import {
   type PayloadRequest,
 } from 'payload'
 
+import { hasOwnerRole } from '../access/roles'
 import {
   CHILD_COURSES_LISTED,
   COURSE_FAMILY_MESSAGES,
@@ -377,4 +378,37 @@ export const courseWithTopicsStaysOutOfTrash: CollectionBeforeChangeHook = async
 
 export const courseWithTopicsIsNotDeleted: CollectionBeforeDeleteHook = async ({ id, req }) => {
   await refuseWhenCourseHasTopics(req, id)
+}
+
+/** A munkatárs ár nélkül nem teheti közzé a témakurzust. */
+export const TOPIC_PUBLISH_NEEDS_PRICE_MESSAGE =
+  'A témakurzus csak árral tehető közzé. Az „Ár és hozzáférés” fülön kapcsold be a „Fizetős kurzus” pipát, és töltsd ki az Ár (Ft) mezőt.'
+
+function positivePrice(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
+/**
+ * A munkatárs a témakurzust közzéteheti (tulajdonosi döntés, 2026-11-28), de
+ * csak árral: a varázsló ár nélkül hozza létre, és ingyenessé tenni továbbra
+ * is csak a tulajdonos tud (megerősítéssel). Ár nélkül a kurzus a vevőnek
+ * nem megvehető, hanem hibás állapotban jelenne meg. A tulajdonos és a
+ * rendszerfolyamat (felhasználó nélkül) nem esik ez alá.
+ */
+export const topicPublishNeedsPrice: CollectionBeforeChangeHook = ({ data, originalDoc, req }) => {
+  if (typeof data !== 'object' || data === null) return data
+  const user = req.user
+  if (user === null || user === undefined || hasOwnerRole(user)) return data
+  const incoming = data as Record<string, unknown>
+  const original = (originalDoc ?? {}) as Record<string, unknown>
+  const status = 'status' in incoming ? incoming.status : original.status
+  if (status !== 'published' || original.status === 'published') return data
+  const enabled =
+    'priceInHUFEnabled' in incoming ? incoming.priceInHUFEnabled : original.priceInHUFEnabled
+  const price = 'priceInHUF' in incoming ? incoming.priceInHUF : original.priceInHUF
+  if (enabled === true && positivePrice(price)) return data
+  throw new ValidationError({
+    collection: 'products',
+    errors: [{ path: 'priceInHUF', message: TOPIC_PUBLISH_NEEDS_PRICE_MESSAGE }],
+  })
 }

@@ -163,8 +163,8 @@ export function LeckeValasztoMezo() {
       >
         <h3 id={cimId}>Témakurzus ebből a kurzusból</h3>
         <p>
-          A kurzus leckéi közül kiválaszthatod, melyek kerüljenek egy új témakurzusba. Rejtett
-          piszkozat készül, az árát a tulajdonos állítja be.
+          A kurzus leckéi közül kiválaszthatod, melyek kerüljenek egy új témakurzusba. Rejtett, ár
+          nélküli piszkozat készül, az árát és a közzétételt utána te állítod be.
         </p>
         <Button
           buttonStyle="secondary"

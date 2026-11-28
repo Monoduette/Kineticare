@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { leckekHozzaadasa, tervezdTemakurzust } from '../lib/temakurzus/terv'
+import { lexicalPlainText, pricesInText } from '../lib/text-prices'
 import type { Product } from '../payload-types'
 
 /**
@@ -9,8 +10,9 @@ import type { Product } from '../payload-types'
  * A terv a létrehozás EGYETLEN adatforrása: a végpont (temakurzus/route.ts)
  * owner-only mezőket is ezzel ír munkatársnak (TILOS ZÓNA 4). Ezért a
  * létrehozandó adatot itt teljes egészében, kézzel írt elvárt értékkel
- * vetjük össze: egy becsúszó ár- vagy szövegmező, vagy egy nem piszkozat,
- * nem rejtett kurzus azonnal buktatja. A mentés-őr és a láthatatlanság
+ * vetjük össze: egy becsúszó ármező, vagy egy nem piszkozat, nem rejtett
+ * kurzus azonnal buktatja. A szövegváz (alapszoveg.ts) hét mezőjét név
+ * szerint vesszük ki, minden más kulcs a szerkezeti egyezésben áll. A mentés-őr és a láthatatlanság
  * valódi adatbázison: temakurzus-letrehozas-db.test.ts.
  */
 
@@ -166,7 +168,7 @@ describe('tervezdTemakurzust', () => {
     expect([terv.allapot, terv.hiba]).toEqual(['LETREHOZANDO', undefined])
   })
 
-  it('rejtett piszkozat a felső kurzus leckéiből, a felső kurzus sorrendjében, ár és vevői szöveg nélkül', () => {
+  it('rejtett piszkozat a felső kurzus leckéiből, a felső kurzus sorrendjében, ár nélkül, a program szövegvázával', () => {
     const terv = tervezdTemakurzust({
       szulo: szulo(),
       ...ALAP,
@@ -174,7 +176,35 @@ describe('tervezdTemakurzust', () => {
       leckeIdk: ['l3', 'l1'],
     })
 
-    expect(terv.adat).toEqual({
+    const {
+      shortDescription,
+      longDescription,
+      fitFor,
+      notFitFor,
+      guaranteeTitle,
+      guaranteeText,
+      faq,
+      ...szerkezet
+    } = terv.adat!
+    // A szövegváz a program nevével és hozzáférési idejével készül, ár nélkül.
+    expect(shortDescription).toBe(
+      'Az Otthoni program válogatott része: könnyen követhető, otthon is biztonságosan alkalmazható gyakorlatok gyógytornászoktól, a saját tempódban.',
+    )
+    expect(faq?.find((sor) => sor.question.startsWith('Mennyi ideig'))?.answer).toMatch(
+      /^A vásárlástól számított 365 napig\./,
+    )
+    const szovegek = [
+      shortDescription,
+      lexicalPlainText(longDescription),
+      ...[...(fitFor ?? []), ...(notFitFor ?? [])].map((sor) => sor.text),
+      guaranteeTitle,
+      guaranteeText,
+      ...(faq ?? []).flatMap((sor) => [sor.question, sor.answer]),
+    ].join('\n')
+    expect(pricesInText(szovegek)).toEqual([])
+    expect(szovegek).not.toMatch(/[–—]/)
+
+    expect(szerkezet).toEqual({
       sku: 'Csukló témakurzus',
       displayTitle: 'Csukló témakurzus',
       slug: 'csuklo-temakurzus',

@@ -30,7 +30,7 @@ export const HALOZATI_HIBA =
   'Nem sikerült elérni a szervert. A kiválasztásod megmaradt, ellenőrizd a kapcsolatot, és próbáld újra.'
 export const SIKER_CIM = 'Elkészült a témakurzus piszkozata.'
 export const SIKER_TEENDO =
-  'Írd meg a Rövid leírást az Alapadatok fülön, a Részletes leírást a Kurzusoldal fülön. Az árat a tulajdonos állítja be, és ő teszi közzé.'
+  'A szövegek a csuklós minta felépítésében, általános mondatokkal előre ki vannak töltve. Írd át őket a témára (Rövid leírás az Alapadatok fülön, a többi a Kurzusoldal fülön), majd az Ár és hozzáférés fülön add meg az árat, és tedd közzé.'
 export const MENTES_ELOTT = 'Előbb mentsd el a változtatásokat.'
 
 /** „Mind a 23 leckét bejelölted…” (a topicCoversProgram tiltott állapota). */

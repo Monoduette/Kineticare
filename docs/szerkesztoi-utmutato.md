@@ -801,11 +801,24 @@ tulajdonos hozza létre (`npm run temakurzus:minta`).
    viszont nem jönnek át**: az üzenet felsorolja, melyik leckéhez hány
    melléklet tartozott. Ezeket a **Tananyag** fülön töltsd fel újra, majd az
    üzenetet a **Bezárás** gombbal zárd be.
-7. Írd meg a szövegeket: rövid leírás, részletes leírás, „Kinek való?”,
-   „Nem javasoljuk, ha…”, garancia. **Árat ne írj a szövegbe**, az oldal az ár
-   mezőből mutatja. Ha mégis maradt benne (például a program 79 500 Ft-ja),
-   a **Kurzus áttekintése** doboz **„Kézzel írt ár a szövegben”** sora szól.
-   Ha kell, cseréld a **Borítóképet**; kép nélkül sötét háttér jelenik meg.
+7. Írd át a szövegeket a témára. Az Új témakurzus oldal a csuklós minta
+   felépítésében előre kitölti őket: rövid leírás, részletes leírás, „Kinek
+   való”, „Nem javasoljuk, ha…”, garancia és gyakori kérdések. Ezek a teljes
+   program általános, minden témakurzusra igaz mondatai. A rövid és a
+   részletes leírásba írd be, mit tanul meg a vevő ebből a témakurzusból, a
+   „Kinek való” lista elejére pedig a téma saját sorait (a csuklós mintában
+   például „hónapok óta fáj a csuklód…”). Amíg a rövid vagy a részletes
+   leírás az általános szöveg, a **Kurzus áttekintése** doboz **„Szövegek”**
+   sora nem kész. **Árat ne írj a szövegbe**, az oldal az ár mezőből mutatja.
+   Ha mégis maradt benne (például a program 79 500 Ft-ja), a **„Kézzel írt ár
+   a szövegben”** sor szól. Ha kell, cseréld a **Borítóképet**; kép nélkül
+   sötét háttér jelenik meg.
+8. Árazd be és tedd közzé. Az **Ár és hozzáférés** fülön kapcsold be a
+   **„Fizetős kurzus”** pipát, és töltsd ki az **Ár (Ft)** mezőt. Vedd ki a
+   **„Rejtett kurzus (csak közvetlen linkkel)”** pipát, a **„Megjelenés a
+   weboldalon”** mezőt állítsd **„Közzétéve (látszik az oldalon)”**
+   értékre, majd nyomd meg a **Közzététel** gombot. Ár nélkül a mentés
+   hibát ad.
 
 Ha később kimaradt lecke kell, a témakurzus **Tananyag** fülén a **„Lecke
 hozzáadása a felsőbb kurzusból”** résznél nyomd meg a **„Válaszd ki a
@@ -817,16 +830,25 @@ változtatásokat.”**), mert a hozzáadás a mentett változatot bővíti. Lec
 kivenni a megszokott módon, a Tananyag fülön lehet.
 
 **Ki mit intéz.** A szerkesztő tetején álló **Kurzus áttekintése** doboz két
-csoportra bontja a teendőket. Az **„Ezt te intézed”** csoport a munkatársé:
-cím, kategória, tananyag, szövegek, borítókép és kinézet, valamint a
-**„Kézzel írt ár a szövegben”** sor. **„A tulajdonosra vár: ár, közzététel”** csoportban az
-**ár**, a **„Teljes program, amelynek része”** mező, a **„Rejtett kurzus”**
-pipa és a **„Megjelenés a weboldalon”** mező áll. Ezek a munkatársnál
-**„A tulajdonosra vár”** állapotot mutatnak, ugrógomb nélkül. Ha a te részed
-kész, a doboz ezt ki is mondja: ilyenkor szólj a tulajdonosnak, ő állítja be
-az árat, és ő teszi közzé. A **„Teljes program, amelynek része”** mezőt és a
-**„Rejtett kurzus”** pipát az Új témakurzus oldal már kitölti, a tulajdonos
-csak ellenőrzi.
+csoportra bontja a teendőket. Témakurzusnál szinte minden a munkatársé: az
+**„Ezt te intézed”** csoportban áll a cím, a kategória, a tananyag, a
+szövegek, a borítókép, a **„Kézzel írt ár a szövegben”** sor, és a
+tulajdonos döntése szerint az **ár**, a **„Rejtett kurzus”** pipa és a
+**„Megjelenés a weboldalon”** mező is. A témakurzust tehát a munkatárs maga
+árazza be és teszi közzé. **„A tulajdonos állítja be”** csoportban csak a
+**„Teljes program, amelynek része”** mező marad, ezt az Új témakurzus oldal
+már kitölti.
+
+A munkatárs három dolgot nem tehet meg, ezekhez a tulajdonos kell:
+
+- **ár nélkül nem teheti közzé** a témakurzust. Közzététel előtt az **Ár és
+  hozzáférés** fülön kapcsold be a **„Fizetős kurzus”** pipát, és töltsd ki
+  az **Ár (Ft)** mezőt;
+- **ingyenessé nem teheti**, és a közzétett ár **felénél kisebb árat** sem
+  tehet közzé. Ilyenkor a mentés hibát ad, és a tulajdonos erősíti meg;
+- a **teljes program** és minden más, nem témakurzus árához, rejtéséhez és
+  megjelenéséhez nem nyúlhat. Ott ezek a sorok **„A tulajdonosra vár: ár,
+  közzététel”** csoportban állnak, **„A tulajdonosra vár”** állapottal.
 
 **Másik út: duplikálás.** Ha az Új témakurzus oldal valamiért nem elérhető,
 a régi út is működik. Nyisd meg a mintát vagy a teljes programot, és a jobb

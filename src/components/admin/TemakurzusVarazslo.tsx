@@ -311,8 +311,9 @@ export function TemakurzusVarazslo({
 
       <h1>{VARAZSLO_CIM}</h1>
       <p>
-        A bejelölt leckékből rejtett piszkozat készül, amely a kiválasztott kurzus része lesz. Az
-        árat a tulajdonos állítja be, és ő teszi közzé.
+        A bejelölt leckékből rejtett piszkozat készül, amely a kiválasztott kurzus része lesz. A
+        szövegeket a csuklós minta felépítésében előre kitölti, ezeket a témára írod át. Az árat és
+        a közzétételt utána te állítod be.
       </p>
 
       <form noValidate onSubmit={onSubmit}>
