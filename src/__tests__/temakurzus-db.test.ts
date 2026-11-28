@@ -682,6 +682,77 @@ describe.skipIf(!hasDb)('témakurzusok valódi mentési és pénztári úton (DB
       })
     })
 
+    it('a program szöveges leckéjének javítása nem akad el a témakurzus régi szövegén, és a közzétett témakurzus más mezője is menthető', async () => {
+      const program = await createCourse('javitas-program', {
+        modules: [
+          {
+            title: 'Modul',
+            lessons: [textLesson('Jegyzet', 'Elírt szöveg.'), textLesson('Másik', 'Másik szöveg.')],
+          },
+        ],
+      })
+      const topic = await createCourse('javitas-tema', {
+        parentCourses: [program],
+        modules: [{ title: 'Modul', lessons: [textLesson('Jegyzet', 'Elírt szöveg.')] }],
+      })
+
+      await payload.update({
+        collection: 'products',
+        id: program,
+        data: {
+          modules: [
+            {
+              title: 'Modul',
+              lessons: [
+                textLesson('Jegyzet', 'Javított szöveg.'),
+                textLesson('Másik', 'Másik szöveg.'),
+              ],
+            },
+          ],
+        },
+        overrideAccess: true,
+      })
+      const saved = (await payload.update({
+        collection: 'products',
+        id: topic,
+        data: { displayTitle: `Átnevezett témakurzus ${stamp}` },
+        overrideAccess: true,
+      })) as unknown as { displayTitle?: string }
+      expect(saved.displayTitle).toBe(`Átnevezett témakurzus ${stamp}`)
+
+      // A témakurzus leckéinek módosításakor viszont a régi szöveg már nem a
+      // program leckéje: a szerkesztő itt látja, mit kell frissítenie.
+      await expect(
+        payload.update({
+          collection: 'products',
+          id: topic,
+          data: {
+            modules: [
+              {
+                title: 'Modul',
+                lessons: [
+                  textLesson('Jegyzet', 'Elírt szöveg.'),
+                  textLesson('Másik', 'Másik szöveg.'),
+                ],
+              },
+            ],
+          },
+          overrideAccess: true,
+        }),
+      ).rejects.toMatchObject({
+        data: {
+          errors: [
+            {
+              path: 'modules',
+              message: missingLessonsMessage(`TEMA javitas-program ${stamp}`, [
+                { title: 'Jegyzet' },
+              ]),
+            },
+          ],
+        },
+      })
+    })
+
     it.each([
       ['közzétett mentés', false],
       ['piszkozat-mentés', true],

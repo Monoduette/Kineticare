@@ -150,7 +150,9 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
     original === undefined || lessonSignature(lessons) !== lessonSignature(lessonRefsOf(original))
   // A program mentése: a témakurzusai leckéinek benne kell maradniuk. A
   // piszkozat-mentés is ellenőriz, így a szerkesztő már akkor látja a hibát,
-  // nem csak a közzétételnél.
+  // nem csak a közzétételnél. Itt csak a videó azonosítója, illetve a fajta
+  // és a cím számít: a program egy szöveges leckéjének javítása (elírás,
+  // link) nem akadhat el azon, hogy a témakurzusban még a régi szöveg áll.
   const checkChildren = selfId !== null && (status === 'published' || lessonsChanged)
   if (parentIds.length === 0 && !checkChildren) return data
 
@@ -175,7 +177,10 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
       req,
     })
     const broken = children.docs
-      .map((child) => ({ child, missing: missingLessons(lessonRefsOf(child), lessons) }))
+      .map((child) => ({
+        child,
+        missing: missingLessons(lessonRefsOf(child), lessons, 'title'),
+      }))
       .filter((entry) => entry.missing.length > 0)
     const first = broken[0]
     if (first !== undefined) {
@@ -259,7 +264,12 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
   if (violation !== null) throw violationError(violation)
 
   const parentsChanged = !sameIds(parentIds, parentCourseIdsOf(original))
-  if (status === 'published' || parentsChanged || lessonsChanged) {
+  // A témakurzus leckéit akkor mérjük a programhoz, amikor a leckéi vagy a
+  // programja változik, vagy először kerül közzé. Egy közzétett témakurzus
+  // más mezőjének (leírás, kép) mentését nem akasztja meg, ha a programban
+  // közben egy szöveges leckét javítottak.
+  const becomesPublished = status === 'published' && original?.status !== 'published'
+  if (becomesPublished || parentsChanged || lessonsChanged) {
     for (const id of parentIds) {
       const parent = parents.docs.find((doc) => doc.id === id)
       // Törölt (lomtárba tett) vagy nem létező felső kurzus: a relációs mező

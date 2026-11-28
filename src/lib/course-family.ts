@@ -256,8 +256,15 @@ export function lessonRefsOf(product: { modules?: unknown; videos?: unknown }): 
   })
 }
 
-function kindTitleKey(lesson: LessonRef): string {
-  return `${lesson.kind}\u0000${normalizeLessonTitle(lesson.title)}\u0000${lesson.fingerprint}`
+/**
+ * `content`: a szöveg és a link is része az egyezésnek (alapértelmezés);
+ * `title`: csak a fajta és a normalizált cím számít.
+ */
+export type LessonMatch = 'content' | 'title'
+
+function kindTitleKey(lesson: LessonRef, match: LessonMatch): string {
+  const base = `${lesson.kind}\u0000${normalizeLessonTitle(lesson.title)}`
+  return match === 'content' ? `${base}\u0000${lesson.fingerprint}` : base
 }
 
 /**
@@ -270,18 +277,21 @@ export interface LessonIndex {
   has: (lesson: LessonRef) => boolean
 }
 
-export function lessonIndexOf(lessons: readonly LessonRef[]): LessonIndex {
+export function lessonIndexOf(
+  lessons: readonly LessonRef[],
+  match: LessonMatch = 'content',
+): LessonIndex {
   const streams = new Set<string>()
   const kindTitles = new Set<string>()
   for (const lesson of lessons) {
     if (lesson.streamAssetId !== null) streams.add(lesson.streamAssetId)
-    kindTitles.add(kindTitleKey(lesson))
+    kindTitles.add(kindTitleKey(lesson, match))
   }
   return {
     has: (lesson) =>
       lesson.streamAssetId !== null
         ? streams.has(lesson.streamAssetId)
-        : kindTitles.has(kindTitleKey(lesson)),
+        : kindTitles.has(kindTitleKey(lesson, match)),
   }
 }
 
@@ -289,8 +299,9 @@ export function lessonIndexOf(lessons: readonly LessonRef[]): LessonIndex {
 export function missingLessons(
   lessons: readonly LessonRef[],
   container: readonly LessonRef[],
+  match: LessonMatch = 'content',
 ): LessonRef[] {
-  const index = lessonIndexOf(container)
+  const index = lessonIndexOf(container, match)
   return lessons.filter((lesson) => !index.has(lesson))
 }
 
