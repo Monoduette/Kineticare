@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { draftMode, headers } from 'next/headers'
-import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { Fragment, type ReactNode } from 'react'
@@ -9,6 +8,7 @@ import { cache } from 'react'
 import { TrackEvent } from '@/components/analytics/TrackEvent'
 import { JsonLd } from '@/components/content/JsonLd'
 import { CourseBarionView } from '@/components/courses/CourseBarionView'
+import { CourseBreadcrumb } from '@/components/courses/CourseBreadcrumb'
 import { CourseBuyBar } from '@/components/courses/CourseBuyBar'
 import { CourseBuybox } from '@/components/courses/CourseBuybox'
 import { CourseGalleryFigure, firstGalleryMedia } from '@/components/courses/CourseGalleryFigure'
@@ -24,6 +24,7 @@ import { LexicalContent } from '@/components/courses/LexicalContent'
 import { CourseDescriptionContent } from '@/components/courses/promo/CourseDescriptionContent'
 import { PreviewVideo, hasPreviewVideo } from '@/components/courses/PreviewVideo'
 import { PromoCourseView } from '@/components/courses/promo'
+import { findCanonicalParentCourse } from '@/lib/course-breadcrumb'
 import { coursePageLayout, isTopicCourse } from '@/lib/course-family'
 import { findOwnedIncludingProgram } from '@/lib/course-family-owned'
 import { findTopicCoursesOf } from '@/lib/course-family-topics'
@@ -59,6 +60,7 @@ import {
   withSearchParams,
   type CourseSearchParams,
 } from '@/lib/course-url'
+import { signInHref } from '@/lib/return-url'
 import {
   courseCover,
   coursePriceBadgeKind,
@@ -323,6 +325,12 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
   // A strukturált adat és a morzsamenü ugyanazt a KANONIKUS címet használja,
   // mint a canonical meta — különben a gépi olvasó két URL-t látna egy oldalra.
   const path = courseHref(product)
+  // A témakurzus kanonikus helye (a teljes program, amelynek része): a morzsa,
+  // a JSON-LD BreadcrumbList és a „része” mondat EGY forrásból, így nem
+  // tudnak szétcsúszni. Nem témakurzuson nincs lekérdezés.
+  const parentCourse = isTopicCourse(product)
+    ? await findCanonicalParentCourse({ payload: await getPayload({ config }), product, logger })
+    : null
 
   // A tananyag NYILVÁNOS nézete: hozzáférés nélkül épül, ezért a fizetős
   // tartalom hordozói (Bunny-GUID, lecke-szöveg, melléklet, külső link) bele
@@ -370,6 +378,16 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
    * minta szerint.
    */
   const showBuyBar = !isPreview && cta.kind === 'buy'
+  /**
+   * Kijelentkezett látogató egy témakurzus oldalán: halk belépő a vásárlógomb
+   * alatt, hátha egy felsőbb kurzust már megvett (CourseOwnerSignIn). Csak a
+   * `buy` ágon, és csak a bejelentkezés hiányán múlik: fiók- vagy
+   * vásárlás-lekérdezés nincs mögötte (nem orákulum). A belépés ide tér vissza.
+   */
+  const ownerSignInHref =
+    !isPreview && user === null && isTopicCourse(product) && cta.kind === 'buy'
+      ? signInHref(path)
+      : null
   const priceLabel =
     priceBadge === 'price' && price !== null
       ? formatPriceHuf(price)
@@ -640,7 +658,8 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
         })}
       />
       {/* Oldal-gráf: Organization + WebSite + ItemPage (a kurzus lapja) +
-      BreadcrumbList (Kurzusok → kurzus). Az ItemPage `mainEntity`-je a
+      BreadcrumbList (Kurzusok → témakurzusnál a teljes program → kurzus,
+      ugyanaz a lánc, mint a látható morzsa). Az ItemPage `mainEntity`-je a
       fenti Course/Product csomópont (@id …#course), így a lap és a termék
       egy gráfban áll (schema.org ItemPage: https://schema.org/ItemPage). */}
       <JsonLd
@@ -656,6 +675,9 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
           },
           breadcrumbs: [
             { name: 'Kurzusok', path: '/kurzusok' },
+            ...(parentCourse !== null
+              ? [{ name: parentCourse.title, path: parentCourse.href }]
+              : []),
             { name: title, path },
           ],
           contactEmail: await getContactEmail(),
@@ -686,6 +708,15 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
       </>
     ) : null
 
+  // A kapcsolódó kurzusok közül kimarad, ami a lapon már máshol link: maga a
+  // kurzus, a morzsa és a „része” mondat teljes programja, valamint a „Csak
+  // egy területen fáj?” kártyái (RelatedCourses, legfeljebb 3 kártya).
+  const relatedExcludeIds = [
+    product.id,
+    ...(parentCourse !== null ? [parentCourse.id] : []),
+    ...topicCourses.map((topic) => topic.id),
+  ]
+
   if (usePromoView && price !== null) {
     return (
       <>
@@ -704,7 +735,9 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
               ? rewriteVisitorDashLeftover(product.shortDescription)
               : null
           }
+          ownerSignInHref={ownerSignInHref}
           packageContent={packageContent.package}
+          parent={parentCourse}
           preview={previewFigure}
           priceHuf={price}
           priceLabel={priceLabel}
@@ -712,6 +745,7 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
           promo={promo}
           promoActive={promoLive}
           related={isPreview ? [] : relatedProductsOf(product)}
+          relatedExcludeIds={relatedExcludeIds}
           sales={sales}
           sections={sections}
           showBuyBar={showBuyBar}
@@ -728,14 +762,7 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
 
       <Section>
         <Container>
-          <nav aria-label="Morzsamenü" className="kc-course-breadcrumb">
-            <ol role="list">
-              <li>
-                <Link href="/kurzusok">Kurzusok</Link>
-              </li>
-              <li aria-current="page">{title}</li>
-            </ol>
-          </nav>
+          <CourseBreadcrumb parent={parentCourse} title={title} />
 
           <div className="kc-course-layout">
             {/* DOM-sorrend: a vásárlódoboz ELÖL. Mobilon így a cím, az ár és a
@@ -768,6 +795,8 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
                 highlights={sales.highlights}
                 includedIn={includedIn}
                 id={BUYBOX_ID}
+                ownerSignInHref={ownerSignInHref}
+                partOf={parentCourse}
                 lead={
                   typeof product.shortDescription === 'string'
                     ? rewriteVisitorDashLeftover(product.shortDescription)
@@ -847,7 +876,11 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
           helyes keretezés. A megjelenő termékek forrása a `relatedProducts`
           mező (a szerkesztő állítja); beállítás nélkül a sáv nem renderelődik. */}
       {!isPreview ? (
-        <RelatedCourses crossSell={priceBadge === 'free'} products={relatedProductsOf(product)} />
+        <RelatedCourses
+          crossSell={priceBadge === 'free'}
+          excludeIds={relatedExcludeIds}
+          products={relatedProductsOf(product)}
+        />
       ) : null}
     </>
   )

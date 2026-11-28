@@ -1,0 +1,252 @@
+/* Az „Új témakurzus” varázsló és a leckeválasztó (LeckeValaszto.tsx).
+   Csak a Payload saját tokenjei és a custom.scss mért tokenjei: új szín nincs.
+   - Szöveg: --theme-elevation-800 (világos 13,39:1, sötét 13,35:1, custom.scss 1155–1162).
+   - Hiba: --theme-error-500 (világos 5,88:1, sötét 5,35:1, custom.scss 556, 569).
+   - Siker: --theme-success-500 (világos 5,67:1, sötét 6,54:1, custom.scss 558, 571).
+   - Keret: --kc-admin-field-border (világos 4,54:1, sötét 3,71:1; SC 1.4.11).
+   - Fókusz: --accessibility-outline (2 px, --theme-text; 13,39 / 18,42:1; SC 2.4.7).
+   Célméret: a jelölőnégyzet 24 × 24 CSS px, a sor (a címke is kattintható)
+   legalább 44 px magas (WCAG 2.2 SC 2.5.8; Apple HIG 44 pt). */
+
+.kc-temakurzus {
+  max-width: 48rem;
+  color: var(--theme-elevation-800);
+  overflow-wrap: anywhere;
+}
+
+.kc-temakurzus__szakasz {
+  margin-block: calc(var(--base) * 1.5);
+}
+
+.kc-temakurzus__szakasz h2 {
+  margin-block-end: calc(var(--base) * 0.5);
+}
+
+.kc-temakurzus__sugo {
+  margin-block: 0 calc(var(--base) * 0.25);
+  color: var(--theme-elevation-800);
+}
+
+/* Sorhossz: legfeljebb kb. 70 karakter (skill 3. pont: 45–85; 1280 px-en a
+   korlátozatlan súgó 94–99 karakteres sorokat adott). */
+.kc-temakurzus p {
+  max-inline-size: 70ch;
+}
+
+/* A szövegközi link kivétel nélküli célméret-előírása (SC 2.5.8): a
+   különálló „Vissza a kurzushoz” link legalább 24 px magas. */
+.kc-temakurzus__vissza {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
+
+.kc-temakurzus__cimke {
+  display: block;
+  font-weight: 600;
+  margin-block-end: calc(var(--base) * 0.25);
+}
+
+.kc-temakurzus__input {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.kc-temakurzus__input[aria-invalid='true'] {
+  border-color: var(--theme-error-500);
+  border-width: 2px;
+}
+
+.kc-temakurzus__mezohiba {
+  margin-block: 0 calc(var(--base) * 0.25);
+  color: var(--theme-error-500);
+  font-weight: 600;
+}
+
+.kc-temakurzus__osszegzes-hiba {
+  margin-block: 0 calc(var(--base) * 1.5);
+  padding: calc(var(--base) * 0.75);
+  border: 3px solid var(--theme-error-500);
+  border-radius: var(--style-radius-s);
+}
+
+.kc-temakurzus__osszegzes-hiba:focus-visible,
+.kc-temakurzus__ertesito:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: 2px;
+}
+
+.kc-temakurzus__osszegzes-hiba h2 {
+  margin-block: 0 calc(var(--base) * 0.5);
+}
+
+.kc-temakurzus__osszegzes-hiba ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.kc-temakurzus__osszegzes-hiba a {
+  color: var(--theme-error-500);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.kc-temakurzus__ertesito {
+  margin-block: 0 calc(var(--base) * 1.5);
+  padding: calc(var(--base) * 0.75);
+  border: 3px solid var(--theme-success-500);
+  border-radius: var(--style-radius-s);
+}
+
+.kc-temakurzus__ertesito h2,
+.kc-temakurzus__ertesito h3 {
+  margin-block: 0 calc(var(--base) * 0.5);
+}
+
+.kc-temakurzus__ertesito ul {
+  margin-block: 0 calc(var(--base) * 0.5);
+}
+
+/* Leckeválasztó */
+.kc-lecke-valaszto__modul {
+  margin: 0 0 var(--base);
+  padding: calc(var(--base) * 0.5) calc(var(--base) * 0.75);
+  border: 1px solid var(--kc-admin-field-border);
+  border-radius: var(--style-radius-s);
+  min-inline-size: 0;
+}
+
+.kc-lecke-valaszto__modul[aria-invalid='true'] {
+  border-color: var(--theme-error-500);
+  border-width: 2px;
+}
+
+.kc-lecke-valaszto__modul legend {
+  padding-inline: calc(var(--base) * 0.25);
+  font-weight: 600;
+}
+
+.kc-lecke-valaszto__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kc-lecke-valaszto__sor {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--base) * 0.5);
+  min-block-size: 44px;
+  padding-block: 10px 0;
+}
+
+.kc-lecke-valaszto__sor--modul {
+  border-block-end: 1px solid var(--theme-elevation-150);
+  padding-block-end: 10px;
+  margin-block-end: 2px;
+}
+
+.kc-lecke-valaszto__sor input[type='checkbox'] {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  margin: 0;
+  accent-color: var(--theme-elevation-800);
+  cursor: pointer;
+}
+
+.kc-lecke-valaszto__sor input[type='checkbox']:disabled {
+  cursor: not-allowed;
+}
+
+.kc-lecke-valaszto__sor input[type='checkbox']:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: 2px;
+}
+
+/* A felirat is kattintható (a négyzetet kapcsolja), ezért maga is eléri a
+   44 px-es célt (WCAG 2.2 SC 2.5.5; docs/ui-sztenderdek.md 2.4), a szöveg
+   függőlegesen középen. */
+.kc-lecke-valaszto__sor label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  /* px, nem rem: az admin gyökér-betűmérete 13 px, így a 2,75rem csak 35,75 px. */
+  min-height: 44px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.kc-lecke-valaszto__reszlet,
+.kc-lecke-valaszto__mar-benne {
+  display: block;
+  color: var(--theme-elevation-800);
+}
+
+.kc-lecke-valaszto__mar-benne {
+  font-style: italic;
+}
+
+.kc-lecke-valaszto__szamlalo {
+  margin: calc(var(--base) * 0.5) 0 0;
+}
+
+.kc-temakurzus__gombsor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--base) * 0.5) var(--base);
+  margin-block: var(--base);
+}
+
+.kc-temakurzus__gombsor .btn {
+  margin: 0;
+}
+
+/* A „Kijelölés törlése” szöveggomb: link-kinézet, gomb-szemantika, 44 px magas cél. */
+.kc-temakurzus__szoveggomb {
+  min-block-size: 44px;
+  padding: 0 calc(var(--base) * 0.25);
+  border: 0;
+  background: none;
+  color: var(--theme-elevation-800);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.kc-temakurzus__szoveggomb:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: 2px;
+}
+
+.kc-temakurzus__ok {
+  margin: 0;
+}
+
+/* Csak felolvasónak (GOV.UK Error message: rejtett „Hiba:” előtag). */
+.kc-temakurzus__rejtett {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A „2. Mely leckék kerüljenek bele?” külső csoportja: keret nélkül, a modulok fieldsetjei adják a keretet. */
+.kc-temakurzus__kulso {
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.kc-temakurzus__kulso > legend {
+  padding: 0;
+}

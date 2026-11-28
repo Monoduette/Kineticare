@@ -38,6 +38,10 @@ import { ervenyesBlokkId } from '../editor/szekcio-melylink'
  *   „Make Link Labels Easy to Scan” a kulcsszó előre hozásával;
  * - 24 karakter, az oldalsáv szélességében egy sorban marad (mérve,
  *   scratchpad leadA/A3).
+ *
+ * Az „Új témakurzus” a varázsló neve (UX-követelmények 3.1, 2026-11-28): a
+ * nézet címe, a menüpont és a böngészőfül is ez. A kurzus szerkesztőjéből a
+ * `?szulo=<id>` paraméterrel nyílik, a kiinduló kurzus előre kiválasztva.
  */
 export const ADMIN_UTAK = {
   kezdolap: { utvonal: '/kezdolap', felirat: 'Kezdőlap' },
@@ -45,6 +49,7 @@ export const ADMIN_UTAK = {
   statisztika: { utvonal: '/statisztika', felirat: 'Statisztika' },
   webanalitika: { utvonal: '/webanalitika', felirat: 'Webanalitika' },
   videotar: { utvonal: '/videok', felirat: 'Videótár' },
+  ujTemakurzus: { utvonal: '/uj-temakurzus', felirat: 'Új témakurzus' },
 } as const
 
 export type AdminUt = (typeof ADMIN_UTAK)[keyof typeof ADMIN_UTAK]

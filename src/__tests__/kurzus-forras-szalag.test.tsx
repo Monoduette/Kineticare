@@ -441,8 +441,11 @@ describe('a mező- és fülnevek az admin feliratai', () => {
       expect(ecommerce).toContain(`{ label: '${ful}', fields: [] as Field[] }`)
     }
     expect(ecommerce).toContain(`label: '${AKCIOS_MEGJELENES_DOBOZ}'`)
-    // A fül-hozzárendelés: modules/videos a Tananyag (3), a promó-mezők az Ár és hozzáférés (1).
-    expect(ecommerce).toMatch(/\['modules', 'videos'\]\.includes\(name \?\? ''\)\s*\?\s*3/)
+    // A fül-hozzárendelés: a témakurzus-mező, a modules és a videos a Tananyag
+    // (3), a promó-mezők az Ár és hozzáférés (1).
+    expect(ecommerce).toMatch(
+      /\['temakurzusLeckek', 'modules', 'videos'\]\.includes\(name \?\? ''\)\s*\?\s*3/,
+    )
     expect(ecommerce).toContain('coursePromoFieldNameSet.has(name)')
   })
 })

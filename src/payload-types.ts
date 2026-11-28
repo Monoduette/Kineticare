@@ -1756,7 +1756,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * A megvásárolható kurzusok. Az árat és a közzétételt csak a tulajdonos állíthatja. Az előnézet a mentett kurzusoldalt mutatja, tananyag-hozzáférést nem ad.
+ * A megvásárolható kurzusok. Az árat és a közzétételt a tulajdonos állítja, témakurzusnál a munkatárs is. Az előnézet a mentett kurzusoldalt mutatja, tananyag-hozzáférést nem ad.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "products".
@@ -1768,11 +1768,11 @@ export interface Product {
    */
   audience?: ('laikus' | 'szakember') | null;
   /**
-   * Kimarad a listákból, ajánlókból és menükből, de linkkel megnyitható és megvásárolható. Ez nem hozzáférés-védelem. Csak a tulajdonos állíthatja.
+   * Kimarad a listákból, ajánlókból és menükből, de linkkel megnyitható és megvásárolható. Ez nem hozzáférés-védelem.
    */
   unlisted?: boolean | null;
   /**
-   * Ez dönti el, hogy a kurzus látszik-e a weboldalon. A lap tetején lévő „Állapot” a szerkesztői változatra vonatkozik, nem erre. Csak a tulajdonos állíthatja.
+   * Ez dönti el, hogy a kurzus látszik-e a weboldalon. A lap tetején lévő „Állapot” a szerkesztői változatra vonatkozik, nem erre. Témakurzusnál a munkatárs is állíthatja, minden más kurzusnál csak a tulajdonos.
    */
   status?: ('draft' | 'published' | 'archived') | null;
   /**
@@ -1804,11 +1804,11 @@ export interface Product {
    */
   sku?: string | null;
   /**
-   * Bepipálva a vásárló az Ár (Ft) mezőben megadott összeget fizeti. Pipa nélkül a kurzus ingyenes: bárki megkapja, aki megadja a nevét és az e-mail-címét, és a hozzáférése akkor is megmarad, ha a pipát később visszateszed. Az eladás leállítása nem ez, hanem a „Megjelenés a weboldalon” mező „Archivált” értéke (a „Piszkozat” a vásárlóktól is elveszi a videókat). Csak a tulajdonos állíthatja.
+   * Bepipálva a vásárló az Ár (Ft) mezőben megadott összeget fizeti. Pipa nélkül a kurzus ingyenes: bárki megkapja, aki megadja a nevét és az e-mail-címét, és a hozzáférése akkor is megmarad, ha a pipát később visszateszed. Az eladás leállítása nem ez, hanem a „Megjelenés a weboldalon” mező „Archivált” értéke (a „Piszkozat” a vásárlóktól is elveszi a videókat). Témakurzusnál a munkatárs is bekapcsolhatja, de ingyenessé csak a tulajdonos teheti. Minden más kurzusnál csak a tulajdonos állíthatja.
    */
   priceInHUFEnabled?: boolean | null;
   /**
-   * A kurzus rendes, bruttó ára egész forintban, legalább 10 Ft. Ennyit fizet a vásárló a pénztárnál, ha nincs élő akció. Ezres tagolónak szóközt vagy pontot is írhatsz (79 500 vagy 79.500), a mező alatt látod, hogyan jelenik meg. Csak a tulajdonos állíthatja.
+   * A kurzus rendes, bruttó ára egész forintban, legalább 10 Ft. Ennyit fizet a vásárló a pénztárnál, ha nincs élő akció. Ezres tagolónak szóközt vagy pontot is írhatsz (79 500 vagy 79.500), a mező alatt látod, hogyan jelenik meg. Témakurzusnál a munkatárs is beállíthatja, legalább a teljes program árának 15%-ára; ennél kisebb árat és a közzétett ár felénél kisebbet a tulajdonos állít be. Minden más kurzusnál csak a tulajdonos állíthatja.
    */
   priceInHUF?: number | null;
   /**

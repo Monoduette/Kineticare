@@ -36,8 +36,29 @@ export const CROSS_SELL_LEAD_WITH_PRICE =
 export const CROSS_SELL_LEAD =
   'Ha az ingyenes anyag után rendszeresen gyakorolnál, itt folytathatod. A teljes tananyagot a kurzus oldalán találod.'
 
+/**
+ * Legfeljebb ennyi kapcsolódó kurzus jelenik meg (a rács egy sora 1024 px
+ * felett, kurzusok.css). Egy 1,6 millió vásárlós terepkísérletben az eredeti
+ * mellett EGY hasonló ajánlat hozta a legtöbb kattintást és vásárlást, három-négy ajánlatnál a
+ * hozam már csökkent (Long és mtsai., The Choice Overload Effect in Online
+ * Recommender Systems, M&SOM 2024; összefoglaló:
+ * https://anderson-review.ucla.edu/as-few-as-three-options-can-be-too-many-for-online-shoppers );
+ * az NN/g szerint a túl sok választás nehezíti a döntést
+ * (https://www.nngroup.com/videos/choice-overload/ ). A korlát a
+ * megjeleníthető (közzétett, nem rejtett, nem ismétlődő) kurzusokra vonatkozik,
+ * hogy egy rejtett kurzus ne foglaljon helyet.
+ */
+export const RELATED_COURSES_LIMIT = 3
+
 export interface RelatedCoursesProps {
   products: Product[]
+  /**
+   * A lapon már máshol linkelt kurzusok (maga a kurzus, a morzsa és a „része”
+   * mondat teljes programja, a „Csak egy területen fáj?” kártyái): ezek itt
+   * nem ismétlődnek (NN/g, The Same Link Twice on the Same Page,
+   * https://www.nngroup.com/articles/duplicate-links/ ).
+   */
+  excludeIds?: readonly number[]
   /**
    * Cross-sell keretezés (cím + felvezető). Az INGYENES kurzus oldalán `true`;
    * a fizetős kurzusoldal alapértelmezésben a semleges sávot kapja.
@@ -45,8 +66,15 @@ export interface RelatedCoursesProps {
   crossSell?: boolean
 }
 
-export function RelatedCourses({ products, crossSell = false }: RelatedCoursesProps) {
-  const published = products.filter(isDiscoverableCourse)
+export function RelatedCourses({
+  products,
+  crossSell = false,
+  excludeIds = [],
+}: RelatedCoursesProps) {
+  const published = products
+    .filter((product) => isDiscoverableCourse(product) && !excludeIds.includes(product.id))
+    .filter((product, index, all) => all.findIndex((other) => other.id === product.id) === index)
+    .slice(0, RELATED_COURSES_LIMIT)
   if (published.length === 0) {
     return null
   }

@@ -27,6 +27,8 @@ import type { RequiredDataFromCollectionSlug } from 'payload'
 import type { Product } from '../payload-types'
 import { OTTHONI_COURSE_SKU } from './curriculum/bunny-keszlet'
 import { formatPriceHuf } from './format-price'
+import { GARANCIA_CIM, GARANCIA_SZOVEG, PROGRAM_NEM_JAVASOLT } from './temakurzus/alapszoveg'
+import { valogatottModulok } from './temakurzus/modulok'
 
 export { OTTHONI_COURSE_SKU }
 
@@ -77,19 +79,11 @@ export const CSUKLO_MINTA_KINEK_VALO: readonly string[] = [
 ]
 
 /** A program „Nem javasoljuk, ha…” listája, változatlan tartalommal. */
-export const CSUKLO_MINTA_NEM_JAVASOLT: readonly string[] = [
-  'a kezed érintő traumás (pl. törés) sérülésed volt, és az orvos még nem enged mindent csinálni,',
-  'már jelentkezett érzéskiesés, vagy régebb óta tart, észlelhető, jelentős gyengülés a szorítóerőben, esetleg látható izomtömeg-vesztés a tenyéren,',
-  'már műtétre vársz, esetleg onkológiai kezelés alatt állsz, vagy folyamatban lévő orvosi kezelésben részesülsz, ilyenkor mindenképp kérdezd meg előbb a kezelőorvosod,',
-  'nem szeretnéd megérteni a kézproblémáid miértjét,',
-  'csak az olyan passzív kezelésektől (masszázs, manuálterápia) várod a megoldást, amiket „rajtad végeznek”, de otthon nem akarod végezni a gyakorlatokat,',
-  'nincs napi 5 perced magadra.',
-]
+export const CSUKLO_MINTA_NEM_JAVASOLT: readonly string[] = PROGRAM_NEM_JAVASOLT
 
-export const CSUKLO_MINTA_GARANCIA_CIM = '30 napos kipróbálási garancia'
+export const CSUKLO_MINTA_GARANCIA_CIM = GARANCIA_CIM
 /** A program garancia-szövege a program ár-mondata nélkül. */
-export const CSUKLO_MINTA_GARANCIA_SZOVEG =
-  'Próbáld ki a kurzust 30 napig, és tapasztald meg, milyen változást hoz a kezed állapotában! Ha úgy érzed, hogy nem segített, csak írj egy e-mailt, és kérdés nélkül visszafizetjük a kurzus árát. (A kurzus nem helyettesíti a szakorvosi kontrollt.)'
+export const CSUKLO_MINTA_GARANCIA_SZOVEG = GARANCIA_SZOVEG
 
 export type CsukloMintaAdat = RequiredDataFromCollectionSlug<'products'>
 
@@ -104,9 +98,6 @@ export interface CsukloMintaTerv {
   adat: CsukloMintaAdat | null
   uzenet: string
 }
-
-type ProgramModul = NonNullable<Product['modules']>[number]
-type ProgramLecke = NonNullable<ProgramModul['lessons']>[number]
 
 function bekezdes(szoveg: string) {
   return {
@@ -135,38 +126,21 @@ function leiras(): NonNullable<Product['longDescription']> {
   }
 }
 
-/** Egy átvett lecke: azonosító és mellékletek nélkül (új sor, kurzushoz kötött fájlok nélkül). */
-function atvettLecke(lecke: ProgramLecke): ProgramLecke {
-  const masolat: ProgramLecke = { ...lecke, attachments: [] }
-  delete masolat.id
-  return masolat
-}
-
 /**
- * A program moduljaiból a kiválasztott leckék, a programbeli sorrendben. Üres
- * modul kimarad; a modul összefoglalója csak akkor marad, ha a modul minden
- * leckéje átjön (különben a program más témáit ígérné).
+ * A program moduljaiból a kiválasztott leckék (videó azonosító szerint), a
+ * programbeli sorrendben, a közös átvételi szabállyal
+ * (src/lib/temakurzus/modulok.ts).
  */
 export function csukloMintaModulok(
   programModulok: Product['modules'],
   kivalasztott: readonly string[] = CSUKLO_MINTA_LECKEK,
 ): { modulok: NonNullable<Product['modules']>; hianyzo: string[] } {
   const keresett = new Set(kivalasztott)
-  const talalt = new Set<string>()
-  const modulok: NonNullable<Product['modules']> = []
-  for (const modul of programModulok ?? []) {
-    const leckek = (modul.lessons ?? []).filter(
-      (lecke) => typeof lecke.streamAssetId === 'string' && keresett.has(lecke.streamAssetId),
-    )
-    for (const lecke of leckek) talalt.add(lecke.streamAssetId as string)
-    if (leckek.length === 0) continue
-    const teljes = leckek.length === (modul.lessons ?? []).length
-    modulok.push({
-      title: modul.title,
-      summary: teljes ? (modul.summary ?? null) : null,
-      lessons: leckek.map(atvettLecke),
-    })
-  }
+  const { modulok, atvett } = valogatottModulok(
+    programModulok,
+    (lecke) => typeof lecke.streamAssetId === 'string' && keresett.has(lecke.streamAssetId),
+  )
+  const talalt = new Set(atvett.map((lecke) => lecke.streamAssetId))
   return { modulok, hianyzo: kivalasztott.filter((guid) => !talalt.has(guid)) }
 }
 

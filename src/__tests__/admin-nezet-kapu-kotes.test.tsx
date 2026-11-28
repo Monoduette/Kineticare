@@ -54,7 +54,18 @@ vi.mock('../components/admin/BunnyLibraryPanel', () => ({
   },
 }))
 
+const varazsloKem = vi.fn()
+
+vi.mock('../components/admin/TemakurzusVarazslo', () => ({
+  TemakurzusVarazslo: (varazsloProps: unknown) => {
+    varazsloKem(varazsloProps)
+    return createElement('form', { 'data-varazslo': true })
+  },
+}))
+
 const { StatisticsView } = await import('../components/admin/StatisticsView')
+const { TemakurzusVarazsloNezet } = await import('../components/admin/TemakurzusVarazsloNezet')
+const { NINCS_JOGOSULTSAG } = await import('../components/admin/TemakurzusVarazsloLogika')
 const { BunnyLibraryView } = await import('../components/admin/BunnyLibraryView')
 const {
   WebAnalyticsView,
@@ -173,5 +184,68 @@ describe('Webanalitika nézet: ugyanaz a kapu-kötés', () => {
     expect(posthogKem, 'staffnál sem indult el a PostHog-lekérdezés').toHaveBeenCalledTimes(1)
     expect(html).toContain(WEB_ANALYTICS_DB_UNAVAILABLE_MESSAGE)
     expect(html).toContain('aria-label="Látogatók az elmúlt 7 napban"')
+  })
+})
+
+describe('Új témakurzus nézet: a kapu a kurzuslekérdezés ELŐTT zár', () => {
+  // A nézet a piszkozat kurzusok tananyagát (modul- és leckecímek) olvassa
+  // fel; a nyilvános admin-route miatt a szerepkör-kapu az egyetlen védelem.
+  const kurzusKem = vi.fn(async () => ({
+    docs: [
+      {
+        id: 7,
+        sku: 'Otthoni KézRehab Program',
+        displayTitle: 'Otthoni KézRehab Program',
+        modules: [
+          {
+            title: 'Alapok',
+            lessons: [
+              { id: 'l1', title: 'Első', kind: 'video' },
+              { id: 'l2', title: 'Második', kind: 'video' },
+            ],
+          },
+        ],
+      },
+    ],
+  }))
+  const nezetProps = (user: Szerep | null, szulo?: string) =>
+    ({
+      initPageResult: { req: { user, payload: { find: kurzusKem } } },
+      params: {},
+      searchParams: szulo === undefined ? {} : { szulo },
+    }) as unknown as Parameters<typeof TemakurzusVarazsloNezet>[0]
+
+  beforeEach(() => {
+    kurzusKem.mockClear()
+    varazsloKem.mockClear()
+  })
+
+  for (const [nev, user] of TILTOTT) {
+    it(`${nev} nincs lekérdezés, nincs űrlap, elutasítás jön`, async () => {
+      const html = renderToStaticMarkup(await TemakurzusVarazsloNezet(nezetProps(user)))
+      expect(kurzusKem, 'a kurzuslekérdezés lefutott a tiltott ágon').not.toHaveBeenCalled()
+      expect(varazsloKem).not.toHaveBeenCalled()
+      expect(html).toContain('data-keret="frame"')
+      expect(html).toContain(NINCS_JOGOSULTSAG)
+    })
+  }
+
+  it('munkatársnak a kérés jogaival, a mentett fő soron kérdez, és a ?szulo-t előválasztja', async () => {
+    const html = renderToStaticMarkup(
+      await TemakurzusVarazsloNezet(nezetProps({ role: 'staff' }, '7')),
+    )
+    expect(html).toContain('data-keret="chrome"')
+    expect(kurzusKem).toHaveBeenCalledTimes(1)
+    expect(kurzusKem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'products',
+        draft: false,
+        overrideAccess: false,
+        req: expect.objectContaining({ user: { role: 'staff' } }),
+      }),
+    )
+    expect(varazsloKem).toHaveBeenCalledWith(
+      expect.objectContaining({ alapSzuloId: 7, betoltesiHiba: false, uresKert: null }),
+    )
   })
 })

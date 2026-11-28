@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { BarionApiError } from '../lib/barion'
 import type { Order, Product, User } from '../payload-types'
 import { createCheckoutStartHandler } from '../lib/checkout/route-handler'
-import { CHECKOUT_INCLUDED_IN_OWNED_PROGRAM } from '../lib/checkout/parent-course-block'
+import { checkoutIncludedInOwnedCourseMessage } from '../lib/checkout/parent-course-block'
 import {
   CHECKOUT_ALREADY_PURCHASED,
   CHECKOUT_PAID_UNDER_REVIEW,
@@ -934,14 +934,14 @@ describe('startCheckout — duplavásárlás-blokk', () => {
       product: { ...publishedProduct, parentCourses: [9] } as unknown as Product,
       findOrders: (where) =>
         whereMentions(where, '"id":{"in":[9]}')
-          ? { docs: [{ id: 9, accessDurationDays: null }], totalDocs: 1 }
+          ? { docs: [{ id: 9, sku: 'Teljes program', accessDurationDays: null }], totalDocs: 1 }
           : { docs: [], totalDocs: 0 },
     })
 
     const promise = startCheckout({ payload, user: programOwner, input: happyInput })
     await expect(promise).rejects.toMatchObject({
       status: 409,
-      message: CHECKOUT_INCLUDED_IN_OWNED_PROGRAM,
+      message: checkoutIncludedInOwnedCourseMessage('Teljes program'),
     })
     expect(calls.create).toHaveLength(0)
     expect(fetchMock).not.toHaveBeenCalled()

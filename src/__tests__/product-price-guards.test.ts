@@ -4,7 +4,7 @@ import type { CollectionOverride } from '@payloadcms/plugin-ecommerce/types'
 import type { Config, Field } from 'payload'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { isOwnerFieldAccess } from '../access'
+import { isOwnerFieldAccess, ownerOrStaffOnTopicCourseFieldAccess } from '../access'
 import {
   FREE_COURSE_GUARD_MESSAGE,
   MIN_PRICE_HUF,
@@ -1238,7 +1238,10 @@ describe('products collection: a plugin ár-mezőinek bekötése', () => {
     })
     expect(price?.admin?.components?.Cell).toBe('@payloadcms/plugin-ecommerce/client#PriceCell')
     expect((price?.admin as { readOnly?: boolean }).readOnly).toBe(true)
-    expect(price && 'access' in price ? price.access?.update : undefined).toBe(isOwnerFieldAccess)
+    // Témakurzuson a munkatárs is (tulajdonosi döntés, 2026-11-28).
+    expect(price && 'access' in price ? price.access?.update : undefined).toBe(
+      ownerOrStaffOnTopicCourseFieldAccess,
+    )
     expect(price && 'access' in price ? price.access?.create : undefined).toBe(isOwnerFieldAccess)
     expect(descriptionOf(price)).toContain('legalább 10 Ft')
   })
@@ -1254,7 +1257,7 @@ describe('products collection: a plugin ár-mezőinek bekötése', () => {
     })
     expect((enabled?.admin as { style?: unknown }).style).toEqual({ flex: '0 0 auto' })
     expect(enabled && 'access' in enabled ? enabled.access?.update : undefined).toBe(
-      isOwnerFieldAccess,
+      ownerOrStaffOnTopicCourseFieldAccess,
     )
     const description = descriptionOf(enabled)
     expect(description).toContain('Pipa nélkül a kurzus ingyenes')

@@ -14,9 +14,11 @@ import {
   filterCoursesByCategory,
   hasUnsetPriceFlag,
   hasUserPurchased,
+  hungarianDefiniteArticle,
   isFreeCourse,
   isPaidCourse,
   parseCourseIdParam,
+  partOfCourseSentence,
   reportUnpricedPublishedCourses,
   resolveCategoryFilter,
   resolveCourseCta,
@@ -121,6 +123,39 @@ describe('témakurzus CTA-ja (§3.2 #49)', () => {
     expect(resolveCourseCta(topic, true, program)).toMatchObject({
       kind: 'purchased',
       href: myCoursePlayerHref(21),
+    })
+  })
+})
+
+describe('a témakurzus „része” mondata és a határozott névelő', () => {
+  it.each([
+    ['Otthoni KézRehab Program', 'az'],
+    ['Csuklófájdalom témakurzus', 'a'],
+    ['ujjtorna', 'az'],
+    ['Ízületi program', 'az'],
+    ['Űrlapos kurzus', 'az'],
+    ['  Kéz és csukló', 'a'],
+    ['1. modul', null],
+    ['„Idézett” cím', null],
+    ['MTA-kurzus', null],
+    ['MÁV program', null],
+    ['', null],
+  ] as const)('%j előtt: %s', (title, article) => {
+    expect(hungarianDefiniteArticle(title)).toBe(article)
+  })
+
+  it('névelővel a cím köré épül, eldönthetetlen névelőnél a kettőspontos alakra esik vissza', () => {
+    expect(partOfCourseSentence('Otthoni KézRehab Program')).toEqual({
+      before: 'Ez a témakurzus az ',
+      after: ' része.',
+    })
+    expect(partOfCourseSentence('Csuklófájdalom témakurzus')).toEqual({
+      before: 'Ez a témakurzus a ',
+      after: ' része.',
+    })
+    expect(partOfCourseSentence('1. modul')).toEqual({
+      before: 'Ez a témakurzus ennek a része: ',
+      after: '.',
     })
   })
 })

@@ -282,6 +282,50 @@
   color: var(--kc-color-text-muted);
 }
 
+/* A morzsa linkjei nem mondatbeli linkek, ezért az SC 2.5.8 „Inline”
+   kivétele nem védi őket: a 24 px-es minimum a sor magasságából jön
+   (min-height), a szélesség a felirat. Aláhúzva, mert a szín itt a linket
+   a jelenlegi oldaltól csak ink ↔ ink-soft különbséggel választaná el
+   (SC 1.4.1). */
+.kc-course-breadcrumb a {
+  display: inline-flex;
+  min-height: 1.5rem;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Fotós fejléces (és akciós) elrendezés: a morzsa a sötét fejléc ELŐTT, a
+   lap világos alapján áll, a fejléc saját függőleges ritmusát nem bontja. */
+.kc-course-breadcrumb--band ol {
+  margin: 0;
+  padding-block: var(--kc-space-3);
+}
+
+/* A témakurzus „része” mondata a vásárlódoboz leadje után (CoursePartOf). */
+.kc-course-buybox__partof {
+  margin: 0;
+}
+
+.kc-course-buybox__partof a,
+.kc-course-cta__signin a {
+  color: var(--kc-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.kc-course-buybox__partof a:hover,
+.kc-course-cta__signin a:hover {
+  color: var(--kc-color-text);
+}
+
+/* Kijelentkezett látogató, témakurzus: halk sor a vásárlógomb alatt. */
+.kc-course-cta__signin {
+  margin: 0;
+  color: var(--kc-color-text-muted);
+  font-size: var(--kc-font-s);
+}
+
 /* ---- Kétharmad/harmad rács + MŰKÖDŐ ragadós vásárlódoboz -------------------
    A korábbi megoldás azért nem ragadt: a buybox egy CSAK a fej magasságú
    rács-sorban ült, tehát a ragadó elem sávja megegyezett a saját magasságával

@@ -731,17 +731,19 @@ A saját REST a `(frontend)/api/` alatt van, hogy a storefront originjén
 
 ### 6.2 Admin API (staff/owner, némelyik owner-only)
 
-| Metódus + út                                  | Mit                                                                              |
-| --------------------------------------------- | -------------------------------------------------------------------------------- |
-| `POST /api/admin/grant-purchase`              | Ajándék; ugyanaz a lock; új ajándéknál **kötelező** pozitív `accessDurationDays` |
-| `POST /api/admin/orders/{orderNumber}/refund` | Owner-only; Barion refund + stornó/helyesbítő                                    |
-| `GET /api/admin/orders/{orderNumber}/refund`  | Recovery státusz                                                                 |
-| `GET /api/admin/course-progress`              | Kurzus-szintű haladás-stat                                                       |
-| `GET /api/admin/user-progress`                | Egy user haladása                                                                |
-| `GET /api/admin/bunny-videos`                 | Védett/publikus tár lista; rate `bunny-videos` 20/perc                           |
-| `GET /api/admin/bunny-videos/{guid}`          | Videó részlet                                                                    |
-| `POST /api/admin/bunny-videos/{guid}/preview` | Előnézet-token                                                                   |
-| `POST /api/admin/bunny-uploads` + `/sign`     | TUS feltöltés a védett tárba                                                     |
+| Metódus + út                                  | Mit                                                                                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/admin/grant-purchase`              | Ajándék; ugyanaz a lock; új ajándéknál **kötelező** pozitív `accessDurationDays`                                                                                                                                    |
+| `POST /api/admin/orders/{orderNumber}/refund` | Owner-only; Barion refund + stornó/helyesbítő                                                                                                                                                                       |
+| `GET /api/admin/orders/{orderNumber}/refund`  | Recovery státusz                                                                                                                                                                                                    |
+| `GET /api/admin/course-progress`              | Kurzus-szintű haladás-stat                                                                                                                                                                                          |
+| `GET /api/admin/user-progress`                | Egy user haladása                                                                                                                                                                                                   |
+| `GET /api/admin/bunny-videos`                 | Védett/publikus tár lista; rate `bunny-videos` 20/perc                                                                                                                                                              |
+| `GET /api/admin/bunny-videos/{guid}`          | Videó részlet                                                                                                                                                                                                       |
+| `POST /api/admin/bunny-videos/{guid}/preview` | Előnézet-token                                                                                                                                                                                                      |
+| `POST /api/admin/bunny-uploads` + `/sign`     | TUS feltöltés a védett tárba                                                                                                                                                                                        |
+| `POST /api/admin/temakurzus`                  | Staff/owner; témakurzus rejtett, ár nélküli piszkozata a teljes program kiválasztott leckéiből (`lib/temakurzus/route.ts`, terv: `terv.ts`); owner-only mezőt is ír (TILOS ZÓNA 4); rate `temakurzus-admin` 10/perc |
+| `POST /api/admin/temakurzus/{id}/leckek`      | Staff/owner; a program további leckéi a témakurzus legutóbbi piszkozatába, a közzétett sorhoz nem nyúl; rate `temakurzus-admin`                                                                                     |
 
 A route-fájlok vékonyak: `getPayload` + factory. A logika `src/lib/`-ben
 van, injektálható, unit-tesztelt. A `@payload-config` alias a vitestben

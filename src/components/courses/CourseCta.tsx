@@ -1,6 +1,7 @@
 import { resolveCourseCta, type IncludingProgram } from '../../lib/courses'
 import type { Product } from '../../payload-types'
 import { Button } from '../ui/Button'
+import { CourseOwnerSignIn } from './CourseOwnerSignIn'
 
 /**
  * CourseCta — a kurzus-oldal vásárlási akciója (az értékesítés motorja).
@@ -18,6 +19,11 @@ export interface CourseCtaProps {
   /** Témakurzusnál a látogató által birtokolt teljes program (§3.2 #49), különben null. */
   includedIn?: IncludingProgram | null
   /**
+   * Kijelentkezett látogatónak, témakurzuson: a belépő link (visszatéréssel),
+   * a vásárlógomb alatti halk sorhoz (CourseOwnerSignIn). Különben null.
+   */
+  ownerSignInHref?: string | null
+  /**
    * A CTA-blokk horgonya. A ragadós vásárlósáv (CourseBuyBar) EZT figyeli
    * IntersectionObserverrel: a sáv pontosan akkor jelenik meg, amikor ez a
    * gomb nem látszik — bármilyen okból (kigörgött, vagy a ragadós doboz
@@ -26,7 +32,13 @@ export interface CourseCtaProps {
   id?: string
 }
 
-export function CourseCta({ product, hasPurchased, includedIn = null, id }: CourseCtaProps) {
+export function CourseCta({
+  product,
+  hasPurchased,
+  includedIn = null,
+  ownerSignInHref = null,
+  id,
+}: CourseCtaProps) {
   const cta = resolveCourseCta(product, hasPurchased, includedIn)
 
   // Az `id` a ragadós vásárlósáv horgonya: az IntersectionObserver ezt a
@@ -34,6 +46,10 @@ export function CourseCta({ product, hasPurchased, includedIn = null, id }: Cour
   // amikor maga a GOMB nem látszik.
   return (
     <div className="kc-course-cta" id={id}>
+      {/* A magyarázó mondat a gomb FÖLÖTT áll (§3.2 #49): előbb az ok (miért
+          nincs vásárlás), aztán a cselekvés. A nem cselekvő ágakon gomb nincs,
+          ott a sorrend nem számít. */}
+      {cta.note !== null ? <p className="kc-course-cta__note">{cta.note}</p> : null}
       {/* A `label !== null` nem formalitás: a nem cselekvő (archivált, hiányos
           konfigurációjú) állapotoknak SZÁNDÉKOSAN nincs feliratuk (Á-3, §3.2
           #16) — letiltott „Megveszem" helyett a cselekvés eltűnik, és a
@@ -46,7 +62,9 @@ export function CourseCta({ product, hasPurchased, includedIn = null, id }: Cour
           {cta.label}
         </Button>
       ) : null}
-      {cta.note !== null ? <p className="kc-course-cta__note">{cta.note}</p> : null}
+      {cta.kind === 'buy' && ownerSignInHref !== null ? (
+        <CourseOwnerSignIn className="kc-course-cta__signin" href={ownerSignInHref} />
+      ) : null}
       {/* A gomb a lejátszóra visz (§3.2 #8). A mondat kimondja a következő
           lépést, nehogy a vevő újra a pénztárat keresse.
           Forrás: NN/g, Error Message Guidelines

@@ -53,22 +53,23 @@ describe('szerepkör szerinti megjelenítés', () => {
     expect(renderToStaticMarkup(createElement(KezdolapVideoFejlecLink))).toBe('')
   })
 
-  it.each([['staff'], ['owner']])('%s: mind az öt link, két csoportban', (role) => {
+  it.each([['staff'], ['owner']])('%s: mind a hat link, három csoportban', (role) => {
     allapot.user = { role }
     const html = menu()
     for (const ut of Object.values(ADMIN_UTAK)) {
       expect(html).toContain(`href="/admin${ut.utvonal}"`)
       expect(html).toContain(`>${ut.felirat}</span>`)
     }
-    expect(html.match(/role="group"/g)).toHaveLength(2)
+    expect(html.match(/role="group"/g)).toHaveLength(3)
   })
 })
 
 describe('csoportok és nevek', () => {
-  it('két csoport: a leggyakoribb teendők és a kimutatások a kurzusvideókkal', () => {
+  it('három csoport: a leggyakoribb teendők, a kimutatások a kurzusvideókkal, a kurzuskészítés', () => {
     expect(ADMIN_NAV_CSOPORTOK.map((csoport) => csoport.cim)).toEqual([
       'Leggyakrabban használt',
       'Kimutatások és kurzusvideók',
+      'Kurzuskészítés',
     ])
     expect(ADMIN_NAV_CSOPORTOK[0]?.linkek).toEqual([
       ADMIN_UTAK.kezdolap,
@@ -80,6 +81,9 @@ describe('csoportok és nevek', () => {
       ADMIN_UTAK.webanalitika,
       ADMIN_UTAK.videotar,
     ])
+    // A „Kurzusok” csoportnév a Webshop csoport Kurzusok linkjével volna azonos.
+    expect(ADMIN_NAV_CSOPORTOK[2]?.linkek).toEqual([ADMIN_UTAK.ujTemakurzus])
+    expect(ADMIN_UTAK.ujTemakurzus).toEqual({ utvonal: '/uj-temakurzus', felirat: 'Új témakurzus' })
   })
 
   it('a csoportcím a csoport hozzáférhető neve (aria-labelledby → létező id)', () => {
@@ -109,6 +113,7 @@ describe('aktív állapot', () => {
     ['/admin/statisztika', 'Statisztika'],
     ['/admin/webanalitika', 'Webanalitika'],
     ['/admin/videok', 'Videótár'],
+    ['/admin/uj-temakurzus', 'Új témakurzus'],
   ])('%s: pontosan egy aria-current="page", a jelzősávval', (pathname, felirat) => {
     allapot.pathname = pathname
     const html = menu()

@@ -35,7 +35,9 @@ describe('private file ownership before deleting a course', () => {
 
   it('preserves deletion and existing cleanup for a course without private files', async () => {
     const count = vi.fn().mockResolvedValue({ totalDocs: 0 })
-    const req = { payload: { count }, context: {} } as unknown as PayloadRequest
+    // A témakurzus-őr (courseWithTopicsIsNotDeleted): nincs témakurzusa.
+    const find = vi.fn().mockResolvedValue({ docs: [], totalDocs: 0 })
+    const req = { payload: { count, find }, context: {} } as unknown as PayloadRequest
     await expect(runDeleteHooks(req)).resolves.toBeUndefined()
     expect(count).toHaveBeenCalledTimes(1)
     expect(cleanup).toHaveBeenCalledTimes(1)

@@ -25,6 +25,8 @@ import {
   isAdminFieldAccess,
   isDocumentOwner,
   isOwnerFieldAccess,
+  ownerOrStaffOnTopicCourseFieldAccess,
+  staffMayEditTopicCourse,
   denyFieldWrite,
   streamAssetReadAccess,
 } from '../access'
@@ -54,8 +56,22 @@ import { seoKeywordsField } from '../fields/seo-keywords'
 import { deleteCourseProgressOnParentDelete } from '../lib/course-progress/cleanup'
 import { courseSlugField } from '../fields/course-slug'
 import { pageLayoutField, parentCoursesField } from '../fields/course-family'
-import { courseFamilyGuard } from '../lib/course-family-guard'
-import { DUPLICATE_SKU_PUBLISH_MESSAGE, hasDuplicateSkuSuffix } from '../lib/course-family'
+import {
+  courseFamilyGuard,
+  courseWithTopicsIsNotDeleted,
+  courseWithTopicsStaysOutOfTrash,
+  topicPublishNeedsPrice,
+} from '../lib/course-family-guard'
+import {
+  DUPLICATE_SKU_PUBLISH_MESSAGE,
+  hasDuplicateSkuSuffix,
+  parentCourseIdsOf,
+} from '../lib/course-family'
+import {
+  TEMAKURZUS_SZULO_AR_ISMERETLEN_UZENET,
+  temakurzusLegkisebbAra,
+  temakurzusLegkisebbArUzenet,
+} from '../lib/temakurzus/legkisebb-ar'
 import { forceDraftVersionOnDuplicate } from '../lib/duplicate'
 import { budapestDateString } from '../lib/date/budapest'
 import { formatPriceHuf } from '../lib/format-price'
@@ -108,7 +124,7 @@ function courseEditorTabs(fields: Field[]): Field[] {
     const tab =
       name === 'courseProgressPanel'
         ? 4
-        : ['modules', 'videos'].includes(name ?? '')
+        : ['temakurzusLeckek', 'modules', 'videos'].includes(name ?? '')
           ? 3
           : name === 'accessDurationDays' ||
               name === 'parentCourses' ||
@@ -236,6 +252,18 @@ async function ownerMayWrite(options: GuardOptions): Promise<boolean> {
       id,
     }),
   )
+}
+
+/**
+ * A munkatárs témakurzuson az árat is beállíthatja (tulajdonosi döntés,
+ * 2026-11-28). Megerősítést (ingyenessé tétel, árcsökkentés) továbbra is
+ * csak a tulajdonos adhat (`ownerMayWrite`). A `data` a validálásnál már a
+ * tárolt sorral összefésült adat, és a `parentCourses` mezőt a munkatárs nem
+ * írhatja, így itt a tárolt érték áll.
+ */
+function staffMayEditTopicCourseIn(options: GuardOptions): boolean {
+  if (options.operation !== 'update') return false
+  return staffMayEditTopicCourse(options.req?.user, options.data)
 }
 
 /**
@@ -824,7 +852,11 @@ async function priceChangeVerdict(
   let message: string
   if (reference?.unknown === true) {
     message = unknownPriceReferenceMessage(kind, value)
-  } else if (hasNoPublishedHistory(reference) && !(await ownerMayWrite(options))) {
+  } else if (
+    hasNoPublishedHistory(reference) &&
+    !(await ownerMayWrite(options)) &&
+    !staffMayEditTopicCourseIn(options)
+  ) {
     return OWNER_ONLY_CHANGE_MESSAGE
   } else {
     const drop = dropReference(reference, kind)
@@ -837,6 +869,65 @@ async function priceChangeVerdict(
     return true
   }
   return refusalFor(options, message)
+}
+
+/**
+ * A felsőbb kurzusok (teljes programok) fő sorának érvényes ára. A sort a
+ * munkatárs nem írhatja (a program ár-mezői tulajdonosiak), ezért a küszöb
+ * nem mozdítható el a munkatárs mentésével. Bármely hiba, ár nélküli vagy
+ * ingyenes felsőbb kurzus: `null`, és a hívó elutasít (fail-closed).
+ */
+async function szuloProgramArak(options: GuardOptions): Promise<number[] | null> {
+  const req = options.req
+  if (req === undefined) return null
+  const ids = parentCourseIdsOf(options.data as { parentCourses?: unknown } | undefined)
+  if (ids.length === 0) return null
+  try {
+    const arak: number[] = []
+    for (const id of ids) {
+      const szulo = await req.payload.findByID({
+        collection: 'products',
+        id,
+        depth: 0,
+        draft: false,
+        overrideAccess: true,
+        req,
+      })
+      const ar = (szulo as { priceInHUF?: unknown }).priceInHUF
+      if (
+        (szulo as { priceInHUFEnabled?: unknown }).priceInHUFEnabled !== true ||
+        typeof ar !== 'number'
+      ) {
+        return null
+      }
+      arak.push(ar)
+    }
+    return arak
+  } catch (error) {
+    logger.warn('temakurzus-legkisebb-ar: a felsőbb kurzus ára nem olvasható', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
+}
+
+/**
+ * A munkatárs témakurzus-árának alsó határa (src/lib/temakurzus/legkisebb-ar.ts).
+ * A tulajdonosra nem vonatkozik, és a változatlan, már közzétett ár átmegy,
+ * hogy a tulajdonos korábbi, kisebb ára ne zárja ki a munkatárs más mentéseit.
+ */
+async function temakurzusArKuszobDontes(
+  options: GuardOptions,
+  value: number,
+  reference: ProductReference | null,
+): Promise<string | true> {
+  if (await ownerMayWrite(options)) return true
+  if (!staffMayEditTopicCourseIn(options)) return true
+  if (unchangedPublishedValue(options, value, reference, 'priceInHUF')) return true
+  const arak = await szuloProgramArak(options)
+  const kuszob = arak === null ? null : temakurzusLegkisebbAra(arak)
+  if (kuszob === null) return TEMAKURZUS_SZULO_AR_ISMERETLEN_UZENET
+  return value >= kuszob ? true : temakurzusLegkisebbArUzenet(kuszob)
 }
 
 /**
@@ -873,6 +964,8 @@ export const validatePriceInHUF: NumberFieldSingleValidation = async (value, opt
       ? true
       : refusalFor(options, PRICE_MESSAGE)
   }
+  const kuszobDontes = await temakurzusArKuszobDontes(options, value, reference)
+  if (kuszobDontes !== true) return kuszobDontes
   return priceChangeVerdict(options, value, reference, 'rendes')
 }
 
@@ -1084,7 +1177,8 @@ const withOwnerOnlyPriceAccess = (field: Field): Field => {
     access: {
       ...named.access,
       create: isOwnerFieldAccess,
-      update: isOwnerFieldAccess,
+      // Témakurzuson a munkatárs is (tulajdonosi döntés, 2026-11-28).
+      update: ownerOrStaffOnTopicCourseFieldAccess,
     },
   } as Field
 }
@@ -1118,7 +1212,7 @@ const courseFieldAdminOverrides: Record<
   inventory: { hidden: true },
   priceInHUF: {
     label: 'Ár (Ft)',
-    description: `A kurzus rendes, bruttó ára egész forintban, legalább ${MIN_PRICE_HUF} Ft. Ennyit fizet a vásárló a pénztárnál, ha nincs élő akció. Ezres tagolónak szóközt vagy pontot is írhatsz (79 500 vagy 79.500), a mező alatt látod, hogyan jelenik meg. Csak a tulajdonos állíthatja.`,
+    description: `A kurzus rendes, bruttó ára egész forintban, legalább ${MIN_PRICE_HUF} Ft. Ennyit fizet a vásárló a pénztárnál, ha nincs élő akció. Ezres tagolónak szóközt vagy pontot is írhatsz (79 500 vagy 79.500), a mező alatt látod, hogyan jelenik meg. Témakurzusnál a munkatárs is beállíthatja, legalább a teljes program árának 15%-ára; ennél kisebb árat és a közzétett ár felénél kisebbet a tulajdonos állít be. Minden más kurzusnál csak a tulajdonos állíthatja.`,
   },
   /*
    * r2-termekor (a-cms-1): a felirat azt mondja, amit a kód csinál. A régi
@@ -1132,7 +1226,7 @@ const courseFieldAdminOverrides: Record<
   priceInHUFEnabled: {
     label: 'Fizetős kurzus',
     description:
-      'Bepipálva a vásárló az Ár (Ft) mezőben megadott összeget fizeti. Pipa nélkül a kurzus ingyenes: bárki megkapja, aki megadja a nevét és az e-mail-címét, és a hozzáférése akkor is megmarad, ha a pipát később visszateszed. Az eladás leállítása nem ez, hanem a „Megjelenés a weboldalon” mező „Archivált” értéke (a „Piszkozat” a vásárlóktól is elveszi a videókat). Csak a tulajdonos állíthatja.',
+      'Bepipálva a vásárló az Ár (Ft) mezőben megadott összeget fizeti. Pipa nélkül a kurzus ingyenes: bárki megkapja, aki megadja a nevét és az e-mail-címét, és a hozzáférése akkor is megmarad, ha a pipát később visszateszed. Az eladás leállítása nem ez, hanem a „Megjelenés a weboldalon” mező „Archivált” értéke (a „Piszkozat” a vásárlóktól is elveszi a videókat). Témakurzusnál a munkatárs is bekapcsolhatja, de ingyenessé csak a tulajdonos teheti. Minden más kurzusnál csak a tulajdonos állíthatja.',
   },
 }
 
@@ -2202,7 +2296,9 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
       // A lista végén, közvetlenül az audit plugin hozzáfűzött hookja előtt.
       productUpdateLocksRow,
       // Témakurzus-szerkezet: a saját sor zárja után, a validálás előtt.
+      courseWithTopicsStaysOutOfTrash,
       courseFamilyGuard,
+      topicPublishNeedsPrice,
     ],
     // Duplikáláskor a másolat szerkesztői változata is piszkozat (a REST
     // alapból draft:true-val hív, a local API nem), mint a pages/posts-on.
@@ -2233,6 +2329,8 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
     // le. Indoklás: src/lib/course-progress/cleanup.ts.
     beforeDelete: [
       preventCourseDeletionWithFiles,
+      // A program törlése némán leválasztaná a témakurzusait (ON DELETE CASCADE).
+      courseWithTopicsIsNotDeleted,
       ...(defaultCollection.hooks?.beforeDelete ?? []),
       deleteCourseProgressOnParentDelete('product'),
     ],
@@ -2242,7 +2340,7 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
     useAsTitle: 'sku',
     group: WEBSHOP_GROUP,
     description:
-      'A megvásárolható kurzusok. Az árat és a közzétételt csak a tulajdonos állíthatja. Az előnézet a mentett kurzusoldalt mutatja, tananyag-hozzáférést nem ad.',
+      'A megvásárolható kurzusok. Az árat és a közzétételt a tulajdonos állítja, témakurzusnál a munkatárs is. Az előnézet a mentett kurzusoldalt mutatja, tananyag-hozzáférést nem ad.',
     // KÖTELEZŐ felülírás: a plugin `defaultColumns: ['prices']`-t állít be
     // (createProductsCollection), DE nincs `prices` nevű mező — a pricesField
     // egy NÉVTELEN group → row alá teszi a `priceInHUFEnabled` + `priceInHUF`
@@ -2655,6 +2753,18 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
     // szándékosan a régi, lapos `videos` lista ELŐTT áll: az új kurzusokat itt
     // kell összeállítani, a `videos` már csak a korábbi tartalom hordozója.
     // A két szerkezet egyesítése a src/lib/curriculum/curriculum.ts-ben él.
+    {
+      // A modulok fölött: témakurzuson „Lecke hozzáadása a felsőbb
+      // kurzusból”, leckés kurzuson az „Új témakurzus” belépője (csak
+      // megjelenítés, nem tárol adatot; a hozzáadást a végpont végzi).
+      name: 'temakurzusLeckek',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '/components/admin/LeckeValasztoMezo#LeckeValasztoMezo',
+        },
+      },
+    },
     courseModulesField,
     // Az egész kurzushoz tartozó segédanyagok (gyakorlatfüzet, PDF).
     {
@@ -2899,14 +3009,15 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
       label: 'Rejtett kurzus (csak közvetlen linkkel)',
       access: {
         create: isOwnerFieldAccess,
-        update: isOwnerFieldAccess,
+        // Témakurzuson a munkatárs is (tulajdonosi döntés, 2026-11-28).
+        update: ownerOrStaffOnTopicCourseFieldAccess,
       },
       admin: {
         position: 'sidebar',
         // K34: legfeljebb 150 karakter, hogy az oldalsáv keskeny hasábjában is
         // átlátható maradjon (a részletek: docs/course-unlisted.md).
         description:
-          'Kimarad a listákból, ajánlókból és menükből, de linkkel megnyitható és megvásárolható. Ez nem hozzáférés-védelem. Csak a tulajdonos állíthatja.',
+          'Kimarad a listákból, ajánlókból és menükből, de linkkel megnyitható és megvásárolható. Ez nem hozzáférés-védelem.',
       },
     },
     parentCoursesField,
@@ -2961,13 +3072,15 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
         // közepén, 3000 px-rel lejjebb, ahol az audit szerint sosem találták meg.
         position: 'sidebar',
         description:
-          'Ez dönti el, hogy a kurzus látszik-e a weboldalon. A lap tetején lévő „Állapot” a szerkesztői változatra vonatkozik, nem erre. Csak a tulajdonos állíthatja.',
+          'Ez dönti el, hogy a kurzus látszik-e a weboldalon. A lap tetején lévő „Állapot” a szerkesztői változatra vonatkozik, nem erre. Témakurzusnál a munkatárs is állíthatja, minden más kurzusnál csak a tulajdonos.',
       },
-      // T-011: a publikálás/archiválás (status create/update) kizárólag owneri
-      // döntés — a staff draftot készíthet, de nem publikálhat.
+      // T-011: a publikálás/archiválás (status create/update) owneri döntés,
+      // a staff draftot készíthet. Kivétel a témakurzus: ott a munkatárs is
+      // közzéteheti (tulajdonosi döntés, 2026-11-28), ár nélkül viszont nem
+      // (topicPublishNeedsPrice).
       access: {
         create: isOwnerFieldAccess,
-        update: isOwnerFieldAccess,
+        update: ownerOrStaffOnTopicCourseFieldAccess,
       },
     },
     {
