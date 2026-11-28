@@ -158,20 +158,15 @@ describe('POST /api/admin/temakurzus — kapu', () => {
 })
 
 describe('POST /api/admin/temakurzus — ellenőrzés', () => {
-  const ancestors = {
-    rows: [
-      parent({ parentCourses: [200] }),
-      { id: 200, parentCourses: [300] },
-      { id: 300, parentCourses: [] },
-    ],
-  }
+  // Témakurzus csak a teljes program része lehet: témakurzus alá nem készül újabb.
+  const topicParent = { rows: [parent({ parentCourses: [200] }), { id: 200, parentCourses: [] }] }
 
   it.each([
     ['ismeretlen lecke', {}, { leckeIdk: ['l2', 'nincs'] }, 400, 'leckeIdk'],
     ['a felső kurzus összes leckéje', {}, { leckeIdk: ['l1', 'l2', 'l3'] }, 400, 'leckeIdk'],
     ['ismétlődő lecke', {}, { leckeIdk: ['l2', 'l2'] }, 400, 'leckeIdk'],
     ['nem szöveg a leckelistában', {}, { leckeIdk: [1] }, 400, 'leckeIdk'],
-    ['a felső kurzus már a harmadik szinten van', ancestors, {}, 400, 'szuloId'],
+    ['a kiválasztott kurzus maga is témakurzus', topicParent, {}, 400, 'szuloId'],
     ['nem létező felső kurzus', {}, { szuloId: 999 }, 404, 'szuloId'],
     ['ütköző Belső azonosító vagy webcím', { conflict: true }, {}, 409, 'cim'],
   ] as const)('%s', async (_nev, options, override, status, mezo) => {

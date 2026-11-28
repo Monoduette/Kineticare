@@ -2,9 +2,10 @@ import type { RequiredDataFromCollectionSlug } from 'payload'
 
 import type { Product } from '../../payload-types'
 import {
-  MAX_COURSE_FAMILY_DEPTH,
+  isTopicCourse,
   lessonIndexOf,
   lessonRefsOf,
+  missingLessons,
   normalizeLessonTitle,
   type LessonRef,
 } from '../course-family'
@@ -23,8 +24,9 @@ import {
  * src/lib/temakurzus/route.ts).
  *
  * TISZTA FÜGGVÉNYEK: nincs adatbázis, hálózat vagy naplózás. A hívó tölti be
- * a felső kurzust, számolja ki a szintjét, és keresi meg az ütköző Belső
- * azonosítót vagy webcímet.
+ * a felső kurzust (a teljes programot), és keresi meg az ütköző Belső
+ * azonosítót vagy webcímet. Témakurzus csak a teljes program része lehet,
+ * egy szinten (tulajdonosi döntés, 2026-11-28).
  *
  * A leckéket a felső kurzus leckesorának azonosítója (`modules[].lessons[].id`)
  * jelöli ki, mert a szöveges és a link leckének nincs videó-azonosítója. Az
@@ -103,7 +105,7 @@ export function leckeIdkHibaja(
   }
   const letezo = new Set(szuloLeckeIdk(szulo))
   if (leckeIdk.some((id) => !letezo.has(id))) {
-    return 'A kiválasztott leckék egy része már nincs meg a felső kurzusban. Frissítsd az oldalt, és válaszd ki újra a leckéket.'
+    return 'A kiválasztott leckék egy része már nincs meg a teljes programban. Frissítsd az oldalt, és válaszd ki újra a leckéket.'
   }
   return null
 }
@@ -112,20 +114,29 @@ function hibas(hiba: TemakurzusHiba): TemakurzusTerv {
   return { allapot: 'HIBAS', hiba, leckeSzam: 0, kihagyottMellekletek: [] }
 }
 
-/**
- * A témakurzus terve.
- *
- * `szuloSzintje`: hány szintű a felső kurzus lánca a felső kurzussal együtt
- * (1 = a felső kurzus maga nem része másiknak). Az új kurzus egy szinttel
- * lejjebb kerül, ezért legfeljebb `MAX_COURSE_FAMILY_DEPTH - 1` lehet.
- */
+/** Vezérlő- és formázókarakter (sortörés, tabulátor, nulla szélességű jel, irányváltó jel). */
+const VEZERLO_KARAKTER = /[\p{Cc}\p{Cf}]/u
+
+const RESZ_LEHET_CSAK =
+  'A témakurzus a teljes programnak csak egy része lehet. Hagyj ki legalább egy leckét, különben a teljes anyag a témakurzus áráért lenne megvehető.'
+
+/** A témakurzus terve. A `szulo` a teljes program fő táblás sora. */
 export function tervezdTemakurzust(input: {
   szulo: Product
   cim: string
   leckeIdk: string[]
   letezoSkuVagySlug: boolean
-  szuloSzintje: number
 }): TemakurzusTerv {
+  // A láthatatlan karakter a Belső azonosítóba és a vevői címbe is bekerülne,
+  // és két, szemre azonos nevű kurzust adna.
+  if (VEZERLO_KARAKTER.test(input.cim)) {
+    return hibas({
+      uzenet:
+        'A cím nem tartalmazhat sortörést, tabulátort vagy más láthatatlan karaktert. Írd be újra a címet.',
+      mezo: 'cim',
+      tipus: 'ervenytelen',
+    })
+  }
   const cim = tisztaCim(input.cim)
   if (cim.length < TEMAKURZUS_CIM_MIN || cim.length > TEMAKURZUS_CIM_MAX) {
     return hibas({
@@ -148,18 +159,13 @@ export function tervezdTemakurzust(input: {
     return hibas({ uzenet: leckeHiba, mezo: 'leckeIdk', tipus: 'ervenytelen' })
   }
   if (input.leckeIdk.length === szuloLeckeIdk(input.szulo).length) {
-    return hibas({
-      uzenet:
-        'A témakurzus a felső kurzusnak csak egy része lehet. Hagyj ki legalább egy leckét, különben a teljes anyag a témakurzus áráért lenne megvehető.',
-      mezo: 'leckeIdk',
-      tipus: 'ervenytelen',
-    })
+    return hibas({ uzenet: RESZ_LEHET_CSAK, mezo: 'leckeIdk', tipus: 'ervenytelen' })
   }
 
-  if (input.szuloSzintje + 1 > MAX_COURSE_FAMILY_DEPTH) {
+  if (isTopicCourse(input.szulo)) {
     return hibas({
       uzenet:
-        'Ez a kurzus már a harmadik szinten van, alá nem készíthető újabb témakurzus. Válassz magasabb szintű kurzust.',
+        'A kiválasztott kurzus maga is témakurzus. Témakurzus csak a teljes program része lehet, ezért teljes programot válassz.',
       mezo: 'szuloId',
       tipus: 'ervenytelen',
     })
@@ -169,7 +175,7 @@ export function tervezdTemakurzust(input: {
   if (kategoria === null) {
     return hibas({
       uzenet:
-        'A felső kurzusnak nincs kategóriája, ezért a témakurzus nem készíthető el. Előbb állítsd be a felső kurzus kategóriáját.',
+        'A teljes programnak nincs kategóriája, ezért a témakurzus nem készíthető el. Előbb állítsd be a program kategóriáját.',
       mezo: 'szuloId',
       tipus: 'ervenytelen',
     })
@@ -189,6 +195,11 @@ export function tervezdTemakurzust(input: {
     input.szulo.modules,
     (lecke) => typeof lecke.id === 'string' && kert.has(lecke.id),
   )
+  // A sorok száma nem elég: ha a programban egy lecke két sorban áll, a
+  // kevesebb sor is a program minden leckéjét adhatja.
+  if (missingLessons(lessonRefsOf(input.szulo), lessonRefsOf({ modules: modulok })).length === 0) {
+    return hibas({ uzenet: RESZ_LEHET_CSAK, mezo: 'leckeIdk', tipus: 'ervenytelen' })
+  }
   const adat: TemakurzusAdat = {
     sku,
     displayTitle: cim,
@@ -219,7 +230,8 @@ function leckeRef(lecke: Lecke): LessonRef {
  * A felső kurzus kiválasztott leckéinek hozzáadása egy meglévő témakurzushoz.
  *
  * Semmit nem töröl és nem rendez át. A már meglévő leckét (a „része” szabály
- * egyezése szerint: videó azonosító, különben fajta és cím) kihagyja. Az új
+ * egyezése szerint: videó azonosító, különben fajta, cím, szöveg és link)
+ * kihagyja. Az új
  * lecke abba a modulba kerül, amelynek a címe egyezik a felső kurzusbeli
  * moduljáéval; ha nincs ilyen, új modul készül, a felső kurzus sorrendje
  * szerinti helyen (az előtte álló, már meglévő modulok után).

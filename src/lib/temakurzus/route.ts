@@ -3,7 +3,6 @@ import { ValidationError, type Payload, type Where } from 'payload'
 import { hasStaffOrOwnerRole } from '../../access/roles'
 import type { Product } from '../../payload-types'
 import { parentCourseIdsOf } from '../course-family'
-import { findCourseAncestorLevels } from '../course-family-ancestors'
 import { logger, type Logger } from '../logger'
 import { generateRequestId, getRequestId } from '../request-id'
 import {
@@ -230,7 +229,11 @@ export function createTemakurzusHandler(
 
       const szuloId = pozitivEgesz(body.szuloId)
       if (szuloId === null) {
-        return hibaValasz(400, 'Válaszd ki, melyik kurzus része legyen a témakurzus.', 'szuloId')
+        return hibaValasz(
+          400,
+          'Válaszd ki a teljes programot, amelynek része lesz a témakurzus.',
+          'szuloId',
+        )
       }
       if (typeof body.cim !== 'string') {
         return hibaValasz(400, 'Add meg a témakurzus címét.', 'cim')
@@ -242,15 +245,13 @@ export function createTemakurzusHandler(
 
       const szulo = await kurzusFoSora(payload, szuloId)
       if (szulo === null) {
-        return hibaValasz(404, 'A kiválasztott felső kurzus nem található.', 'szuloId')
+        return hibaValasz(404, 'A kiválasztott teljes program nem található.', 'szuloId')
       }
-      const szuloFelmenoi = await findCourseAncestorLevels({ payload, product: szulo })
       const terv = tervezdTemakurzust({
         szulo,
         cim: body.cim,
         leckeIdk,
         letezoSkuVagySlug: await letezikSkuVagySlug(payload, temakurzusAzonositoi(body.cim)),
-        szuloSzintje: szuloFelmenoi.length + 1,
       })
       if (terv.allapot !== 'LETREHOZANDO' || terv.adat === undefined) {
         const hiba = terv.hiba
@@ -325,10 +326,10 @@ export function createTemakurzusLeckekHandler(
       if (kurzus === undefined) return hibaValasz(404, 'A témakurzus nem található.')
       const szuloIdk = parentCourseIdsOf(kurzus)
       if (szuloIdk.length !== 1) {
-        return hibaValasz(409, 'Ennek a kurzusnak nincs kiválasztva, melyik kurzus része.')
+        return hibaValasz(409, 'Ennek a kurzusnak nincs kiválasztva a teljes programja.')
       }
       const szulo = await kurzusFoSora(payload, szuloIdk[0])
-      if (szulo === null) return hibaValasz(404, 'A felső kurzus nem található.')
+      if (szulo === null) return hibaValasz(404, 'A teljes program nem található.')
 
       const leckeHiba = leckeIdkHibaja(szulo, leckeIdk)
       if (leckeHiba !== null) return hibaValasz(400, leckeHiba, 'leckeIdk')

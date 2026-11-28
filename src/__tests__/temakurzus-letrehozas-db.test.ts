@@ -13,11 +13,11 @@ import { isDatabaseAvailable } from './helpers/db-available'
  * (src/lib/temakurzus/route.ts): a munkatárs által létrehozott kurzus
  * piszkozat, rejtett, a felső kurzushoz kötött, ár nélküli, a látogató nem
  * látja, az audit rögzíti, és a valódi mentés-őr (course-family-guard.ts)
- * átengedi. A harmadik szint a végponton át is elkészül, a negyedik nem; a
- * leckék hozzáadása a legutóbbi piszkozatba ír, a közzétett fő sorhoz nem nyúl.
+ * átengedi. Témakurzus alá a végponton át sem készül újabb kurzus; a leckék
+ * hozzáadása a legutóbbi piszkozatba ír, a közzétett fő sorhoz nem nyúl.
  *
- * A szerkezeti szabályok (kör, mélység, leckék egyezése) és a háromszintű
- * pénztár-kapu tesztgazdája a temakurzus-db.test.ts.
+ * A szerkezeti szabályok (egy szint, leckék egyezése) és a pénztár-kapu
+ * tesztgazdája a temakurzus-db.test.ts.
  *
  * A munkatárs a valódi `users` sor; csak a `payload.auth` válasza van rögzítve
  * (a bejelentkezés útját a temakurzus-route.test.ts méri).
@@ -155,8 +155,8 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
     if (payload === undefined) return
-    // A legmélyebb szint megy elöl, hogy a felső kurzus törlését ne tartsa
-    // vissza a hivatkozás.
+    // A témakurzusok mennek elöl: a programot a törlés-őr addig nem engedi
+    // törölni, amíg témakurzus a része (course-family-guard.ts).
     for (const id of [...productIds].reverse()) {
       await payload.delete({ collection: 'products', id, overrideAccess: true, trash: true })
     }
@@ -219,28 +219,20 @@ describe.skipIf(!hasDb)('témakurzus-végpontok valódi adatbázison (DB)', () =
     expect(audit.docs.map((entry) => entry.actor)).toEqual([staffId])
   })
 
-  it('a harmadik szint a végponton át is elkészül, a negyedik nem', async () => {
+  it('témakurzus alá a végponton át sem készül újabb kurzus', async () => {
     const program = await mainRow(programId)
-    const level2 = await createTopic(
+    const topic = await createTopic(
       programId,
-      `${SKU_PREFIX} második szint ${stamp}`,
+      `${SKU_PREFIX} témakurzus ${stamp}`,
       lessonIds(program).slice(0, 3),
     )
-    expect(level2.status).toBe(201)
-    const level2Row = await mainRow(Number(level2.body.id))
-    const level3 = await createTopic(
-      level2Row.id,
-      `${SKU_PREFIX} harmadik szint ${stamp}`,
-      lessonIds(level2Row).slice(0, 2),
-    )
-    expect(level3.status).toBe(201)
-    expect((await mainRow(Number(level3.body.id))).parentCourses).toEqual([level2Row.id])
+    expect(topic.status).toBe(201)
+    const topicRow = await mainRow(Number(topic.body.id))
 
-    const level3Row = await mainRow(Number(level3.body.id))
-    const level4 = await createTopic(level3Row.id, `${SKU_PREFIX} negyedik szint ${stamp}`, [
-      lessonIds(level3Row)[0],
+    const under = await createTopic(topicRow.id, `${SKU_PREFIX} alatta ${stamp}`, [
+      lessonIds(topicRow)[0],
     ])
-    expect([level4.status, level4.body.mezo]).toEqual([400, 'szuloId'])
+    expect([under.status, under.body.mezo, under.body.id]).toEqual([400, 'szuloId', undefined])
   })
 
   it('a leckék hozzáadása a legutóbbi piszkozatba ír, a fő sorhoz nem nyúl', async () => {

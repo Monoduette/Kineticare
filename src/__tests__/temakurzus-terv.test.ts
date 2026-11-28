@@ -57,7 +57,53 @@ const ALAP = {
   cim: 'Csukló témakurzus',
   leckeIdk: ['l3'],
   letezoSkuVagySlug: false,
-  szuloSzintje: 1,
+}
+
+/**
+ * A programban két sor ugyanaz a lecke lehet: azonos Bunny-videó (`l5`), és
+ * azonos című, szövegű szöveges lecke (`l6`). A sorok száma így több, mint a
+ * leckéké.
+ */
+function duplikaltSoruSzulo(): Product {
+  const alap = szulo()
+  return {
+    ...alap,
+    modules: [
+      ...(alap.modules ?? []),
+      {
+        id: 'm3',
+        title: 'Ismétlés',
+        lessons: [
+          { id: 'l5', title: 'Csukló újra', kind: 'video', streamAssetId: 'g3' },
+          { id: 'l6', title: 'Jegyzet', kind: 'szoveg' },
+        ],
+      },
+    ],
+  } as unknown as Product
+}
+
+/** Mint a duplikált sorú, de a második „Jegyzet” más szöveg: az másik lecke. */
+function masSzovegu(): Product {
+  const alap = duplikaltSoruSzulo()
+  const modulok = alap.modules ?? []
+  return {
+    ...alap,
+    modules: [
+      ...modulok.slice(0, 2),
+      {
+        id: 'm3',
+        title: 'Ismétlés',
+        lessons: [
+          {
+            id: 'l6',
+            title: 'Jegyzet',
+            kind: 'szoveg',
+            content: { root: { children: [{ text: 'Más szöveg' }] } },
+          },
+        ],
+      },
+    ],
+  } as unknown as Product
 }
 
 type TervBemenet = Parameters<typeof tervezdTemakurzust>[0]
@@ -81,7 +127,21 @@ const HIBA_ESETEK: HibaEset[] = [
     'leckeIdk',
     'ervenytelen',
   ],
-  ['a felső kurzus már a harmadik szinten van', { szuloSzintje: 3 }, 'szuloId', 'ervenytelen'],
+  [
+    'a sorok száma kevesebb, de a program minden leckéje benne van (duplikált sorok)',
+    { szulo: duplikaltSoruSzulo(), leckeIdk: ['l1', 'l2', 'l3', 'l4'] },
+    'leckeIdk',
+    'ervenytelen',
+  ],
+  ['sortörés a címben', { cim: 'Csukló\ntémakurzus' }, 'cim', 'ervenytelen'],
+  ['nulla szélességű szóköz a címben', { cim: 'Csukló\u200btémakurzus' }, 'cim', 'ervenytelen'],
+  ['irányváltó jel a címben', { cim: 'Csukló \u202etémakurzus' }, 'cim', 'ervenytelen'],
+  [
+    'a kiválasztott kurzus maga is témakurzus',
+    { szulo: { ...szulo(), parentCourses: [7] } as Product },
+    'szuloId',
+    'ervenytelen',
+  ],
   ['már van ilyen Belső azonosító vagy webcím', { letezoSkuVagySlug: true }, 'cim', 'utkozes'],
 ]
 
@@ -96,10 +156,13 @@ describe('tervezdTemakurzust', () => {
     ])
   })
 
-  it('a második szint alá még készíthető kurzus', () => {
-    expect(tervezdTemakurzust({ szulo: szulo(), ...ALAP, szuloSzintje: 2 }).allapot).toBe(
-      'LETREHOZANDO',
-    )
+  it('az azonos című, de más szövegű sor másik lecke: nélküle a témakurzus csak egy rész', () => {
+    const terv = tervezdTemakurzust({
+      szulo: masSzovegu(),
+      ...ALAP,
+      leckeIdk: ['l1', 'l2', 'l3', 'l4'],
+    })
+    expect([terv.allapot, terv.hiba]).toEqual(['LETREHOZANDO', undefined])
   })
 
   it('rejtett piszkozat a felső kurzus leckéiből, a felső kurzus sorrendjében, ár és vevői szöveg nélkül', () => {
@@ -201,5 +264,16 @@ describe('leckekHozzaadasa', () => {
 
     const eredmeny = leckekHozzaadasa({ kurzus, szulo: szulo(), leckeIdk: ['l2'] })
     expect([eredmeny.hozzaadva, eredmeny.marBenne]).toEqual([hozzaadva, marBenne])
+  })
+
+  it('azonos cím és fajta, de más szöveg: új lecke, ahogy a mentés-őr is látja', () => {
+    const kurzus = {
+      modules: [
+        { id: 'k1', title: 'Ismétlés', lessons: [{ id: 'r1', title: 'Jegyzet', kind: 'szoveg' }] },
+      ],
+    } as unknown as Product
+
+    const eredmeny = leckekHozzaadasa({ kurzus, szulo: masSzovegu(), leckeIdk: ['l6'] })
+    expect([eredmeny.hozzaadva, eredmeny.marBenne]).toEqual([1, 0])
   })
 })
