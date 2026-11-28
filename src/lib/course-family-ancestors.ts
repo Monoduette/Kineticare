@@ -35,6 +35,8 @@ export async function findCourseAncestorLevels(input: {
         pagination: false,
         select: { parentCourses: true },
         overrideAccess: true,
+        // A lomtárba tett köztes kurzus sem vághatja el a láncot.
+        trash: true,
       })
       return found.docs.flatMap(parentCourseIdsOf)
     },

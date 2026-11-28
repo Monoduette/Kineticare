@@ -428,7 +428,9 @@ describe.skipIf(!hasDb)('kurzus ár-őrök valódi mentési úton (DB)', () => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
     if (payload === undefined) return
-    for (const id of productIds) {
+    // Fordított sorrend: a programot (staleRowProgramId) a törlés-őr addig
+    // nem engedi törölni, amíg a témakurzusa (TK-a) megvan.
+    for (const id of [...productIds].reverse()) {
       await payload.delete({ collection: 'products', id, overrideAccess: true, trash: true })
     }
     if (categoryId !== undefined) {
@@ -2002,8 +2004,8 @@ describe.skipIf(!hasDb)('kurzus ár-őrök valódi mentési úton (DB)', () => {
       expected: { unlisted: true },
     },
     {
-      // Témakurzusok (src/fields/course-family.ts): a „Melyik kurzus része”
-      // tulajdonosi mező. A program azonosítója csak a
+      // Témakurzusok (src/fields/course-family.ts): a „Teljes program,
+      // amelynek része” tulajdonosi mező. A program azonosítója csak a
       // beforeAll után ismert, ezért a két érték getter.
       tag: 'TK-a',
       who: 'munkatárs közzététele',

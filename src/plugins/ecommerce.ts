@@ -54,7 +54,11 @@ import { seoKeywordsField } from '../fields/seo-keywords'
 import { deleteCourseProgressOnParentDelete } from '../lib/course-progress/cleanup'
 import { courseSlugField } from '../fields/course-slug'
 import { pageLayoutField, parentCoursesField } from '../fields/course-family'
-import { courseFamilyGuard } from '../lib/course-family-guard'
+import {
+  courseFamilyGuard,
+  courseWithTopicsIsNotDeleted,
+  courseWithTopicsStaysOutOfTrash,
+} from '../lib/course-family-guard'
 import { DUPLICATE_SKU_PUBLISH_MESSAGE, hasDuplicateSkuSuffix } from '../lib/course-family'
 import { forceDraftVersionOnDuplicate } from '../lib/duplicate'
 import { budapestDateString } from '../lib/date/budapest'
@@ -2202,6 +2206,7 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
       // A lista végén, közvetlenül az audit plugin hozzáfűzött hookja előtt.
       productUpdateLocksRow,
       // Témakurzus-szerkezet: a saját sor zárja után, a validálás előtt.
+      courseWithTopicsStaysOutOfTrash,
       courseFamilyGuard,
     ],
     // Duplikáláskor a másolat szerkesztői változata is piszkozat (a REST
@@ -2233,6 +2238,8 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
     // le. Indoklás: src/lib/course-progress/cleanup.ts.
     beforeDelete: [
       preventCourseDeletionWithFiles,
+      // A program törlése némán leválasztaná a témakurzusait (ON DELETE CASCADE).
+      courseWithTopicsIsNotDeleted,
       ...(defaultCollection.hooks?.beforeDelete ?? []),
       deleteCourseProgressOnParentDelete('product'),
     ],

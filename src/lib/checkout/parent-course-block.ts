@@ -161,6 +161,10 @@ export async function assertNotIncludedInOwnedProgram(
       productId: input.product.id,
       parentOrderId: livePending.id,
     })
+    // Vendégnél a jellegzetes üzenet elárulná, hogy erre a címre nemrég
+    // programfizetés indult: ugyanazt a semleges szöveget kapja, mint a
+    // birtokolt programnál (W4).
+    if (!input.loggedIn) throw new ParentCourseBlockError(409, CHECKOUT_GUEST_FINISH_AFTER_LOGIN)
     const createdMs = Date.parse(livePending.createdAt)
     const insideWindow =
       Number.isFinite(createdMs) && input.nowMs - createdMs < input.paymentWindowMs

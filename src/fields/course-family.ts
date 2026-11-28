@@ -1,20 +1,20 @@
-import type { Field, FieldHook } from 'payload'
+import type { Field, FieldHook, Where } from 'payload'
 
 import { isOwnerFieldAccess } from '../access'
 
 /**
  * Témakurzus-mezők a products collectionön (src/lib/course-family.ts a szabály).
  *
- * `parentCourses` („Melyik kurzus része”): owner-only írás, mert ugyanolyan
- * súlyú döntés, mint az ár vagy a rejtettség: eldönti, hogy egy vevőnek
- * fizetnie kell-e, vagy a pénztár elutasítja (TILOS ZÓNA 4, emberi review).
- * `maxDepth: 0`: a kapcsolt kurzus SOHA nem töltődik be populate-olva, így a
- * felső kurzus tananyaga (lecke-szöveg, Bunny-azonosító) semmilyen `depth`
- * mellett nem kerülhet a témakurzus válaszába; a megjelenítéshez kell adatot
- * a hívó külön, szűk `select`-tel kéri le.
+ * `parentCourses` („Teljes program, amelynek része”): owner-only írás, mert
+ * ugyanolyan súlyú döntés, mint az ár vagy a rejtettség: eldönti, hogy egy
+ * vevőnek fizetnie kell-e, vagy a pénztár elutasítja (TILOS ZÓNA 4, emberi
+ * review). `maxDepth: 0`: a kapcsolt kurzus SOHA nem töltődik be populate-olva,
+ * így a teljes program tananyaga (lecke-szöveg, Bunny-azonosító) semmilyen
+ * `depth` mellett nem kerülhet a témakurzus válaszába; a megjelenítéshez
+ * kell adatot a hívó külön, szűk `select`-tel kéri le.
  *
- * Duplikáláskor üres: a másolatot a tulajdonos köti újra, így a duplikált
- * teljes program nem válik véletlenül témakurzussá, és fordítva.
+ * Duplikáláskor üres: a másolatot a tulajdonos köti újra programhoz, így a
+ * duplikált teljes program nem válik véletlenül témakurzussá, és fordítva.
  */
 
 const clearOnDuplicate: FieldHook = () => []
@@ -25,19 +25,22 @@ export const parentCoursesField: Field = {
   relationTo: 'products',
   hasMany: true,
   maxDepth: 0,
-  label: 'Melyik kurzus része',
+  label: 'Teljes program, amelynek része',
   access: {
     create: isOwnerFieldAccess,
     update: isOwnerFieldAccess,
   },
-  // A választólista csak önmagát nem kínálja. A szintek számát, a körbeérést
-  // és a leckék egyezését a szerver dönti el a mentés-őrben
-  // (course-family-guard.ts), mert az a teljes láncot látja.
-  filterOptions: ({ id }) => (typeof id === 'number' ? { id: { not_equals: id } } : true),
+  // A választólista csak olyan kurzust kínál, amelyik maga nem témakurzus, és
+  // nem önmaga. A szerver a mentés-őrben (course-family-guard.ts) is ellenőriz.
+  filterOptions: ({ id }) => {
+    const and: Where[] = [{ parentCourses: { exists: false } }]
+    if (typeof id === 'number') and.push({ id: { not_equals: id } })
+    return { and }
+  },
   hooks: { beforeDuplicate: [clearOnDuplicate] },
   admin: {
     description:
-      'Csak témakurzusnál töltsd ki: azt a kurzust válaszd, amelyben ennek a kurzusnak minden leckéje megvan. Ez lehet a teljes program vagy egy másik témakurzus, összesen legfeljebb három szinten. Aki a felső kurzusok bármelyikét megvette, ezen az oldalon nem vásárlógombot lát, hanem a saját kurzusa linkjét, és a pénztár sem engedi újra fizetni. Csak a tulajdonos állíthatja.',
+      'Csak témakurzusnál töltsd ki, és csak akkor, ha a témakurzus teljes anyaga benne van a kiválasztott programban. Aki a programot megvette, ezen az oldalon nem vásárlógombot lát, hanem a programja linkjét, és a pénztár sem engedi újra fizetni. Csak a tulajdonos állíthatja.',
   },
 }
 

@@ -1833,7 +1833,7 @@ export interface Product {
   promoPriceHuf?: number | null;
   promoOriginalPriceHuf?: number | null;
   /**
-   * Csak témakurzusnál töltsd ki: azt a kurzust válaszd, amelyben ennek a kurzusnak minden leckéje megvan. Ez lehet a teljes program vagy egy másik témakurzus, összesen legfeljebb három szinten. Aki a felső kurzusok bármelyikét megvette, ezen az oldalon nem vásárlógombot lát, hanem a saját kurzusa linkjét, és a pénztár sem engedi újra fizetni. Csak a tulajdonos állíthatja.
+   * Csak témakurzusnál töltsd ki, és csak akkor, ha a témakurzus teljes anyaga benne van a kiválasztott programban. Aki a programot megvette, ezen az oldalon nem vásárlógombot lát, hanem a programja linkjét, és a pénztár sem engedi újra fizetni. Csak a tulajdonos állíthatja.
    */
   parentCourses?: (number | Product)[] | null;
   inventory?: number | null;

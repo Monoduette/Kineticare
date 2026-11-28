@@ -1,9 +1,18 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
-import { ValidationError, type CollectionBeforeChangeHook, type PayloadRequest } from 'payload'
+import {
+  APIError,
+  ValidationError,
+  type CollectionBeforeChangeHook,
+  type CollectionBeforeDeleteHook,
+  type PayloadRequest,
+} from 'payload'
 
 import {
+  CHILD_COURSES_LISTED,
   COURSE_FAMILY_MESSAGES,
   MAX_COURSE_FAMILY_DEPTH,
+  childLessonsWouldGoMissingMessage,
+  courseHasChildrenMessage,
   courseFamilyViolation,
   lessonRefsOf,
   lessonRowCount,
@@ -12,6 +21,7 @@ import {
   parentCourseIdsOf,
   topicCoversProgram,
   topicCoversProgramMessage,
+  topicHasAllLessonsMessage,
   walkCourseLevels,
   type CourseFamilyViolation,
   type LessonRef,
@@ -21,12 +31,14 @@ import { courseTitle } from './courses'
 /**
  * A kurzuscsalád mentés-őre (products beforeChange).
  *
- * Szerkezet (tulajdonosi döntés, 2026-11-28): egy kurzus a teljes program
- * vagy egy másik témakurzus része lehet. Nem lehet önmaga része, a kapcsolat
- * nem érhet körbe, és a teljes lánc (a mentett kurzus felmenői és
+ * Szerkezet (tulajdonosi döntés, 2026-11-28): témakurzus csak a teljes
+ * program része lehet, egy szinten. A kurzus nem lehet önmaga része, a
+ * kapcsolat nem érhet körbe, és a teljes lánc (a mentett kurzus felmenői és
  * leszármazottai együtt) legfeljebb `MAX_COURSE_FAMILY_DEPTH` szint. A
- * `filterOptions` a választólistában csak önmagát szűri ki; a szerver itt
- * dönt, mert a REST-hívó a listát megkerülheti.
+ * `filterOptions` a választólistában csak témakurzusnak nem számító kurzust
+ * kínál; a szerver itt dönt, mert a REST-hívó a listát megkerülheti. A
+ * bejárás a lomtárba tett kurzusokat is látja: a lomtárban álló témakurzus
+ * visszaállítva ugyanúgy a lánc része.
  *
  * A bejárás a fő táblás sorokon fut (piszkozat nélkül), mint a pénztár-kapu:
  * az a szerkezet, amely a vevőre hat. Minden fő sort író mentés itt megy át a
@@ -36,15 +48,19 @@ import { courseTitle } from './courses'
  * Verseny: két egyszerre mentett kurzus (A része B-nek, B része A-nak)
  * külön-külön mindkét ellenőrzésen átmenne, mert egyik sem látja a másik még
  * nem commitolt írását, és a `productUpdateLocksRow` csak a saját sort zárja.
- * Ezért minden olyan mentés, amely felső kurzust állít be, ugyanazt a
- * tranzakció-szintű advisory-zárat veszi fel a kérés saját tranzakciójában;
+ * Ezért minden olyan mentés, amely programot állít be, vagy egy kurzus
+ * leckéit változtatja, ugyanazt a tranzakció-szintű advisory-zárat veszi fel
+ * a kérés saját tranzakciójában;
  * a második mentés így az első commitja után olvas (READ COMMITTED).
  *
- * Tartalom: ha a kurzusnak van felső kurzusa, és közzétett, vagy a mentés a
- * felső kurzust vagy a leckéket változtatja, minden leckéjének meg kell
- * lennie MINDEN közvetlen felső kurzusban (`missingLessons`). Közzétételkor a
- * leckeszám kisebb kell legyen a felső kurzusénál (`topicCoversProgram`): egy
- * duplikált program így nem kerülhet élesbe a témakurzus áráért.
+ * Tartalom: ha a kurzusnak van programja, és közzétett, vagy a mentés a
+ * programot vagy a leckéket változtatja, minden leckéjének meg kell lennie
+ * MINDEN programjában (`missingLessons`). Közzétételkor a leckeszám kisebb
+ * kell legyen a programénál (`topicCoversProgram`), és a programnak legalább
+ * egy leckéje hiányozzon a témakurzusból: egy duplikált program (vagy egy
+ * program, amelyben egy lecke két sorban áll) így nem kerülhet élesbe a
+ * témakurzus áráért. A program mentésekor (piszkozatként is) a közvetlen
+ * témakurzusai leckéinek meg kell maradniuk benne.
  */
 
 const HIERARCHY_LOCK_KEY = 'kineticare:products:course-family'
@@ -100,7 +116,9 @@ function sameIds(left: readonly number[], right: readonly number[]): boolean {
 }
 
 function lessonSignature(lessons: readonly LessonRef[]): string {
-  return JSON.stringify(lessons.map((lesson) => [lesson.kind, lesson.title, lesson.streamAssetId]))
+  return JSON.stringify(
+    lessons.map((lesson) => [lesson.kind, lesson.title, lesson.streamAssetId, lesson.fingerprint]),
+  )
 }
 
 export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
@@ -121,9 +139,21 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
       }
     | undefined
   const parentIds = parentCourseIdsOf(Array.isArray(incoming.parentCourses) ? incoming : original)
-  if (parentIds.length === 0) return data
-
   const selfId = numericId(original?.id)
+  const effective = {
+    modules: 'modules' in incoming ? incoming.modules : original?.modules,
+    videos: 'videos' in incoming ? incoming.videos : original?.videos,
+  }
+  const lessons = lessonRefsOf(effective)
+  const status = 'status' in incoming ? incoming.status : original?.status
+  const lessonsChanged =
+    original === undefined || lessonSignature(lessons) !== lessonSignature(lessonRefsOf(original))
+  // A program mentése: a témakurzusai leckéinek benne kell maradniuk. A
+  // piszkozat-mentés is ellenőriz, így a szerkesztő már akkor látja a hibát,
+  // nem csak a közzétételnél.
+  const checkChildren = selfId !== null && (status === 'published' || lessonsChanged)
+  if (parentIds.length === 0 && !checkChildren) return data
+
   if (selfId !== null && parentIds.includes(selfId)) throw violationError('self')
 
   if (!(await lockCourseFamily(req))) {
@@ -131,6 +161,34 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
       'Kurzuscsalád-őr: a szerkezeti zár nem vehető fel (nincs kérés-tranzakció), az ellenőrzés zár nélkül fut',
     )
   }
+
+  if (checkChildren) {
+    // Csak a közvetlen témakurzusok (a fő soruk, lomtár nélkül): egy szint
+    // van, és a lomtárban álló témakurzust a visszaállítása ellenőrzi újra.
+    const children = await req.payload.find({
+      collection: 'products',
+      where: { parentCourses: { in: [selfId] } },
+      depth: 0,
+      pagination: false,
+      select: { sku: true, displayTitle: true, modules: true, videos: true },
+      overrideAccess: true,
+      req,
+    })
+    const broken = children.docs
+      .map((child) => ({ child, missing: missingLessons(lessonRefsOf(child), lessons) }))
+      .filter((entry) => entry.missing.length > 0)
+    const first = broken[0]
+    if (first !== undefined) {
+      throw modulesError(
+        childLessonsWouldGoMissingMessage(
+          courseTitle(first.child),
+          first.missing,
+          broken.length - 1,
+        ),
+      )
+    }
+  }
+  if (parentIds.length === 0) return data
 
   const parents = await req.payload.find({
     collection: 'products',
@@ -154,6 +212,9 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
       pagination: false,
       select: { parentCourses: true },
       overrideAccess: true,
+      // A lomtárba tett köztes kurzus is a lánc része: kihagyva a lánc
+      // rövidebbnek látszana, mint amilyen.
+      trash: true,
       req,
     })
     return found.docs.flatMap(parentCourseIdsOf)
@@ -166,6 +227,7 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
       pagination: false,
       select: { sku: true },
       overrideAccess: true,
+      trash: true,
       req,
     })
     return found.docs.map((doc) => doc.id)
@@ -196,15 +258,7 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
   })
   if (violation !== null) throw violationError(violation)
 
-  const effective = {
-    modules: 'modules' in incoming ? incoming.modules : original?.modules,
-    videos: 'videos' in incoming ? incoming.videos : original?.videos,
-  }
-  const lessons = lessonRefsOf(effective)
-  const status = 'status' in incoming ? incoming.status : original?.status
   const parentsChanged = !sameIds(parentIds, parentCourseIdsOf(original))
-  const lessonsChanged =
-    original === undefined || lessonSignature(lessons) !== lessonSignature(lessonRefsOf(original))
   if (status === 'published' || parentsChanged || lessonsChanged) {
     for (const id of parentIds) {
       const parent = parents.docs.find((doc) => doc.id === id)
@@ -226,6 +280,65 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
     if (parentLessons !== null) {
       throw modulesError(topicCoversProgramMessage(topicLessons, parentLessons))
     }
+    // A sorok száma nem elég: ha a programban egy lecke két sorban áll, a
+    // témakurzus kevesebb sorral is a teljes anyagot adhatja. Üres (még lecke
+    // nélküli) programmal nem hasonlítunk, mint a `topicCoversProgram`.
+    for (const parent of parents.docs) {
+      const parentLessons = lessonRefsOf(parent)
+      if (parentLessons.length > 0 && missingLessons(parentLessons, lessons).length === 0) {
+        throw modulesError(topicHasAllLessonsMessage(courseTitle(parent)))
+      }
+    }
   }
   return data
+}
+
+/**
+ * Teljes program nem kerülhet lomtárba és nem törölhető, amíg témakurzus a
+ * része (a témakurzus fő sora számít, a piszkozatként vagy lomtárban álló
+ * témakurzusé is). A végleges törlés a `parentCourses` kapcsolatot némán
+ * törölné (products_rels ON DELETE CASCADE), a lomtár pedig a program
+ * birtokosaitól venné el a programot, miközben a témakurzus a programra
+ * mutat. Indoklás: `courseHasChildrenMessage`.
+ */
+async function refuseWhenCourseHasTopics(req: PayloadRequest, id: unknown): Promise<void> {
+  const courseId = numericId(id)
+  if (courseId === null) return
+  const children = await req.payload.find({
+    collection: 'products',
+    where: { parentCourses: { in: [courseId] } },
+    depth: 0,
+    limit: CHILD_COURSES_LISTED,
+    select: { sku: true, displayTitle: true },
+    overrideAccess: true,
+    trash: true,
+    req,
+  })
+  if (children.totalDocs === 0) return
+  throw new APIError(
+    courseHasChildrenMessage(
+      children.docs.map((child) => courseTitle(child)),
+      children.totalDocs,
+    ),
+    409,
+  )
+}
+
+export const courseWithTopicsStaysOutOfTrash: CollectionBeforeChangeHook = async ({
+  data,
+  operation,
+  originalDoc,
+  req,
+}) => {
+  if (operation !== 'update' || typeof data !== 'object' || data === null) return data
+  const trashing = (data as { deletedAt?: unknown }).deletedAt
+  const alreadyTrashed = (originalDoc as { deletedAt?: unknown } | undefined)?.deletedAt
+  if (trashing === undefined || trashing === null) return data
+  if (alreadyTrashed !== undefined && alreadyTrashed !== null) return data
+  await refuseWhenCourseHasTopics(req, (originalDoc as { id?: unknown } | undefined)?.id)
+  return data
+}
+
+export const courseWithTopicsIsNotDeleted: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await refuseWhenCourseHasTopics(req, id)
 }

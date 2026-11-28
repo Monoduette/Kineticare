@@ -1,19 +1,19 @@
 /**
  * Témakurzusok (2026-11-26, tulajdonosi kérés): a nagy fizetős program
  * témánként (csukló, könyök, hüvelykujj…) külön is megvehető. A témakurzus
- * egy rendes kurzus, a `parentCourses` mező mondja meg, melyik kurzusban
- * van benne a teljes anyaga.
+ * egy rendes kurzus, a `parentCourses` mező mondja meg, melyik teljes
+ * programban van benne a teljes anyaga.
  *
- * Többszintű (tulajdonosi döntés, 2026-11-28): egy kurzus a teljes program
- * vagy egy másik témakurzus része lehet, összesen legfeljebb három szinten
- * (program, témakurzus, a témakurzus része). A „része” azt jelenti, hogy az
- * alsó kurzus minden leckéje megvan a felette állóban (`missingLessons`).
+ * Egy szint (tulajdonosi döntés, 2026-11-28): témakurzus csak a teljes
+ * program része lehet, témakurzus alá nem kerül másik kurzus. Az egymásra
+ * épülő kurzusokat a meglévő ajánlások (`relatedProducts`) kötik össze,
+ * vásárlási hatás nélkül. A „része” azt jelenti, hogy a témakurzus minden
+ * leckéje megvan a programban (`missingLessons`).
  *
  * A mező SOHA nem ad hozzáférést: a lejátszó, a videó-token, a letöltés és a
  * haladás szabályai (src/access/*) kurzusonként, változatlanul döntenek. A
- * mező csak két dolgot vált ki: bármelyik felmenő kurzus élő hozzáférésével
- * rendelkező vevő a témakurzus oldalán annak linkjét látja vásárlógomb
- * helyett, és a pénztár nem engedi, hogy ugyanazért kétszer fizessen
+ * mező csak két dolgot vált ki: a program élő hozzáférésével rendelkező
+ * vevő a témakurzus oldalán a programja linkjét látja vásárlógomb helyett, és a pénztár nem engedi, hogy ugyanazért kétszer fizessen
  * (src/lib/checkout/start-checkout.ts). Terv:
  * https://claude.ai/artifact/8c1cDmfE2LvFnp3R8a7GYb
  */
@@ -25,7 +25,7 @@ function relationId(value: unknown): number | null {
 }
 
 /**
- * A kurzus „Melyik kurzus része” mezőjének azonosítói, ismétlés nélkül,
+ * A kurzus „Teljes program, amelynek része” mezőjének azonosítói, ismétlés nélkül,
  * az eredeti sorrendben. Hibás vagy hiányzó érték üres listát ad.
  */
 export function parentCourseIdsOf(
@@ -41,26 +41,27 @@ export function parentCourseIdsOf(
   return ids
 }
 
-/** Témakurzus-e: része legalább egy másik kurzusnak. */
+/** Témakurzus-e: van legalább egy teljes programja. */
 export function isTopicCourse(product: { parentCourses?: unknown } | null | undefined): boolean {
   return parentCourseIdsOf(product).length > 0
 }
 
 /**
- * Ennyi szint lehet összesen egy láncban: teljes program, témakurzus és a
- * témakurzus egy része (tulajdonosi döntés, 2026-11-28).
+ * Ennyi szint lehet összesen egy láncban: teljes program és témakurzus
+ * (tulajdonosi döntés, 2026-11-28). A bejárás általános marad, a korlát dönt.
  */
-export const MAX_COURSE_FAMILY_DEPTH = 3
+export const MAX_COURSE_FAMILY_DEPTH = 2
+
+const ONE_LEVEL_MESSAGE =
+  'Témakurzus csak a teljes program része lehet: témakurzus alá nem tehető másik kurzus, és amelynek már vannak témakurzusai, az nem lehet témakurzus. Teljes programot válassz, vagy előbb bontsd meg a meglévő kapcsolatot.'
 
 /** A szerkezeti szabályok megsértésének fajtái (a mentés-őr ezekre ad üzenetet). */
 export type CourseFamilyViolation = 'self' | 'cycle' | 'too-deep'
 
 export const COURSE_FAMILY_MESSAGES: Record<CourseFamilyViolation, string> = {
-  self: 'Egy kurzus nem lehet önmaga része. Válassz másik kurzust.',
-  cycle:
-    'A kiválasztott kurzus maga is ennek a kurzusnak a része, így a kapcsolat körbeérne. Olyan kurzust válassz, amelyik nem tartozik ehhez a kurzushoz.',
-  'too-deep':
-    'Legfeljebb három szint lehet egymás alatt: teljes program, témakurzus és a témakurzus egy része. Ezzel a választással több lenne. Válassz magasabb szintű kurzust, vagy előbb bontsd meg a meglévő kapcsolatokat.',
+  self: 'Egy kurzus nem lehet a saját teljes programja. Válassz másik kurzust.',
+  cycle: ONE_LEVEL_MESSAGE,
+  'too-deep': ONE_LEVEL_MESSAGE,
 }
 
 /**
@@ -166,7 +167,7 @@ export function topicCoversProgram(input: {
 }
 
 export function topicCoversProgramMessage(topicLessons: number, parentLessons: number): string {
-  return `Ennek a témakurzusnak ${topicLessons} leckéje van, annak a kurzusnak, amelynek része, ${parentLessons}. Témakurzusként csak a felső kurzus egy része tehető közzé, különben a teljes anyag a témakurzus áráért lenne megvehető. Töröld a más témájú leckéket, vagy vedd ki a felső kurzust a „Melyik kurzus része” mezőből.`
+  return `Ennek a témakurzusnak ${topicLessons} leckéje van, a teljes programnak ${parentLessons}. Témakurzusként csak a program egy része tehető közzé, különben a teljes anyag a témakurzus áráért lenne megvehető. Töröld a más témájú leckéket, vagy vedd ki a teljes programot a „Teljes program, amelynek része” mezőből.`
 }
 
 /** Egy lecke az összevetéshez: a modulok leckéje vagy a régi videólista sora. */
@@ -174,6 +175,11 @@ export interface LessonRef {
   title: string
   kind: string
   streamAssetId: string | null
+  /**
+   * A videó nélküli lecke tartalmának lenyomata (a szöveg és a link): két
+   * azonos című, de más szövegű lecke így nem számít ugyanannak.
+   */
+  fingerprint: string
 }
 
 function textOf(value: unknown): string {
@@ -185,15 +191,41 @@ export function normalizeLessonTitle(title: unknown): string {
   return textOf(title).trim().replace(/\s+/gu, ' ').toLocaleLowerCase('hu')
 }
 
+/**
+ * JSON-szöveg rendezett kulcsokkal: a Postgres `jsonb` a kulcsok sorrendjét
+ * nem őrzi meg, ezért ugyanaz a rich text a mentés előtt és után csak így ad
+ * azonos lenyomatot. A hiányzó érték és a `null` ugyanaz.
+ */
+export function stableJson(value: unknown): string {
+  if (value === undefined || value === null) return 'null'
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>
+    const entries = Object.keys(record)
+      .filter((key) => record[key] !== undefined)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`)
+    return `{${entries.join(',')}}`
+  }
+  return JSON.stringify(value) ?? 'null'
+}
+
 function lessonRefOf(entry: unknown, fallbackKind: string): LessonRef | null {
   if (typeof entry !== 'object' || entry === null) return null
-  const row = entry as { title?: unknown; kind?: unknown; streamAssetId?: unknown }
+  const row = entry as {
+    title?: unknown
+    kind?: unknown
+    streamAssetId?: unknown
+    content?: unknown
+    url?: unknown
+  }
   const streamAssetId = textOf(row.streamAssetId).trim()
   const kind = textOf(row.kind).trim()
   return {
     title: textOf(row.title),
     kind: kind.length > 0 ? kind : fallbackKind,
     streamAssetId: streamAssetId.length > 0 ? streamAssetId : null,
+    fingerprint: `${stableJson(row.content)}\u0000${textOf(row.url).trim()}`,
   }
 }
 
@@ -225,14 +257,14 @@ export function lessonRefsOf(product: { modules?: unknown; videos?: unknown }): 
 }
 
 function kindTitleKey(lesson: LessonRef): string {
-  return `${lesson.kind}\u0000${normalizeLessonTitle(lesson.title)}`
+  return `${lesson.kind}\u0000${normalizeLessonTitle(lesson.title)}\u0000${lesson.fingerprint}`
 }
 
 /**
  * Leckék keresője az „ugyanaz a lecke” szabállyal: a videó azonosítója
- * (Bunny GUID) szerint, ha a leckének van ilyen; különben a fajta és a
- * normalizált cím szerint (szöveges és link lecke, vagy még videó nélküli
- * videós sor).
+ * (Bunny GUID) szerint, ha a leckének van ilyen; különben a fajta, a
+ * normalizált cím, a szöveg (rich text, rendezett kulcsokkal) és a link
+ * együtt (szöveges és link lecke, vagy még videó nélküli videós sor).
  */
 export interface LessonIndex {
   has: (lesson: LessonRef) => boolean
@@ -267,7 +299,7 @@ export const MISSING_LESSONS_LISTED = 5
 
 export function missingLessonsMessage(
   containerTitle: string,
-  missing: readonly LessonRef[],
+  missing: readonly { title: string }[],
 ): string {
   const listed = missing
     .slice(0, MISSING_LESSONS_LISTED)
@@ -275,7 +307,69 @@ export function missingLessonsMessage(
     .join(', ')
   const rest = missing.length - MISSING_LESSONS_LISTED
   const tail = rest > 0 ? `, és még ${rest} lecke` : ''
-  return `Ezek a leckék nincsenek benne a(z) „${containerTitle}” kurzusban: ${listed}${tail}. Egy kurzus csak olyan leckét tartalmazhat, amely abban a kurzusban is megvan, amelynek része. Töröld ezeket a leckéket, vagy előbb vedd fel őket oda.`
+  return `Ezek a leckék nincsenek benne a(z) „${containerTitle}” teljes programban: ${listed}${tail}. Egy témakurzus csak olyan leckét tartalmazhat, amely a teljes programban is megvan. Töröld ezeket a leckéket, vagy előbb vedd fel őket a programba.`
+}
+
+function quotedTitles(
+  titles: readonly string[],
+  limit: number,
+  noun: string,
+  total = titles.length,
+): string {
+  const listed = titles
+    .slice(0, limit)
+    .map((title) => `„${title.trim() || `cím nélküli ${noun}`}”`)
+    .join(', ')
+  const rest = total - Math.min(limit, titles.length)
+  return rest > 0 ? `${listed}, és még ${rest} ${noun}` : listed
+}
+
+/**
+ * A témakurzus tartalmilag a teljes program: a program minden leckéje megvan
+ * benne (akkor is, ha a programban egy lecke két sorban szerepel, és ezért a
+ * sorok száma kisebb). Közzétéve a teljes anyag a témakurzus áráért lenne
+ * megvehető.
+ */
+export function topicHasAllLessonsMessage(parentTitle: string): string {
+  return `Ebben a témakurzusban a(z) „${parentTitle}” teljes program minden leckéje megvan. Témakurzusként csak a program egy része tehető közzé, különben a teljes anyag a témakurzus áráért lenne megvehető. Törölj legalább egy leckét, vagy vedd ki a teljes programot a „Teljes program, amelynek része” mezőből.`
+}
+
+/** A program mentése után egy témakurzusának leckéi közül ezek hiányoznának a programból. */
+export function childLessonsWouldGoMissingMessage(
+  childTitle: string,
+  missing: readonly { title: string }[],
+  otherChildren: number,
+): string {
+  const others =
+    otherChildren > 0 ? ` Még ${otherChildren} másik témakurzusnál is hiányozna lecke.` : ''
+  return `Így nem menthető: a(z) „${childTitle}” témakurzus ennek a programnak a része, és ezek a leckéi nem lennének meg a programban: ${quotedTitles(
+    missing.map((lesson) => lesson.title),
+    MISSING_LESSONS_LISTED,
+    'lecke',
+  )}.${others} Előbb töröld ezeket a leckéket a témakurzusból, vagy hagyd meg őket a programban.`
+}
+
+/** Ennyi témakurzus nevét írja ki a törlés-őr üzenete. */
+export const CHILD_COURSES_LISTED = 3
+
+/**
+ * Teljes program nem tehető lomtárba és nem törölhető, amíg témakurzus a
+ * része. A végleges törlés a `parentCourses` kapcsolatot is törli
+ * (products_rels ON DELETE CASCADE), a lomtár pedig a program birtokosainak
+ * hozzáférését veszi el: mindkét esetben a témakurzus szerkezet nélkül
+ * maradna, és a pénztár egy későbbi visszaállítás után már kétszer fizetett
+ * vásárlást hagyna maga után.
+ */
+export function courseHasChildrenMessage(
+  childTitles: readonly string[],
+  total = childTitles.length,
+): string {
+  return `Ez a kurzus témakurzusok teljes programja, ezért nem tehető lomtárba és nem törölhető. Előbb ezeknél a témakurzusoknál vedd ki a „Teljes program, amelynek része” mezőből: ${quotedTitles(
+    childTitles,
+    CHILD_COURSES_LISTED,
+    'témakurzus',
+    total,
+  )}.`
 }
 
 /** Duplikálás után a belső azonosító így végződik (Payload alapviselkedés egyedi szövegmezőn). */
