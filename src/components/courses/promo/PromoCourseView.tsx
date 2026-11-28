@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 
+import type { CourseParentLink } from '../../../lib/course-breadcrumb'
 import type { CoursePromo } from '../../../lib/course-promo'
 import type { CoursePackageData } from '../../../lib/course-package'
 import type { CourseCtaState } from '../../../lib/courses'
@@ -7,6 +8,7 @@ import type { CurriculumModule } from '../../../lib/curriculum/curriculum'
 import type { Media, Product } from '../../../payload-types'
 import { Container } from '../../ui/Container'
 import { Section } from '../../ui/Section'
+import { CourseBreadcrumb } from '../CourseBreadcrumb'
 import { CourseBuyBar } from '../CourseBuyBar'
 import { CourseJumpNav, type CourseJumpTarget } from '../CourseJumpNav'
 import { RelatedCourses } from '../RelatedCourses'
@@ -33,7 +35,8 @@ const PROMO_BUYBAR_ALSO_HIDE = [PROMO_CLOSING_CTA_ID]
  * Így a horgony-chipek, a JSON-LD (FAQPage, Course/Product) és a ragadós
  * vásárlósáv változatlanul működnek.
  *
- * Szerkezet (fentről lefelé): PromoHero → ugrás-chipek → fő előnyök (tint)
+ * Szerkezet (fentről lefelé): morzsamenü (világos alapon, témakurzusnál a
+ * teljes programmal, CourseBreadcrumb) → PromoHero → ugrás-chipek → fő előnyök (tint)
  * → a szakaszok (default / tint váltakozva) → záró vásárlási sáv (sötét,
  * csak `buy` ágon) → ragadós vásárlósáv → kapcsolódó kurzusok.
  * A váltakozó háttér a tájékozódást segíti: a teljes szélességű oldalon a
@@ -73,6 +76,12 @@ export interface PromoCourseViewProps {
   sections: PromoPageSection[]
   jumpTargets: CourseJumpTarget[]
   related: Product[]
+  /** A kapcsolódó kurzusok közül kihagyandók: ami a lapon már máshol link (RelatedCourses). */
+  relatedExcludeIds?: readonly number[]
+  /** Témakurzusnál a teljes program (morzsa, „része” mondat), különben null. */
+  parent?: CourseParentLink | null
+  /** Kijelentkezett látogatónak, témakurzuson: a belépő link a vásárlógomb alatt. */
+  ownerSignInHref?: string | null
   category: string | null
   audienceLabel: string
   /** Az ingyenes előzetes videó (a rendes oldallal közös csomópont) vagy null. */
@@ -150,6 +159,9 @@ export function PromoCourseView({
   packageContent = null,
   jumpTargets,
   related,
+  relatedExcludeIds = [],
+  parent = null,
+  ownerSignInHref = null,
   category,
   audienceLabel,
 }: PromoCourseViewProps) {
@@ -180,6 +192,9 @@ export function PromoCourseView({
     <article
       className={`kc-promo-course${packageContent ? ' kc-promo-course--content' : ''}${promoActive ? '' : ' kc-promo-course--landing'}`}
     >
+      <Container>
+        <CourseBreadcrumb className="kc-course-breadcrumb--band" parent={parent} title={title} />
+      </Container>
       <PromoHero
         audienceLabel={audienceLabel}
         categoryLabel={category}
@@ -191,6 +206,8 @@ export function PromoCourseView({
         heroMedia={heroMedia}
         lead={lead}
         originalPriceHuf={originalPriceHuf}
+        ownerSignInHref={ownerSignInHref}
+        partOf={parent}
         priceHuf={priceHuf}
         promoActive={promoActive}
         title={title}
@@ -243,6 +260,7 @@ export function PromoCourseView({
           originalPriceHuf={originalPriceHuf}
           priceHuf={priceHuf}
           promoActive={promoActive}
+          title={title}
         />
       ) : null}
 
@@ -257,7 +275,7 @@ export function PromoCourseView({
         />
       ) : null}
 
-      <RelatedCourses products={related} />
+      <RelatedCourses excludeIds={relatedExcludeIds} products={related} />
     </article>
   )
 }

@@ -1,10 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 
+import type { CourseParentLink } from '../../lib/course-breadcrumb'
 import type { IncludingProgram } from '../../lib/courses'
 import type { Product } from '../../payload-types'
 import { Badge } from '../ui/Badge'
 import { PriceTag } from '../ui/PriceTag'
 import { CourseCta } from './CourseCta'
+import { CoursePartOf } from './CoursePartOf'
 
 /**
  * CourseBuybox — a kurzusoldal vásárlódoboza (a lap egyetlen elsődleges célja).
@@ -38,6 +40,10 @@ export interface CourseBuyboxProps {
   hasPurchased: boolean
   /** Témakurzusnál a látogató által birtokolt teljes program (§3.2 #49). */
   includedIn?: IncludingProgram | null
+  /** Témakurzusnál a teljes program („része” mondat), különben null. */
+  partOf?: CourseParentLink | null
+  /** Kijelentkezett látogatónak, témakurzuson: a belépő link (CourseCta). */
+  ownerSignInHref?: string | null
   /**
    * A CTA HELYÉRE kerülő egyedi tartalom. Megadva a `CourseCta` állapotgép
    * helyett ez renderelődik, ugyanazon a helyen és ugyanabban a sorrendben
@@ -65,6 +71,8 @@ export function CourseBuybox({
   product,
   hasPurchased,
   includedIn = null,
+  partOf = null,
+  ownerSignInHref = null,
   ctaSlot,
 }: CourseBuyboxProps) {
   return (
@@ -75,6 +83,9 @@ export function CourseBuybox({
       </p>
       <h1 className="kc-course-buybox__title">{title}</h1>
       {lead ? <p className="kc-course-buybox__lead">{lead}</p> : null}
+      {partOf !== null ? (
+        <CoursePartOf className="kc-course-buybox__partof" parent={partOf} />
+      ) : null}
 
       {priceBadge === 'price' && priceHuf !== null ? (
         <p className="kc-course-buybox__price">
@@ -90,6 +101,7 @@ export function CourseBuybox({
           hasPurchased={hasPurchased}
           id={ctaId}
           includedIn={includedIn}
+          ownerSignInHref={ownerSignInHref}
           product={product}
         />
       )}

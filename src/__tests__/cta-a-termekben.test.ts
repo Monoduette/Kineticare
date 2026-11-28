@@ -112,9 +112,10 @@ const FELIRAT_KIVETELEK: readonly FeliratKivetel[] = [
   },
   {
     felirat: 'Kurzusok',
-    fajl: 'app/(frontend)/kurzusok/[slug]/page.tsx',
+    fajl: 'components/courses/CourseBreadcrumb.tsx',
     kategoria: 'nem-cta',
-    indok: 'Morzsa (breadcrumb) elem a kurzusoldalon — helyjelölő, nem cselekvés.',
+    indok:
+      'Morzsa (breadcrumb) elem a kurzusoldalon — helyjelölő, nem cselekvés. 2026-11-28 óta a közös CourseBreadcrumb rajzolja mindkét elrendezésen (a page.tsx-ből ide költözött).',
   },
   {
     felirat: 'Tudástár',
@@ -961,11 +962,15 @@ describe('G-UI2 — a bejáró vak foltjai kimondva', () => {
     // saját hibaüzenete, nem CTA); −2 a köszönőoldal két `ctaLabel(next.action)`
     // gombja, amely a w1-checkout-ui óta statikusan feloldható (két szótári
     // `ctaLabel(...)` közti feltétel).
+    // 86 (2026-11-28, témakurzusok helye): +1 a morzsa programjának linkje
+    // (`CourseBreadcrumb`, `{parent.title}`), +1 a „része” mondat linkje
+    // (`CoursePartOf`, `{parent.title}`). Mindkettő a cél kurzus adatbázisból
+    // jövő címe (GOV.UK Add links: a linkszöveg a cél oldal címe), nem CTA.
     expect(
       dinamikusHelyek.length,
       `Futásidőben eldőlő feliratok: ${dinamikusHelyek.length}. Ha ez a szám ` +
         'megugrott, a felületről feliratok csúsztak át kódon kívülre — ' +
         'ellenőrizd, nem CMS-ből jön-e egy szótári cselekvés felirata.',
-    ).toBeLessThanOrEqual(84)
+    ).toBeLessThanOrEqual(86)
   })
 })

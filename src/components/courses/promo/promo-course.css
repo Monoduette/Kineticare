@@ -143,6 +143,33 @@
   line-height: var(--kc-leading-body);
 }
 
+/* A témakurzus „része” mondata a lead után (CoursePartOf). Fehér szöveg és
+   fehér, ALÁHÚZOTT link: a fátyol legrosszabb kompoziton 7,71:1 (a fenti
+   levezetés), és a link nem csak színnel különül el (SC 1.4.1). A hover nem
+   vált az accent-quiet színre (4,19:1 a legrosszabb kompoziton, SC 1.4.3
+   alatt), hanem az aláhúzást vastagítja. */
+.kc-promo-hero__partof {
+  max-width: var(--kc-measure-comfort);
+  margin: var(--kc-space-3) 0 0;
+  color: var(--kc-color-on-dark);
+  font-size: var(--kc-font-m);
+  line-height: var(--kc-leading-body);
+}
+
+.kc-promo-hero__partof a,
+.kc-promo-hero__signin a {
+  color: var(--kc-color-on-dark);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.kc-promo-hero__partof a:hover,
+.kc-promo-hero__signin a:hover {
+  color: var(--kc-color-on-dark);
+  text-decoration-thickness: 2px;
+}
+
 /* ---- Ár-sor (heróban és a záró sávban) ----------------------------------- */
 
 .kc-promo-price {
@@ -256,6 +283,22 @@
   margin: var(--kc-space-3) 0 0;
   color: var(--kc-color-on-dark);
   font-size: var(--kc-font-m);
+  line-height: var(--kc-leading-body);
+}
+
+/* A „már megvan” mondat a gomb FÖLÖTT áll (§3.2 #49): a térköz alá kerül. */
+.kc-promo-hero__note--lead {
+  margin: 0 0 var(--kc-space-3);
+}
+
+/* Kijelentkezett látogató, témakurzus: halk sor a vásárlógomb alatt
+   (CourseOwnerSignIn). S méret, fehér szöveg (7,71:1 a legrosszabb
+   kompoziton); a link a fenti, aláhúzott szabályt kapja. */
+.kc-promo-hero__signin {
+  max-width: var(--kc-measure-comfort);
+  margin: var(--kc-space-3) 0 0;
+  color: var(--kc-color-on-dark);
+  font-size: var(--kc-font-s);
   line-height: var(--kc-leading-body);
 }
 

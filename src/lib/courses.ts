@@ -212,11 +212,47 @@ export interface IncludingProgram {
 }
 
 /**
- * Az `included` ág magyarázó mondata (§3.2 #49). A program címe kettőspont
- * után áll, így a névelő (a/az) nem függ a címtől.
+ * Az `included` ág magyarázó mondata (§3.2 #49), a gomb FÖLÖTT. A program
+ * címe kettőspont után áll, így a névelő (a/az) nem függ a címtől.
  */
 export function includedInProgramNote(programTitle: string): string {
   return `Ez a témakurzus benne van az általad megvett teljes programban: ${programTitle}. Ott éred el a leckéit.`
+}
+
+/** A magyar magánhangzók (kis- és nagybetűvel), a határozott névelő választásához. */
+const HUNGARIAN_VOWELS = new Set('aáeéiíoóöőuúüűAÁEÉIÍOÓÖŐUÚÜŰ')
+
+/**
+ * A határozott névelő egy cím elé: magánhangzóval kezdődő szó előtt `az`,
+ * mássalhangzóval kezdődő előtt `a`. A névelő a KIEJTÉST követi: az AkH. 12.
+ * a rövidítéseknél és a mozaikszóknál ki is mondja („A mozaikszók előtti
+ * határozott névelő a kiejtett alakhoz igazodik”: a MÁV, de az MTA;
+ * https://helyesiras.mta.hu/helyesiras/default/akh12 ). Ezért `null`, ha a
+ * kiejtés a betűből nem dönthető el: szám vagy írásjel az elején („az 1.”, de
+ * „a 2.”), illetve csupa nagybetűs szó („az MTA”, de „a MÁV”). Ilyenkor a
+ * hívó a kettőspontos, névelő nélküli mondatot használja (a repó mintája, mint
+ * az `includedInProgramNote`).
+ */
+export function hungarianDefiniteArticle(phrase: string): 'a' | 'az' | null {
+  // Az első szó a kötőjelig: az „MTA-kurzus” kiejtését a mozaikszó dönti el.
+  const firstWord = phrase.trim().split(/[\s-]+/u)[0] ?? ''
+  const first = firstWord.charAt(0)
+  if (!/^\p{L}$/u.test(first)) return null
+  const letters = firstWord.replace(/[^\p{L}]/gu, '')
+  if (letters.length >= 2 && letters === letters.toLocaleUpperCase('hu-HU')) return null
+  return HUNGARIAN_VOWELS.has(first) ? 'az' : 'a'
+}
+
+/**
+ * A témakurzus „része” mondata két darabban, a teljes program címe (a link)
+ * köré: „Ez a témakurzus az Otthoni KézRehab Program része.” Ha a névelő nem
+ * dönthető el, a kettőspontos alak: „Ez a témakurzus ennek a része: 1. modul.”
+ */
+export function partOfCourseSentence(parentTitle: string): { before: string; after: string } {
+  const article = hungarianDefiniteArticle(parentTitle)
+  return article === null
+    ? { before: 'Ez a témakurzus ennek a része: ', after: '.' }
+    : { before: `Ez a témakurzus ${article} `, after: ' része.' }
 }
 
 export interface CourseCtaState {

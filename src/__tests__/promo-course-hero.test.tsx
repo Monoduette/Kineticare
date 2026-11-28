@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import { PARENT_OWNER_SIGN_IN_NOTE } from '../components/courses/CourseOwnerSignIn'
 import { PromoHero, type PromoHeroProps } from '../components/courses/promo/PromoHero'
 import { promoLastDayIso, promoUntilLabel } from '../components/courses/promo/promo-date'
 import { checkoutHref, myCoursePlayerHref, resolveCourseCta } from '../lib/courses'
@@ -93,6 +94,31 @@ describe('PromoHero — CTA-ágak', () => {
     expect(html).toContain(`>${ctaLabel('course-start')}</a>`)
     expect(html).toContain('Már megvetted ezt a kurzust. A lejátszóban éred el.')
     expect(html).not.toContain(checkoutHref(42))
+  })
+
+  it('a program birtokosa: a mondat a gomb FÖLÖTT, a gomb a program lejátszójára (§3.2 #49)', () => {
+    const cta = resolveCourseCta(buyable, false, { id: 1, title: 'Otthoni KézRehab Program' })
+    const html = hero({ cta })
+    const note = html.indexOf(cta.note as string)
+    expect(note).toBeGreaterThan(-1)
+    expect(html.indexOf(`>${ctaLabel('program-open-from-topic')}</a>`)).toBeGreaterThan(note)
+    expect(html).toContain(`href="${myCoursePlayerHref(1)}"`)
+    expect(html).not.toContain(checkoutHref(42))
+  })
+
+  it('témakurzus: „része” mondat a lead után, az ár előtt; kijelentkezve belépő sor a gomb alatt', () => {
+    const html = hero({
+      partOf: { id: 1, title: 'Otthoni KézRehab Program', href: '/kurzusok/program' },
+      ownerSignInHref: '/belepes?returnUrl=%2Fkurzusok%2Fcsuklo',
+    })
+    const sentence =
+      'Ez a témakurzus az <a href="/kurzusok/program">Otthoni KézRehab Program</a> része.'
+    expect(html.indexOf('Otthon végezhető')).toBeLessThan(html.indexOf(sentence))
+    expect(html.indexOf(sentence)).toBeLessThan(html.indexOf('kc-promo-hero__price'))
+    expect(html.indexOf(`>${ctaLabel('course-buy')}</a>`)).toBeLessThan(
+      html.indexOf(PARENT_OWNER_SIGN_IN_NOTE),
+    )
+    expect(html).toContain('href="/belepes?returnUrl=%2Fkurzusok%2Fcsuklo"')
   })
 
   it('archivált: nincs gomb, csak a magyarázó mondat', () => {
