@@ -1,9 +1,10 @@
 'use client'
 
-import { useDocumentInfo, useFormFields } from '@payloadcms/ui'
+import { Button, useConfig, useDocumentInfo, useFormFields } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
 
 import { parentCourseIdsOf } from '../../lib/course-family'
+import { ADMIN_UTAK, adminCim } from './KezdolapCel'
 
 /**
  * „Témakurzusok ebből a programból” (UI-mező a kurzusszerkesztő „Ár és
@@ -18,6 +19,13 @@ import { parentCourseIdsOf } from '../../lib/course-family'
  * Az állapot szövegesen is ott áll (WCAG 2.2 SC 1.4.1), a betöltés és a hiba
  * `role="status"`-szal jelzett (NN/g, Visibility of System Status:
  * https://www.nngroup.com/articles/visibility-system-status/).
+ *
+ * A lista alatt az „Új témakurzus” varázsló belépője, a kiinduló kurzus
+ * előre kiválasztva (`?szulo=<id>`). Az üres állapot közvetlen utat ad, nem a
+ * duplikálást tanítja (NN/g, Designing Empty States in Complex Applications:
+ * „direct pathways”, https://nngroup.com/articles/empty-state-interface-design;
+ * UX-követelmények 2.1). A felirat E/2, mert a gomb csak megnyitja a nézetet,
+ * semmi nem változik (docs/ui-sztenderdek.md P-1b); link, mert navigál.
  */
 
 const REQUEST_TIMEOUT_MS = 20_000
@@ -60,6 +68,7 @@ export function TopicCoursesPanel() {
   const parentCourses = useFormFields(([fields]) => fields?.parentCourses?.value)
   const isTopic = parentCourseIdsOf({ parentCourses }).length > 0
   const docId = typeof id === 'number' ? id : null
+  const { config } = useConfig()
   const [state, setState] = useState<PanelState>({ kind: 'loading' })
 
   useEffect(() => {
@@ -111,10 +120,7 @@ export function TopicCoursesPanel() {
         <p role="status">A témakurzusok listája most nem tölthető be. Frissítsd az oldalt.</p>
       ) : null}
       {state.kind === 'ready' && state.rows.length === 0 ? (
-        <p>
-          Ehhez a programhoz még nincs témakurzus. Témakurzust a kurzus duplikálásával kezdhetsz,
-          majd a másolat „Teljes program, amelynek része” mezőjében ezt a programot választod.
-        </p>
+        <p>Ehhez a programhoz még nincs témakurzus.</p>
       ) : null}
       {state.kind === 'ready' && state.rows.length > 0 ? (
         <ul>
@@ -126,6 +132,15 @@ export function TopicCoursesPanel() {
           ))}
         </ul>
       ) : null}
+      <Button
+        buttonStyle="secondary"
+        el="anchor"
+        margin={false}
+        size="medium"
+        url={`${adminCim(config.routes.admin, ADMIN_UTAK.ujTemakurzus.utvonal)}?szulo=${docId}`}
+      >
+        Készíts új témakurzust
+      </Button>
     </section>
   )
 }

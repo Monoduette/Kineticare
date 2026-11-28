@@ -54,6 +54,7 @@ import { CoursePromoStatus as CoursePromoStatus_dafdca7d9ed2fe5c084a35d5f5b14d33
 import { TopicCoursesPanel as TopicCoursesPanel_d2bdce50276289104d04ae5d95465594 } from '../../../components/admin/TopicCoursesPanel'
 import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { PublicBunnyVideoField as PublicBunnyVideoField_d58bbef92a23c9306b6d124d7b5ade68 } from '../../../components/admin/BunnyVideoField'
+import { LeckeValasztoMezo as LeckeValasztoMezo_cea0a82bded4cc1cce5bae9c468edaa8 } from '../../../components/admin/LeckeValasztoMezo'
 import { ProtectedBunnyVideoField as ProtectedBunnyVideoField_d58bbef92a23c9306b6d124d7b5ade68 } from '../../../components/admin/BunnyVideoField'
 import { LessonRowLabel as LessonRowLabel_1ae3bdfcb2f2552e78505f80c9b85768 } from '../../../components/admin/CurriculumRowLabels'
 import { ModuleRowLabel as ModuleRowLabel_1ae3bdfcb2f2552e78505f80c9b85768 } from '../../../components/admin/CurriculumRowLabels'
@@ -82,6 +83,7 @@ import { BunnyLibraryView as BunnyLibraryView_07de92bea330a6c245d113b21f93e79c }
 import { WebAnalyticsView as WebAnalyticsView_212cf5d02dd68d0edb2d227c20a13d63 } from '../../../components/admin/WebAnalyticsView'
 import { KezdolapNezet as KezdolapNezet_7aa946df5e9ca0a8cf90bad232640222 } from '../../../components/admin/KezdolapNezet'
 import { VideoSzovegeiNezet as VideoSzovegeiNezet_098ccd309609bc94d8dd86d87586b585 } from '../../../components/admin/VideoSzovegeiNezet'
+import { TemakurzusVarazsloNezet as TemakurzusVarazsloNezet_1688fadc8eedb16743d22e3ea3ea134a } from '../../../components/admin/TemakurzusVarazsloNezet'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -142,6 +144,7 @@ export const importMap = {
   "/components/admin/TopicCoursesPanel#TopicCoursesPanel": TopicCoursesPanel_d2bdce50276289104d04ae5d95465594,
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/BunnyVideoField#PublicBunnyVideoField": PublicBunnyVideoField_d58bbef92a23c9306b6d124d7b5ade68,
+  "/components/admin/LeckeValasztoMezo#LeckeValasztoMezo": LeckeValasztoMezo_cea0a82bded4cc1cce5bae9c468edaa8,
   "/components/admin/BunnyVideoField#ProtectedBunnyVideoField": ProtectedBunnyVideoField_d58bbef92a23c9306b6d124d7b5ade68,
   "/components/admin/CurriculumRowLabels#LessonRowLabel": LessonRowLabel_1ae3bdfcb2f2552e78505f80c9b85768,
   "/components/admin/CurriculumRowLabels#ModuleRowLabel": ModuleRowLabel_1ae3bdfcb2f2552e78505f80c9b85768,
@@ -170,5 +173,6 @@ export const importMap = {
   "/components/admin/WebAnalyticsView#WebAnalyticsView": WebAnalyticsView_212cf5d02dd68d0edb2d227c20a13d63,
   "/components/admin/KezdolapNezet#KezdolapNezet": KezdolapNezet_7aa946df5e9ca0a8cf90bad232640222,
   "/components/admin/VideoSzovegeiNezet#VideoSzovegeiNezet": VideoSzovegeiNezet_098ccd309609bc94d8dd86d87586b585,
+  "/components/admin/TemakurzusVarazsloNezet#TemakurzusVarazsloNezet": TemakurzusVarazsloNezet_1688fadc8eedb16743d22e3ea3ea134a,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

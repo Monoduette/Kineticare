@@ -108,7 +108,7 @@ function courseEditorTabs(fields: Field[]): Field[] {
     const tab =
       name === 'courseProgressPanel'
         ? 4
-        : ['modules', 'videos'].includes(name ?? '')
+        : ['temakurzusLeckek', 'modules', 'videos'].includes(name ?? '')
           ? 3
           : name === 'accessDurationDays' ||
               name === 'parentCourses' ||
@@ -2655,6 +2655,18 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
     // szándékosan a régi, lapos `videos` lista ELŐTT áll: az új kurzusokat itt
     // kell összeállítani, a `videos` már csak a korábbi tartalom hordozója.
     // A két szerkezet egyesítése a src/lib/curriculum/curriculum.ts-ben él.
+    {
+      // A modulok fölött: témakurzuson „Lecke hozzáadása a felsőbb
+      // kurzusból”, leckés kurzuson az „Új témakurzus” belépője (csak
+      // megjelenítés, nem tárol adatot; a hozzáadást a végpont végzi).
+      name: 'temakurzusLeckek',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '/components/admin/LeckeValasztoMezo#LeckeValasztoMezo',
+        },
+      },
+    },
     courseModulesField,
     // Az egész kurzushoz tartozó segédanyagok (gyakorlatfüzet, PDF).
     {
