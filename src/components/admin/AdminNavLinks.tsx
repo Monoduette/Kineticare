@@ -34,6 +34,15 @@ import './AdminNavLinks.css'
  *   Checklist 7.: „Use clear, specific, and familiar wording”,
  *   https://www.nngroup.com/articles/menu-design/).
  *
+ * - „Kurzuskészítés”: az „Új témakurzus” varázsló (UX-követelmények 3.1,
+ *   2026-11-28). Külön csoport, mert egyik meglévő csoport neve sem igaz
+ *   rá: nem a leggyakoribb teendő, és nem kimutatás. A csoportcím nem
+ *   „Kurzusok”, mert az oldalsávban a Webshop csoport „Kurzusok” linkje
+ *   mást jelent (NN/g Menu-Design Checklist 7. és 8.: egyértelmű, a többitől
+ *   megkülönböztethető felirat). A fő belépési út a kurzus szerkesztője
+ *   („Készíts új témakurzust”, a kiinduló kurzus előre kiválasztva); a menüpont
+ *   a második út (WCAG 2.2 SC 2.4.5 Multiple Ways).
+ *
  * AKTÍV ÁLLAPOT. A megnyitott saját nézet linkje `aria-current="page"`
  * jelölést és a Payload saját jelzősávját (`nav__link-indicator`) kapja, így
  * a helyzetet a képernyőolvasó és a szem is látja (NN/g 5. irányelv: „Indicate
@@ -121,6 +130,11 @@ export const ADMIN_NAV_CSOPORTOK: readonly AdminNavCsoport[] = [
     id: 'kc-admin-nav-kimutatasok',
     cim: 'Kimutatások és kurzusvideók',
     linkek: [ADMIN_UTAK.statisztika, ADMIN_UTAK.webanalitika, ADMIN_UTAK.videotar],
+  },
+  {
+    id: 'kc-admin-nav-kurzuskeszites',
+    cim: 'Kurzuskészítés',
+    linkek: [ADMIN_UTAK.ujTemakurzus],
   },
 ]
 

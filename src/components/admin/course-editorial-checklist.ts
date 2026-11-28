@@ -6,11 +6,19 @@ import { formatPriceHuf } from '../../lib/format-price'
 import { lexicalPlainText, pricesInText } from '../../lib/text-prices'
 import type { Product } from '../../payload-types'
 
+/**
+ * Kié a sor. A tulajdonosi sorok mezőit (ár, felsőbb kurzus, rejtettség,
+ * megjelenés) csak a tulajdonos írhatja (field access, TILOS ZÓNA 4), ezért a
+ * munkatárs ezeket nem javíthatja, csak látja, hogy várnak-e még.
+ */
+export type EditorialOwner = 'munkatars' | 'tulajdonos'
+
 export interface EditorialCheck {
   key: string
   label: string
   ready: boolean
   detail: string
+  owner: EditorialOwner
   /** A kurzusszerkesztő füle, ahol a sor javítható (ugrógombot kap). */
   tab?: string
 }
@@ -71,7 +79,7 @@ function promoSentence(product: Partial<Product>, now: Date): { text: string; in
  * („79 500 Ft”), ami a témakurzus oldalán hamis állítás lenne (UCPD, valótlan
  * ár). A kurzusoldal árát a mező adja, a szövegben nem kell ár.
  */
-function topicCourseCheck(product: Partial<Product>): EditorialCheck {
+function topicTextPriceCheck(product: Partial<Product>): EditorialCheck {
   const places: Array<[string, unknown]> = [
     ['Rövid leírás', product.shortDescription],
     ['Részletes leírás', product.longDescription],
@@ -83,16 +91,138 @@ function topicCourseCheck(product: Partial<Product>): EditorialCheck {
     .filter(([, prices]) => prices.length > 0)
   return {
     key: 'topic-course',
-    label: 'Témakurzus',
+    label: 'Kézzel írt ár a szövegben',
+    owner: 'munkatars',
     ready: found.length === 0,
     detail:
       found.length === 0
-        ? 'A teljes programja beállítva. Aki azt megvette, itt a programja linkjét látja.'
+        ? 'A szövegben nincs kézzel írt ár.'
         : `Kézzel írt ár áll a szövegben: ${found
             .map(([place, prices]) => `${place} (${prices.join(', ')})`)
             .join('; ')}. A témakurzus árát az ár mező adja, ezt a szövegből vedd ki.`,
   }
 }
+
+/** A rövid és a részletes leírás: a kurzusoldal és a kártya szövege. */
+function textsCheck(product: Partial<Product>): EditorialCheck {
+  const missing: string[] = []
+  if (!(typeof product.shortDescription === 'string' && product.shortDescription.trim())) {
+    missing.push('rövid leírás')
+  }
+  if (lexicalPlainText(product.longDescription).trim().length === 0) {
+    missing.push('részletes leírás')
+  }
+  return {
+    key: 'texts',
+    label: 'Szövegek',
+    owner: 'munkatars',
+    ready: missing.length === 0,
+    detail:
+      missing.length === 0
+        ? 'A rövid és a részletes leírás kitöltve.'
+        : `Hiányzik: ${missing.join(', ')}.`,
+  }
+}
+
+const LAYOUT_LABELS: Record<string, string> = {
+  standard: 'Oldalsó vásárlódoboz',
+  landing: 'Fotós fejléc',
+}
+
+/** Borítókép és a kurzusoldal kinézete (témakurzushoz a Fotós fejléc ajánlott). */
+function coverCheck(product: Partial<Product>, topic: boolean): EditorialCheck {
+  const hasCover = product.coverImage !== null && product.coverImage !== undefined
+  const layout = LAYOUT_LABELS[product.pageLayout ?? 'standard'] ?? LAYOUT_LABELS.standard
+  const hint =
+    topic && product.pageLayout !== 'landing' ? ' Témakurzushoz a Fotós fejlécet ajánljuk.' : ''
+  return {
+    key: 'cover',
+    label: 'Borítókép és kinézet',
+    owner: 'munkatars',
+    ready: hasCover,
+    detail: `${hasCover ? 'Borítókép megadva.' : 'Nincs borítókép.'} Kinézet: ${layout}.${hint}`,
+  }
+}
+
+const PUBLISH_DETAILS: Record<string, string> = {
+  published: 'Közzétéve: a weboldalon látszik.',
+  archived: 'Archivált: levéve a weboldalról.',
+  draft: 'Piszkozat: a weboldalon még nem látszik.',
+}
+
+/** A tulajdonos sorai: felsőbb kurzus (csak témakurzuson), rejtettség, megjelenés. */
+function ownerChecks(product: Partial<Product>, topic: boolean): EditorialCheck[] {
+  const items: EditorialCheck[] = []
+  if (topic) {
+    items.push({
+      key: 'parent-course',
+      // A mező saját felirata, betűre (WCAG 2.2 SC 3.2.4: egy fogalom, egy név).
+      label: 'Teljes program, amelynek része',
+      owner: 'tulajdonos',
+      ready: true,
+      detail:
+        'Beállítva. Aki a teljes programot megvette, itt nem vásárlógombot lát, hanem a saját kurzusa linkjét.',
+      tab: PRICE_TAB_LABEL,
+    })
+  }
+  items.push(
+    {
+      key: 'unlisted',
+      label: 'Rejtett kurzus',
+      owner: 'tulajdonos',
+      // Döntés, nem hiba: mindkét érték lehet helyes, a sor az állapotot mondja ki.
+      ready: true,
+      detail: product.unlisted
+        ? 'Rejtett: a kurzuslistában nem látszik, linkkel megnyitható.'
+        : 'Nem rejtett: a kurzuslistában is látszik.',
+    },
+    {
+      key: 'publish',
+      label: 'Megjelenés a weboldalon',
+      owner: 'tulajdonos',
+      ready: product.status === 'published',
+      detail: PUBLISH_DETAILS[product.status ?? 'draft'] ?? PUBLISH_DETAILS.draft,
+    },
+  )
+  return items
+}
+
+export interface EditorialGroup {
+  owner: EditorialOwner
+  title: string
+  items: EditorialCheck[]
+  done: number
+  remaining: number
+}
+
+/**
+ * A sorok két csoportja a néző szerepköre szerint (UX-követelmények 3.1.7;
+ * GOV.UK Complete multiple tasks: a feladatok csoportokban, saját
+ * állapottal, https://design-system.service.gov.uk/patterns/complete-multiple-tasks/).
+ * A munkatársnak a saját része áll elöl; a tulajdonosnak a sajátja a második
+ * csoport, a megszokott helyén.
+ */
+export function editorialGroups(items: readonly EditorialCheck[], isOwner: boolean) {
+  const titles: Record<EditorialOwner, string> = isOwner
+    ? { munkatars: 'A munkatársak intézik', tulajdonos: 'Ezt te intézed' }
+    : { munkatars: 'Ezt te intézed', tulajdonos: 'A tulajdonosra vár: ár, közzététel' }
+  return (['munkatars', 'tulajdonos'] as const).map((owner): EditorialGroup => {
+    const own = items.filter((item) => item.owner === owner)
+    const done = own.filter((item) => item.ready).length
+    return { owner, title: titles[owner], items: own, done, remaining: own.length - done }
+  })
+}
+
+/** A csoport összesítője: „Kész: 3, hátra: 1.” (ragozás nélkül). */
+export function groupTally(group: EditorialGroup): string {
+  return `Kész: ${group.done}, hátra: ${group.remaining}.`
+}
+
+export const STAFF_DONE_MESSAGE =
+  'A te részed kész. Szólj a tulajdonosnak, hogy beállítsa az árat és közzétegye.'
+
+/** A munkatárs állapotszövege egy tulajdonosi soron, amely még nincs kész. */
+export const OWNER_PENDING_LABEL = 'A tulajdonosra vár'
 
 /** Advisory only. The canonical curriculum owns precedence and playable semantics. */
 export function courseEditorialChecklist(product: Partial<Product>, now: Date = new Date()) {
@@ -104,22 +234,26 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
   )
   const price = coursePriceBadgeKind(product, now)
   const promo = price === 'price' ? promoSentence(product, now) : null
+  const topic = isTopicCourse(product)
   const items: EditorialCheck[] = [
     {
       key: 'title',
       label: 'Kurzus címe',
+      owner: 'munkatars',
       ready: hasTitle,
       detail: hasTitle ? 'Kitöltve.' : 'Hiányzik.',
     },
     {
       key: 'category',
       label: 'Kategória',
+      owner: 'munkatars',
       ready: Boolean(product.category),
       detail: product.category ? 'Kiválasztva.' : 'Hiányzik.',
     },
     {
       key: 'price',
       label: 'Árazás',
+      owner: 'tulajdonos',
       ready: price !== 'none' && !promo?.invalid,
       detail:
         price === 'price'
@@ -132,9 +266,12 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
     {
       key: 'lessons',
       label: 'Tananyag',
+      owner: 'munkatars',
       ready: curriculum.lessons.length > 0 && pendingVideoCount === 0,
       detail: lessonsDetail(curriculum.lessons.length, videoLessons.length, pendingVideoCount),
     },
+    textsCheck(product),
+    coverCheck(product, topic),
   ]
   // Duplikált kurzus: a „- Copy” jelölés a számlára és a Barion-oldalra is
   // kikerülne. Csak akkor jelenik meg, ha ott áll (a közzétételt a belső
@@ -144,13 +281,17 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
     items.push({
       key: 'copy-marker',
       label: 'Másolat jelölése',
+      owner: 'munkatars',
       ready: false,
       detail: 'A cím vagy a belső azonosító még „- Copy” végű. Közzététel előtt írd át.',
     })
   }
-  if (isTopicCourse(product)) {
-    items.push(topicCourseCheck(product))
+  // A varázslóból jött témakurzus mindig felsőbb kurzushoz kötve jön létre
+  // (a végpont állítja be), így a témakurzus sorai a mentés után is látszanak.
+  if (topic) {
+    items.push(topicTextPriceCheck(product))
   }
+  items.push(...ownerChecks(product, topic))
   return {
     items,
     lessonCount: curriculum.lessons.length,
