@@ -12,6 +12,10 @@ import {
   CSUKLO_MINTA_SLUG,
 } from '../lib/temakurzus-minta'
 import { futtatCsukloMinta } from '../lib/temakurzus-minta-futtatas'
+import { importTemakurzusSegedanyagok } from '../lib/temakurzus/segedanyag-import'
+import { PROGRAM_SZERKEZET, TEMAK } from '../lib/temakurzus/testreszek'
+import { futtatTestreszek } from '../lib/temakurzus/testreszek-futtatas'
+import { temakurzusAzonositoi } from '../lib/temakurzus/terv'
 import type { Product } from '../payload-types'
 import configPromise from '../payload.config'
 import { isDatabaseAvailable } from './helpers/db-available'
@@ -21,6 +25,12 @@ import { isDatabaseAvailable } from './helpers/db-available'
  * Postgres úton: a próbafutás nem ír; az éles futás a mintát piszkozatként,
  * rejtettként, a programhoz kötve hozza létre, amit a látogató nem lát; a
  * második futás semmit nem ír (egy átírt mintát sosem ír felül).
+ *
+ * Ugyanitt (mert a program Belső azonosítója rögzített, és a fájlok
+ * párhuzamosan futnak) a testrész-szkript (npm run temakurzus:testreszek):
+ * a próbafutás nem ír, függő piszkozatnál megáll, az éles futás a leckék
+ * azonosítóját megtartva rendezi át a programot (a minta érvényes marad), és
+ * hat rejtett, ár nélküli piszkozatot hoz létre; a második futás nem ír.
  *
  * DB-függő: csak elérhető, migrált Postgres mellett fut (CI verify job).
  */
@@ -40,6 +50,47 @@ describe.skipIf(!hasDb)('csukló-minta szkript valódi adatbázison (DB)', () =>
   let programId: number
   const stamp = Date.now()
   const productIds: number[] = []
+  const temaSkuk = TEMAK.map((tema) => temakurzusAzonositoi(tema.cim).sku)
+
+  async function temaSorok(): Promise<Product[]> {
+    const talalat = await payload.find({
+      collection: 'products',
+      where: { sku: { in: temaSkuk } },
+      draft: true,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      sort: 'id',
+    })
+    return talalat.docs
+  }
+
+  async function programSor(): Promise<Product> {
+    const talalat = await payload.find({
+      collection: 'products',
+      where: { id: { equals: programId } },
+      draft: true,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+    })
+    return talalat.docs[0]
+  }
+
+  async function temaFajlok() {
+    const talalat = await payload.find({
+      collection: 'course-files',
+      where: { transferKey: { like: 'temakurzus-segedanyag:' } },
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      sort: 'id',
+    })
+    return talalat.docs
+  }
+
+  const leckeIdk = (program: Pick<Product, 'modules'>) =>
+    (program.modules ?? []).flatMap((modul) => (modul.lessons ?? []).map((lecke) => lecke.id))
 
   async function mintaSorok(): Promise<Product[]> {
     const talalat = await payload.find({
@@ -70,6 +121,7 @@ describe.skipIf(!hasDb)('csukló-minta szkript valódi adatbázison (DB)', () =>
           { sku: { equals: CSUKLO_MINTA_SKU } },
           { slug: { equals: CSUKLO_MINTA_SLUG } },
           { sku: { equals: OTTHONI_COURSE_SKU } },
+          ...temaSkuk.map((sku) => ({ sku: { equals: sku } })),
         ],
       },
       draft: true,
@@ -113,7 +165,11 @@ describe.skipIf(!hasDb)('csukló-minta szkript valódi adatbázison (DB)', () =>
   afterAll(async () => {
     vi.unstubAllGlobals()
     if (payload === undefined) return
-    for (const sor of await mintaSorok()) productIds.unshift(sor.id)
+    for (const sor of [...(await mintaSorok()), ...(await temaSorok())]) productIds.unshift(sor.id)
+    // A témák PDF-másolatai előbb mennek (a fájl a kurzusra hivatkozik).
+    for (const fajl of await temaFajlok()) {
+      await payload.delete({ collection: 'course-files', id: fajl.id, overrideAccess: true })
+    }
     // A minta előbb megy, hogy a program törlését ne tartsa vissza a hivatkozás.
     for (const id of productIds) {
       await payload.delete({ collection: 'products', id, overrideAccess: true, trash: true })
@@ -207,5 +263,159 @@ describe.skipIf(!hasDb)('csukló-minta szkript valódi adatbázison (DB)', () =>
     expect(utana.map((sor) => [sor.id, sor.shortDescription])).toEqual([
       [elotte.id, 'A szerkesztő átírta.'],
     ])
+  })
+
+  it('testrész-szkript, próbafutás: hat témát tervez, de semmit nem ír', async () => {
+    const elotte = await programSor()
+    const eredmeny = await futtatTestreszek({ payload, dryRun: true, log: silentLog })
+    expect(eredmeny.hiba).toBe(false)
+    expect(eredmeny.program.allapot).toBe('ATRENDEZENDO')
+    expect(eredmeny.temak.map((tema) => tema.allapot)).toEqual(TEMAK.map(() => 'LETREHOZANDO'))
+    const utana = await programSor()
+    expect([utana.updatedAt, leckeIdk(utana)]).toEqual([elotte.updatedAt, leckeIdk(elotte)])
+    expect(await temaSorok()).toEqual([])
+  })
+
+  it('testrész-szkript: a program közzé nem tett piszkozatánál megáll', async () => {
+    const kozzetett = await programSor()
+    await payload.update({
+      collection: 'products',
+      id: programId,
+      data: { shortDescription: 'Félkész szerkesztői munka.' },
+      draft: true,
+      overrideAccess: true,
+    })
+    const eredmeny = await futtatTestreszek({ payload, dryRun: false, log: silentLog })
+    expect([eredmeny.hiba, eredmeny.program.allapot, eredmeny.temak]).toEqual([
+      true,
+      'PISZKOZAT',
+      [],
+    ])
+    expect(await temaSorok()).toEqual([])
+    // A szerkesztő közzéteszi a munkáját; a szerkezet még a régi.
+    await payload.update({
+      collection: 'products',
+      id: programId,
+      data: { shortDescription: kozzetett.shortDescription ?? null, _status: 'published' },
+      overrideAccess: true,
+    })
+    expect(leckeIdk(await programSor())).toEqual(leckeIdk(kozzetett))
+  })
+
+  it('testrész-szkript, éles futás: átrendezett program a régi lecke-azonosítókkal, hat rejtett piszkozat', async () => {
+    const elotte = await programSor()
+    const eredmeny = await futtatTestreszek({ payload, dryRun: false, log: silentLog })
+    expect(eredmeny.hiba).toBe(false)
+    expect(eredmeny.temak.map((tema) => tema.allapot)).toEqual(TEMAK.map(() => 'LETREHOZVA'))
+
+    const program = await programSor()
+    expect(program._status).toBe('published')
+    expect((program.modules ?? []).map((modul) => modul.title)).toEqual(
+      PROGRAM_SZERKEZET.map((terv) => terv.title),
+    )
+    // Minden régi sor-azonosító megmaradt (a vevők haladása ehhez kötött),
+    // és pontosan egy új sor jött: a DREAM TEAM lecke.
+    const regi = new Set(leckeIdk(elotte))
+    const uj = leckeIdk(program).filter((id) => !regi.has(id))
+    expect(
+      leckeIdk(program)
+        .filter((id) => regi.has(id))
+        .sort(),
+    ).toEqual([...regi].sort())
+    expect(uj).toHaveLength(1)
+
+    const temak = await temaSorok()
+    expect(
+      temak
+        .map((tema) => ({
+          sku: tema.sku,
+          _status: tema._status,
+          unlisted: tema.unlisted,
+          parentCourses: tema.parentCourses,
+          fizetos: tema.priceInHUFEnabled === true,
+        }))
+        .sort((a, b) => String(a.sku).localeCompare(String(b.sku))),
+    ).toEqual(
+      [...temaSkuk].sort().map((sku) => ({
+        sku,
+        _status: 'draft',
+        unlisted: true,
+        parentCourses: [programId],
+        fizetos: false,
+      })),
+    )
+    // A témák leckéi a program sorai közül valók, és egyik sem a teljes program.
+    const programLeckek = new Set(leckeIdk(program))
+    for (const tema of temak) {
+      const leckek = (tema.modules ?? []).flatMap((modul) => modul.lessons ?? [])
+      expect(leckek.length).toBeGreaterThan(0)
+      expect(leckek.length).toBeLessThan(programLeckek.size)
+    }
+
+    // A látogató felől semmi nem látszik: se nyilvános olvasással, se a
+    // program oldalának témakurzus-rácsában.
+    const nyilvanos = await payload.find({
+      collection: 'products',
+      where: { sku: { in: temaSkuk } },
+      depth: 0,
+      overrideAccess: false,
+    })
+    expect(nyilvanos.docs).toEqual([])
+    expect(await findTopicCoursesOf({ payload, programId, logger: silentLog })).toEqual([])
+
+    // A korábbi csukló-minta érvényes maradt: piszkozatként menthető.
+    const [minta] = await mintaSorok()
+    await expect(
+      payload.update({
+        collection: 'products',
+        id: minta.id,
+        data: { shortDescription: 'Újramentés az átrendezés után.' },
+        draft: true,
+        overrideAccess: true,
+      }),
+    ).resolves.toMatchObject({ id: minta.id })
+  })
+
+  it('a PDF-ek betöltése: minden téma a saját másolatát kapja, a piszkozat piszkozat marad', async () => {
+    await importTemakurzusSegedanyagok(payload, { gate: 'igen' })
+    const temak = await temaSorok()
+    const fajlok = await temaFajlok()
+    const temaIdk = new Set(temak.map((tema) => tema.id))
+    // Minden fájl egy témához kötött (a program fájlja a téma vevőjének nem
+    // tölthető le), és minden téma kapott fájlt.
+    expect(fajlok.every((fajl) => temaIdk.has(fajl.course as number))).toBe(true)
+    expect(new Set(fajlok.map((fajl) => fajl.course)).size).toBe(temak.length)
+    expect(temak.map((tema) => tema._status)).toEqual(temak.map(() => 'draft'))
+
+    // A csuklós téma a saját gyakorlatfüzetét kapja, a könyökösét nem, és a
+    // csatolás a téma saját fájljára mutat.
+    const cts = TEMAK.find((tema) => tema.lap === 'ÚJ_CTS')
+    const ctsSor = temak.find((tema) => tema.sku === temakurzusAzonositoi(cts?.cim ?? '').sku)
+    if (ctsSor === undefined) throw new Error('hiányzik a CTS téma')
+    const ctsFajlok = fajlok.filter((fajl) => fajl.course === ctsSor.id)
+    const nevek = ctsFajlok.map((fajl) => String(fajl.transferKey).split(':').at(-1))
+    expect(nevek).toContain('csuklofajdalom-gyakorlatok.pdf')
+    expect(nevek).not.toContain('konyokfajdalom-gyakorlatok.pdf')
+    const csatolt = (ctsSor.modules ?? [])
+      .flatMap((modul) => modul.lessons ?? [])
+      .flatMap((lecke) => lecke.attachments ?? [])
+      .map((melleklet) => melleklet.protectedFile)
+    const sajat = new Set(ctsFajlok.map((fajl) => fajl.id))
+    expect(csatolt.length).toBeGreaterThan(0)
+    expect(csatolt.every((id) => sajat.has(id as number))).toBe(true)
+
+    // Az ismételt indulás nem tölt fel újra.
+    await importTemakurzusSegedanyagok(payload, { gate: 'igen' })
+    expect((await temaFajlok()).map((fajl) => fajl.id)).toEqual(fajlok.map((fajl) => fajl.id))
+  })
+
+  it('testrész-szkript, második futás: semmit nem ír', async () => {
+    const elotte = await programSor()
+    const temakElotte = (await temaSorok()).map((tema) => [tema.id, tema.updatedAt])
+    const eredmeny = await futtatTestreszek({ payload, dryRun: false, log: silentLog })
+    expect([eredmeny.hiba, eredmeny.program.allapot]).toEqual([false, 'KESZ'])
+    expect(eredmeny.temak.map((tema) => tema.allapot)).toEqual(TEMAK.map(() => 'MAR_LETEZIK'))
+    expect((await programSor()).updatedAt).toBe(elotte.updatedAt)
+    expect((await temaSorok()).map((tema) => [tema.id, tema.updatedAt])).toEqual(temakElotte)
   })
 })

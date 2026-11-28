@@ -29,6 +29,7 @@
     "backfill:ar-snapshot": "tsx src/scripts/backfill-price-snapshot.ts",
     "backfill:access-grants": "tsx src/scripts/backfill-access-grants.ts",
     "temakurzus:minta": "tsx src/scripts/temakurzus-minta.ts",
+    "temakurzus:testreszek": "tsx src/scripts/temakurzus-testreszek.ts",
     "record:manual-invoice": "tsx src/scripts/record-manual-invoice.ts",
     "kurzus:videok-modulba": "tsx src/scripts/videok-modulba.ts",
     "import:bunny-curriculum": "tsx src/scripts/import-bunny-curriculum.ts",

@@ -225,13 +225,16 @@ export function attachMaterial(
   }
 }
 
-async function findOrCreateFile(
+/**
+ * A védett kurzusfájl a `transferKey` szerint: ha már van, azt adja, különben
+ * feltölti. A fájl egy kurzushoz kötött (src/access/courseFileRead.ts), ezért
+ * a kulcsnak kurzusonként egyedinek kell lennie.
+ */
+export async function findOrCreateCourseFile(
   payload: Payload,
-  seed: CourseMaterialSeed,
-  courseId: number,
-  filePath: string,
+  input: { transferKey: string; label: string; courseId: number; filePath: string },
 ): Promise<number> {
-  const transferKey = `kurzus-segedanyag:${seed.file}`
+  const { transferKey, courseId, filePath } = input
   const lookup = async () =>
     (
       await payload.find({
@@ -247,7 +250,7 @@ async function findOrCreateFile(
   try {
     const created = await payload.create({
       collection: 'course-files',
-      data: { alt: seed.label, course: courseId, transferKey },
+      data: { alt: input.label, course: courseId, transferKey },
       filePath,
       overrideAccess: true,
     })
@@ -322,7 +325,12 @@ export async function importCourseMaterials(
           })
           continue
         }
-        const fileId = await findOrCreateFile(payload, seed, product.id, filePath)
+        const fileId = await findOrCreateCourseFile(payload, {
+          transferKey: `kurzus-segedanyag:${seed.file}`,
+          label: seed.label,
+          courseId: product.id,
+          filePath,
+        })
         const result = attachMaterial(state, seed, fileId)
         state = { modules: result.modules, materials: result.materials }
         changed ||= result.changed

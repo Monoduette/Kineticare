@@ -771,6 +771,18 @@ benne lévő szöveg a teljes program már jóváhagyott mondataiból áll, a cs
 szűkítve. Az ára (19 900 Ft) csak mintaár. Ha a minta még nincs a listában, a
 tulajdonos hozza létre (`npm run temakurzus:minta`).
 
+**A hat testrész-témakurzus a Katák táblázata szerint:** a tulajdonos egy
+szkripttel (`npm run temakurzus:testreszek`) rendezi át a teljes programot a
+„Kézrehab kurzus struktúra” táblázat öt moduljába (1. Alapok, 2. Miért fáj?, 3. Gyakorlatok, 4. Előzd meg a bajt, Bónuszok), és hozza létre a hat
+témakurzust (kismama, zsibbadó ujjak, hüvelykujj, könyök, pattanó ujj,
+csukló). A leckék nem másolódnak újra a programban, csak a helyük változik,
+így a vevők haladása megmarad. A Bónuszok közé új lecke kerül: „DREAM TEAM:
+Szakemberajánló”, alatta a szakemberajánló PDF-fel. A hat témakurzus rejtett
+piszkozat, ár nélkül, a látogató nem látja. A gyakorlatfüzetek (PDF) minden
+témakurzushoz saját példányban kerülnek, mindegyikhez csak a saját testrésze
+füzete. A szövegeket, az árat és a közzétételt ti intézitek, ugyanúgy, mint a
+saját készítésű témakurzusnál (lásd alább, a 7. lépéstől).
+
 Új témakurzus lépésről lépésre (a munkatárs része):
 
 1. Nyisd meg az **Új témakurzus** oldalt. Három helyről érhető el: a bal oldali

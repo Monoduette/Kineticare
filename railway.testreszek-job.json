@@ -1,0 +1,12 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "echo testreszek-job-nincs-build"
+  },
+  "deploy": {
+    "startCommand": "sh -c 'echo TESTRESZEK_JOB_START; npx tsx src/scripts/temakurzus-testreszek.ts && echo TESTRESZEK_JOB_DONE; sleep 2147483647'",
+    "restartPolicyType": "NEVER",
+    "numReplicas": 1
+  }
+}
