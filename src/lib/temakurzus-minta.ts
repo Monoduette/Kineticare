@@ -27,6 +27,7 @@ import type { RequiredDataFromCollectionSlug } from 'payload'
 import type { Product } from '../payload-types'
 import { OTTHONI_COURSE_SKU } from './curriculum/bunny-keszlet'
 import { formatPriceHuf } from './format-price'
+import { valogatottModulok } from './temakurzus/modulok'
 
 export { OTTHONI_COURSE_SKU }
 
@@ -105,9 +106,6 @@ export interface CsukloMintaTerv {
   uzenet: string
 }
 
-type ProgramModul = NonNullable<Product['modules']>[number]
-type ProgramLecke = NonNullable<ProgramModul['lessons']>[number]
-
 function bekezdes(szoveg: string) {
   return {
     type: 'paragraph',
@@ -135,38 +133,21 @@ function leiras(): NonNullable<Product['longDescription']> {
   }
 }
 
-/** Egy átvett lecke: azonosító és mellékletek nélkül (új sor, kurzushoz kötött fájlok nélkül). */
-function atvettLecke(lecke: ProgramLecke): ProgramLecke {
-  const masolat: ProgramLecke = { ...lecke, attachments: [] }
-  delete masolat.id
-  return masolat
-}
-
 /**
- * A program moduljaiból a kiválasztott leckék, a programbeli sorrendben. Üres
- * modul kimarad; a modul összefoglalója csak akkor marad, ha a modul minden
- * leckéje átjön (különben a program más témáit ígérné).
+ * A program moduljaiból a kiválasztott leckék (videó azonosító szerint), a
+ * programbeli sorrendben, a közös átvételi szabállyal
+ * (src/lib/temakurzus/modulok.ts).
  */
 export function csukloMintaModulok(
   programModulok: Product['modules'],
   kivalasztott: readonly string[] = CSUKLO_MINTA_LECKEK,
 ): { modulok: NonNullable<Product['modules']>; hianyzo: string[] } {
   const keresett = new Set(kivalasztott)
-  const talalt = new Set<string>()
-  const modulok: NonNullable<Product['modules']> = []
-  for (const modul of programModulok ?? []) {
-    const leckek = (modul.lessons ?? []).filter(
-      (lecke) => typeof lecke.streamAssetId === 'string' && keresett.has(lecke.streamAssetId),
-    )
-    for (const lecke of leckek) talalt.add(lecke.streamAssetId as string)
-    if (leckek.length === 0) continue
-    const teljes = leckek.length === (modul.lessons ?? []).length
-    modulok.push({
-      title: modul.title,
-      summary: teljes ? (modul.summary ?? null) : null,
-      lessons: leckek.map(atvettLecke),
-    })
-  }
+  const { modulok, atvett } = valogatottModulok(
+    programModulok,
+    (lecke) => typeof lecke.streamAssetId === 'string' && keresett.has(lecke.streamAssetId),
+  )
+  const talalt = new Set(atvett.map((lecke) => lecke.streamAssetId))
   return { modulok, hianyzo: kivalasztott.filter((guid) => !talalt.has(guid)) }
 }
 
