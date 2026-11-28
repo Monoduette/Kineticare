@@ -6,17 +6,19 @@ import type { Client as PgClient } from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
-  CHECKOUT_INCLUDED_IN_OWNED_PROGRAM,
   CHECKOUT_PROGRAM_PAYMENT_UNRESOLVED,
   assertNotIncludedInOwnedProgram,
+  checkoutIncludedInOwnedCourseMessage,
   checkoutProgramPaymentInProgressMessage,
 } from '../lib/checkout/parent-course-block'
 import { CHECKOUT_GUEST_FINISH_AFTER_LOGIN } from '../lib/checkout/form-submission'
 import {
   COURSE_FAMILY_MESSAGES,
   DUPLICATE_SKU_PUBLISH_MESSAGE,
+  missingLessonsMessage,
   topicCoversProgramMessage,
 } from '../lib/course-family'
+import { findOwnedIncludingProgram } from '../lib/course-family-owned'
 import type { Logger } from '../lib/logger'
 import { FIRST_USER_BOOTSTRAP_HEADER, FIRST_USER_BOOTSTRAP_TOKEN_ENV } from '../collections/Users'
 import configPromise from '../payload.config'
@@ -25,13 +27,15 @@ import { isDatabaseAvailable } from './helpers/db-available'
 /**
  * Témakurzusok valódi Payload + Postgres úton (src/lib/course-family.ts):
  *
- * - a szerkezeti mentés-őr (course-family-guard.ts): egy szint, nincs önhivatkozás,
- *   és a két irányú kapcsolás a közös advisory-zárra vár;
+ * - a szerkezeti mentés-őr (course-family-guard.ts): legfeljebb három szint
+ *   (program, témakurzus, annak része), nincs önhivatkozás és körbeérés, a
+ *   leckék megvannak a felső kurzusban, és a két irányú kapcsolás a közös
+ *   advisory-zárra vár;
  * - a duplikálás (ecommerce.ts beforeDuplicate): a másolat nem vásárolható,
  *   nem örökli a programot és az akciót, „- Copy” azonosítóval nem tehető közzé;
  * - a pénztár-kapu (checkout/parent-course-block.ts) a valódi `orders` és
- *   `users` sorokon: a program birtokosa és az élő program-fizetés nem fizet
- *   újra a témakurzusért.
+ *   `users` sorokon: bármelyik felmenő birtokosa és az élő felmenő-fizetés
+ *   nem fizet újra a témakurzusért.
  *
  * DB-függő: csak elérhető, migrált Postgres mellett fut (CI verify job).
  */
@@ -241,22 +245,42 @@ describe.skipIf(!hasDb)('témakurzusok valódi mentési és pénztári úton (DB
     await payload.db?.destroy?.()
   })
 
-  describe('szerkezeti mentés-őr', () => {
-    it.each([
-      ['önmaga a programja', 'self'],
-      ['a program maga is témakurzus', 'parent-is-topic'],
-      ['a programra már témakurzus hivatkozik', 'topic-has-children'],
-    ] as const)('elutasítja: %s', async (_name, violation) => {
-      const program = await createCourse(`program-${violation}`)
-      const topic = await createCourse(`tema-${violation}`, { parentCourses: [program] })
-      const other = await createCourse(`masik-${violation}`)
+  /** Program → témakurzus → a témakurzus része: a három megengedett szint. */
+  async function chain(key: string): Promise<{ program: number; topic: number; sub: number }> {
+    const program = await createCourse(`lanc-program-${key}`)
+    const topic = await createCourse(`lanc-tema-${key}`, { parentCourses: [program] })
+    const sub = await createCourse(`lanc-resz-${key}`, { parentCourses: [topic] })
+    return { program, topic, sub }
+  }
 
+  describe('szerkezeti mentés-őr', () => {
+    it('három szint menthető: program, témakurzus és a témakurzus része', async () => {
+      const { topic, sub } = await chain('ok')
+      const row = (await payload.findByID({
+        collection: 'products',
+        id: sub,
+        depth: 0,
+        overrideAccess: true,
+      })) as unknown as Doc
+      expect(row.parentCourses).toEqual([topic])
+    })
+
+    it.each([
+      ['önmaga része', 'self', 'onmaga'],
+      ['a program a saját részének része lenne', 'cycle', 'kor'],
+      ['negyedik szint a lánc alján', 'too-deep', 'alul'],
+      ['negyedik szint a lánc tetején (a leszármazottak is számítanak)', 'too-deep', 'felul'],
+    ] as const)('elutasítja: %s', async (_name, violation, key) => {
+      const { program, sub } = await chain(key)
+      const other = await createCourse(`masik-${key}`)
       const outcome =
-        violation === 'self'
+        key === 'onmaga'
           ? await setParents(other, [other])
-          : violation === 'parent-is-topic'
-            ? await setParents(other, [topic])
-            : await setParents(program, [other])
+          : key === 'kor'
+            ? await setParents(program, [sub])
+            : key === 'alul'
+              ? await setParents(other, [sub])
+              : await setParents(program, [other])
       expect(outcome).toEqual([`parentCourses: ${COURSE_FAMILY_MESSAGES[violation]}`])
     })
 
@@ -286,10 +310,8 @@ describe.skipIf(!hasDb)('témakurzusok valódi mentési és pénztári úton (DB
         expect(firstDone).toBe(false)
         await holder.query('COMMIT')
         expect(await first).toBe('OK')
-        // A második irány már a commitolt első kapcsolást látja: `a` témakurzus.
-        expect(await setParents(b, [a])).toEqual([
-          `parentCourses: ${COURSE_FAMILY_MESSAGES['parent-is-topic']}`,
-        ])
+        // A második irány már a commitolt első kapcsolást látja: körbeérne.
+        expect(await setParents(b, [a])).toEqual([`parentCourses: ${COURSE_FAMILY_MESSAGES.cycle}`])
       } finally {
         await holder.query('ROLLBACK').catch(() => undefined)
         await holder.end()
@@ -412,6 +434,115 @@ describe.skipIf(!hasDb)('témakurzusok valódi mentési és pénztári úton (DB
     })
   })
 
+  describe('leckék egyezése a felső kurzussal', () => {
+    function lessons(titles: string[]) {
+      return [
+        { title: 'Modul', lessons: titles.map((title) => ({ title, kind: 'szoveg' as const })) },
+      ]
+    }
+
+    it('videót a GUID, más leckét a fajta és a normalizált cím szerint egyeztet; idegen lecke nem kerülhet be', async () => {
+      const guid = randomUUID()
+      const program = await createCourse('egyezes-program', {
+        status: 'draft',
+        _status: 'draft',
+        modules: [
+          {
+            title: 'Modul',
+            lessons: [
+              { title: 'Ismerd meg a kezed', kind: 'video', streamAssetId: guid },
+              { title: 'Jegyzet a  gyakorláshoz', kind: 'szoveg' },
+            ],
+          },
+        ],
+      })
+      const topicModules = [
+        {
+          title: 'Modul',
+          lessons: [
+            { title: 'Átnevezett videós lecke', kind: 'video' as const, streamAssetId: guid },
+            { title: '  JEGYZET a gyakorláshoz ', kind: 'szoveg' as const },
+          ],
+        },
+      ]
+      const topic = await createCourse('egyezes-tema', {
+        status: 'draft',
+        _status: 'draft',
+        parentCourses: [program],
+        modules: topicModules,
+      })
+
+      await expect(
+        payload.update({
+          collection: 'products',
+          id: topic,
+          data: {
+            modules: [
+              {
+                ...topicModules[0],
+                lessons: [
+                  ...topicModules[0].lessons,
+                  { title: 'Saját lecke', kind: 'szoveg' as const },
+                ],
+              },
+            ],
+          },
+          overrideAccess: true,
+        }),
+      ).rejects.toMatchObject({
+        data: {
+          errors: [
+            {
+              path: 'modules',
+              message: missingLessonsMessage(`TEMA egyezes-program ${stamp}`, [
+                { title: 'Saját lecke', kind: 'szoveg', streamAssetId: null },
+              ]),
+            },
+          ],
+        },
+      })
+    })
+
+    it('közzétételkor újra ellenőriz: a felső kurzusból azóta törölt lecke miatt nem tehető közzé', async () => {
+      const program = await createCourse('torolt-program', {
+        modules: lessons(['Első', 'Második', 'Harmadik', 'Negyedik']),
+      })
+      const topic = await createCourse('torolt-tema', {
+        status: 'draft',
+        _status: 'draft',
+        parentCourses: [program],
+        modules: lessons(['Első', 'Második']),
+      })
+      // A felső kurzus mentése a gyerekeit nem ellenőrzi; a gyerek közzététele igen.
+      await payload.update({
+        collection: 'products',
+        id: program,
+        data: { modules: lessons(['Első', 'Harmadik', 'Negyedik']) },
+        overrideAccess: true,
+      })
+
+      await expect(
+        payload.update({
+          collection: 'products',
+          id: topic,
+          data: { status: 'published', _status: 'published' },
+          overrideAccess: true,
+        }),
+      ).rejects.toMatchObject({
+        data: {
+          errors: [
+            {
+              path: 'modules',
+              message: missingLessonsMessage(`TEMA torolt-program ${stamp}`, [
+                { title: 'Második', kind: 'szoveg', streamAssetId: null },
+              ]),
+            },
+          ],
+        },
+      })
+    })
+  })
+
   describe('pénztár-kapu', () => {
     it('a program birtokosa (purchases) bejelentkezve a program linkjére kap 409-et', async () => {
       const program = await createCourse('kapu-program')
@@ -426,7 +557,10 @@ describe.skipIf(!hasDb)('témakurzusok valódi mentési és pénztári úton (DB
           email: String(owner.email),
           accountPurchases: [program],
         }),
-      ).toEqual({ status: 409, message: CHECKOUT_INCLUDED_IN_OWNED_PROGRAM })
+      ).toEqual({
+        status: 409,
+        message: checkoutIncludedInOwnedCourseMessage(`TEMA kapu-program ${stamp}`),
+      })
       // Vendégként ugyanarra a fiókra: nem mondjuk meg, mi van a címen (W4).
       expect(
         await gate({
@@ -436,6 +570,52 @@ describe.skipIf(!hasDb)('témakurzusok valódi mentési és pénztári úton (DB
           email: String(owner.email),
         }),
       ).toEqual({ status: 409, message: CHECKOUT_GUEST_FINISH_AFTER_LOGIN })
+    })
+
+    it('háromszintű lánc: a program birtokosa a témakurzus részéért sem fizet, az üzenet a programot nevezi meg', async () => {
+      const { program, sub } = await chain('kapu3')
+      const owner = await createCustomer('lanc-birtokos', [program])
+
+      expect(
+        await gate({
+          topicId: sub,
+          accountId: owner.id,
+          loggedIn: true,
+          email: String(owner.email),
+          accountPurchases: [program],
+        }),
+      ).toEqual({
+        status: 409,
+        message: checkoutIncludedInOwnedCourseMessage(`TEMA lanc-program-kapu3 ${stamp}`),
+      })
+    })
+
+    it('háromszintű lánc: a kurzusoldal a legközelebbi birtokolt felmenőre mutat', async () => {
+      const { program, topic, sub } = await chain('oldal3')
+      const subDoc = (await payload.findByID({
+        collection: 'products',
+        id: sub,
+        depth: 0,
+        overrideAccess: true,
+      })) as unknown as { id: number; parentCourses?: unknown }
+      const programOwner = await createCustomer('oldal-program', [program])
+      const bothOwner = await createCustomer('oldal-mindketto', [program, topic])
+
+      const included = async (user: Doc, purchases: number[]) =>
+        findOwnedIncludingProgram({
+          payload,
+          user: { id: user.id, purchases },
+          product: subDoc,
+          logger: silentLog,
+        })
+      expect(await included(programOwner, [program])).toEqual({
+        id: program,
+        title: `TEMA lanc-program-oldal3 ${stamp}`,
+      })
+      expect(await included(bothOwner, [program, topic])).toEqual({
+        id: topic,
+        title: `TEMA lanc-tema-oldal3 ${stamp}`,
+      })
     })
 
     it('fiók nélküli e-mail paid programmal: 409 a belépős üzenettel', async () => {

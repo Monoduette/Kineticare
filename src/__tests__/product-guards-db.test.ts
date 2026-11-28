@@ -2002,8 +2002,8 @@ describe.skipIf(!hasDb)('kurzus ár-őrök valódi mentési úton (DB)', () => {
       expected: { unlisted: true },
     },
     {
-      // Témakurzusok (src/fields/course-family.ts): a „Teljes program,
-      // amelynek része” tulajdonosi mező. A program azonosítója csak a
+      // Témakurzusok (src/fields/course-family.ts): a „Melyik kurzus része”
+      // tulajdonosi mező. A program azonosítója csak a
       // beforeAll után ismert, ezért a két érték getter.
       tag: 'TK-a',
       who: 'munkatárs közzététele',
