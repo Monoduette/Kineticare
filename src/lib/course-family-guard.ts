@@ -341,6 +341,10 @@ export const courseFamilyGuard: CollectionBeforeChangeHook = async ({ data, orig
 async function refuseWhenCourseHasTopics(req: PayloadRequest, id: unknown): Promise<void> {
   const courseId = numericId(id)
   if (courseId === null) return
+  // Ugyanaz a zár, mint a témakurzus mentésénél: különben egy épp készülő
+  // témakurzus még nem commitolt `parentCourses` kapcsolatát a lekérdezés nem
+  // látná, a törlés után pedig a CASCADE leválasztaná a programjáról.
+  await lockCourseFamily(req)
   const children = await req.payload.find({
     collection: 'products',
     where: { parentCourses: { in: [courseId] } },
