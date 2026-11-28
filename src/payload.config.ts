@@ -848,6 +848,15 @@ export default buildConfig({
           exact: true,
           meta: nezetMeta(ADMIN_UTAK.videoSzovegei.felirat),
         },
+        // Témakurzus készítése a kiinduló kurzus leckéiből (`?szulo=<id>`).
+        // A szerepkör-kapu a nézetben van, minden lekérdezés előtt; a
+        // létrehozást a POST /api/admin/temakurzus végpont végzi.
+        ujTemakurzus: {
+          Component: '/components/admin/TemakurzusVarazsloNezet#TemakurzusVarazsloNezet',
+          path: ADMIN_UTAK.ujTemakurzus.utvonal,
+          exact: true,
+          meta: nezetMeta(ADMIN_UTAK.ujTemakurzus.felirat),
+        },
       },
     },
   },

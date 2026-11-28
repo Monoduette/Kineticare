@@ -363,6 +363,12 @@ describe('payload.config', () => {
     expect(nezetek.statisztika?.path).toBe('/statisztika')
     expect(nezetek.videok?.path).toBe('/videok')
     expect(nezetek.webanalitika?.path).toBe('/webanalitika')
+    expect(nezetek.ujTemakurzus).toMatchObject({
+      Component: '/components/admin/TemakurzusVarazsloNezet#TemakurzusVarazsloNezet',
+      path: '/uj-temakurzus',
+      exact: true,
+      meta: { title: 'Új témakurzus' },
+    })
   })
 
   /**
