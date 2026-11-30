@@ -671,7 +671,17 @@ const DUPLICATE_EXISTS_NOTE = '71/152 — a bizonylat a Számlázz.hu szerint m�
  * közben lefutó automatikus beküldés a kézzel kiállított mellé dupla
  * NAV-számlát tenne.
  */
-const INVOICE_AUTOMATION_STOPPED = 'A számla automatikus kiállítása leállt'
+export const INVOICE_AUTOMATION_STOPPED = 'A számla automatikus kiállítása leállt'
+
+/**
+ * A beküldés előtti, adathiány miatti végleges leállások oka. Az
+ * invoiceLastError-ba is ez kerül, hogy az admin „Számla” panelje
+ * (invoice-retry.ts) megmondhassa, mi a teendő: ezeken az újraküldés nem
+ * segít, mert a hiányzó adatot a rendelés nem kapja meg utólag.
+ */
+export const INVOICE_MISSING_ORDER_NUMBER = 'hiányzó rendelésszám'
+export const INVOICE_MISSING_BUYER_DATA = 'hiányos vevő-számlázási adatok'
+export const INVOICE_MISSING_PRICE_SNAPSHOT = 'hiányzó tétel ár-snapshot'
 
 /** A lekérdezés-hiba korának kiindulópontja, vagy null, ha egyik időpont sem ismert. */
 function lookupFailureClockStart(
@@ -786,7 +796,7 @@ export interface IssueInvoiceForOrderDeps {
  *   MAX_LOOKUP_FAILURES-t, a számla 'failed' + RIASZTÁS, dobás nélkül;
  * - VÉGLEGES agent-hiba (pl. 3, 54, 57, 202) → 'failed' + RIASZTÁS a
  *   hibakóddal (a job nem dob, nincs újrapróbálás; a fiók rendbetétele után
- *   egy kézzel sorba állított invoice-issue job a plafonig újrapróbálhatja);
+ *   az admin „Számla újraküldése” gombja (invoice-retry.ts) a plafonig újrapróbálhatja);
  * - a lekérdezés bizonylatot talál → CSAK egyező bruttó végösszegnél (és a
  *   régi kulcson talált bizonylatnál egyező vevőnévnél, élő, nem sztornózott
  *   állapotban) vesszük át; eltérésnél 'failed' + RIASZTÁS, beküldés NÉLKÜL
@@ -904,8 +914,11 @@ export async function issueInvoiceForOrder(
 
       if (!order.orderNumber) {
         orderLog.error('RIASZTÁS: a rendelés rendelésszám nélkül fut — számla nem állítható ki')
-        await writeOrderInvoicingState(deps.payload, deps.orderId, { invoiceStatus: 'failed' })
-        return { outcome: 'failed', reason: 'hiányzó rendelésszám' }
+        await writeOrderInvoicingState(deps.payload, deps.orderId, {
+          invoiceStatus: 'failed',
+          invoiceLastError: INVOICE_MISSING_ORDER_NUMBER,
+        })
+        return { outcome: 'failed', reason: INVOICE_MISSING_ORDER_NUMBER }
       }
       const orderNumber = order.orderNumber
 
@@ -952,8 +965,11 @@ export async function issueInvoiceForOrder(
         orderLog.error(
           'RIASZTÁS: hiányos vevő-számlázási adatok (név/irsz/település/cím) — számla NEM állítható ki, emberi pótlás szükséges',
         )
-        await writeOrderInvoicingState(deps.payload, deps.orderId, { invoiceStatus: 'failed' })
-        return { outcome: 'failed', reason: 'hiányos vevő-számlázási adatok' }
+        await writeOrderInvoicingState(deps.payload, deps.orderId, {
+          invoiceStatus: 'failed',
+          invoiceLastError: INVOICE_MISSING_BUYER_DATA,
+        })
+        return { outcome: 'failed', reason: INVOICE_MISSING_BUYER_DATA }
       }
 
       const items = itemsFromOrder(order)
@@ -961,8 +977,11 @@ export async function issueInvoiceForOrder(
         orderLog.error(
           'RIASZTÁS: a rendelés-tételekből hiányzik az ár-snapshot — számla nem állítható ki',
         )
-        await writeOrderInvoicingState(deps.payload, deps.orderId, { invoiceStatus: 'failed' })
-        return { outcome: 'failed', reason: 'hiányzó tétel ár-snapshot' }
+        await writeOrderInvoicingState(deps.payload, deps.orderId, {
+          invoiceStatus: 'failed',
+          invoiceLastError: INVOICE_MISSING_PRICE_SNAPSHOT,
+        })
+        return { outcome: 'failed', reason: INVOICE_MISSING_PRICE_SNAPSHOT }
       }
 
       // A kelt-dátum a SZÉKHELY szerinti naptári nap: UTC-ből képezve magyar idő
@@ -1579,7 +1598,7 @@ export async function issueInvoiceForOrder(
           // kód (3 hibás kulcs, 54 e-számla nincs engedélyezve, 57 XML, 202
           // előtag, 259–264 kerekítés) MINDEN rendelést érint: RIASZTÁS kell.
           orderLog.error(
-            `RIASZTÁS: a számla kiállítása végleges hibával leállt (a Számlázz.hu válasza: ${agentErrorCodes.join(', ') || 'kód nélkül'}) — a számla NEM készült el; a hiba okát a Számlázz.hu-fiókban kell rendezni, utána a számla kézzel sorba állított invoice-issue jobbal újrapróbálható`,
+            `RIASZTÁS: a számla kiállítása végleges hibával leállt (a Számlázz.hu válasza: ${agentErrorCodes.join(', ') || 'kód nélkül'}) — a számla NEM készült el; a hiba okát kell rendezni (a Számlázz.hu-fiókban vagy a beállításokban), utána a rendelés adminoldalán, a Számla panelen a „Számla újraküldése” gombbal újrapróbálható`,
             context,
           )
           return { outcome: 'failed', reason: error.message }

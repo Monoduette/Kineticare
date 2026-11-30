@@ -63,6 +63,7 @@ import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payl
 import { OrderItemsCell as OrderItemsCell_2c6d79b4079205291accce4c0768f7ee } from '../../../components/admin/OrderItemsCell'
 import { OrderTotalCell as OrderTotalCell_092d39989f15f5870ff70ec52ebd99da } from '../../../components/admin/OrderTotalCell'
 import { JsonReadOnlyField as JsonReadOnlyField_be02506ef194e4d1f850880b13f4d0ee } from '../../../components/admin/JsonReadOnlyField'
+import { InvoiceRetryPanel as InvoiceRetryPanel_bf800733c80c50804c7bb7904ebb72ca } from '../../../components/admin/InvoiceRetryPanel'
 import { RefundPanel as RefundPanel_3023d898ecda64dc966986d07a3332f3 } from '../../../components/admin/RefundPanel'
 import { FormBindingNotice as FormBindingNotice_821b25269aa981ff028fffd072c427fc } from '../../../components/admin/FormBindingNotice'
 import { PurchasesCell as PurchasesCell_7a2290ab482114115d46c087318ddccd } from '../../../components/admin/PurchasesCell'
@@ -153,6 +154,7 @@ export const importMap = {
   "/components/admin/OrderItemsCell#OrderItemsCell": OrderItemsCell_2c6d79b4079205291accce4c0768f7ee,
   "/components/admin/OrderTotalCell#OrderTotalCell": OrderTotalCell_092d39989f15f5870ff70ec52ebd99da,
   "/components/admin/JsonReadOnlyField#JsonReadOnlyField": JsonReadOnlyField_be02506ef194e4d1f850880b13f4d0ee,
+  "/components/admin/InvoiceRetryPanel#InvoiceRetryPanel": InvoiceRetryPanel_bf800733c80c50804c7bb7904ebb72ca,
   "/components/admin/RefundPanel#RefundPanel": RefundPanel_3023d898ecda64dc966986d07a3332f3,
   "/components/admin/FormBindingNotice#FormBindingNotice": FormBindingNotice_821b25269aa981ff028fffd072c427fc,
   "/components/admin/PurchasesCell#PurchasesCell": PurchasesCell_7a2290ab482114115d46c087318ddccd,
