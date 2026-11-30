@@ -43,15 +43,23 @@ const CONFIG: SzamlazzClientConfig = getSzamlazzConfig({
 const ENABLED: InvoicingConfigState = { kind: 'enabled', invoicePrefix: 'KNTCR' }
 
 /** A Számlázz.hu valódi 202-es elutasítása, a kliens saját értelmezőjén át. */
-function prefix202Error(): SzamlazzApiError {
+/** A valódi client.ts hibája a 202-re; a Számlázz.hu fejlécben vagy csak a törzsben jelezhet. */
+function prefix202Error(channel: 'fejléc' | 'törzs' = 'fejléc'): SzamlazzApiError {
   try {
-    parseAgentResponse(
-      '',
-      new Headers({
-        szlahu_error_code: '202',
-        szlahu_error: 'A+megadott+sz%C3%A1mlasz%C3%A1m+el%C5%91tag+nem+l%C3%A9tezik',
-      }),
-    )
+    if (channel === 'fejléc') {
+      parseAgentResponse(
+        '',
+        new Headers({
+          szlahu_error_code: '202',
+          szlahu_error: 'A+megadott+sz%C3%A1mlasz%C3%A1m+el%C5%91tag+nem+l%C3%A9tezik',
+        }),
+      )
+    } else {
+      parseAgentResponse(
+        '<xmlszamlavalasz><sikeres>false</sikeres><hibakod>202</hibakod><hibauzenet>A megadott számlaszám előtag nem létezik</hibauzenet></xmlszamlavalasz>',
+        new Headers(),
+      )
+    }
   } catch (error) {
     if (error instanceof SzamlazzApiError) return error
     throw error
@@ -341,6 +349,13 @@ describe('describeInvoiceRetry (a panel nézete)', () => {
       false,
     ],
     ['kikapcsolt számlázás', {}, { kind: 'disabled' }, 'disabled', false],
+    [
+      'kikapcsolt számlázás, még ki nem állított számla: nem ígér magától kiállítást',
+      { invoiceStatus: 'pending' },
+      { kind: 'disabled' },
+      'disabled',
+      false,
+    ],
     ['hibás számlázási beállítás', {}, { kind: 'config-error' }, 'config-error', false],
     ['végleges agent-hiba, rendezhető ok', {}, ENABLED, 'retryable', true],
   ])('%s', (_name, overrides, config, state, canRetry) => {
@@ -349,13 +364,16 @@ describe('describeInvoiceRetry (a panel nézete)', () => {
     expect(view.canRetry).toBe(canRetry)
   })
 
-  it('a 202-es hibát a munkatárs nyelvén magyarázza, a használt előtaggal', () => {
-    const explanation = explainInvoiceFailure(prefix202Error().message, 'KNTCR')
-    expect(explanation.cause).toContain('számlaszám-előtag')
-    expect(explanation.cause).toContain('202')
-    expect(explanation.cause).toContain('KNTCR')
-    expect(explanation.retryHelps).toBe(true)
-  })
+  it.each(['fejléc', 'törzs'] as const)(
+    'a 202-es hibát (%s) a munkatárs nyelvén magyarázza, a használt előtaggal',
+    (channel) => {
+      const explanation = explainInvoiceFailure(prefix202Error(channel).message, 'KNTCR')
+      expect(explanation.cause).toContain('számlaszám-előtag')
+      expect(explanation.cause).toContain('202')
+      expect(explanation.cause).toContain('KNTCR')
+      expect(explanation.retryHelps).toBe(true)
+    },
+  )
 })
 
 describe('a 202-es riasztás levele a Számla panelre visz', () => {

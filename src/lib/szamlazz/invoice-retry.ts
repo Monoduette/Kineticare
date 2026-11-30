@@ -93,9 +93,13 @@ const MANUAL_INVOICE_STEPS =
 const DEVELOPER_FIX =
   'Szólj a fejlesztőnek a rendelésszámmal. A javítás után ezen a panelen újraküldheted a számlát.'
 
-/** A Számla Agent hibaüzenetéből a hibakódok (client.ts: „Számla Agent hiba (csatorna): kód — üzenet; …”). */
+/**
+ * A Számla Agent hibaüzenetéből a hibakódok. A client.ts két alakja: fejléces
+ * hibánál „Számla Agent hiba (csatorna): kód — üzenet; …”, csak törzsbelinél
+ * „Számla Agent elutasította a kérést: kód — üzenet; …”.
+ */
 function agentErrorCodesOf(lastError: string): string[] {
-  const match = /Számla Agent hiba \([^)]*\): (.+)$/s.exec(lastError)
+  const match = /Számla Agent (?:hiba \([^)]*\)|elutasította a kérést): (.+)$/s.exec(lastError)
   if (!match?.[1]) return []
   const codes: string[] = []
   for (const part of match[1].split('; ')) {
@@ -263,17 +267,14 @@ export function describeInvoiceRetry(
   if (order.status !== 'paid') {
     return view('not-paid', 'Számla csak kifizetett rendeléshez készül.')
   }
-  if (order.invoiceStatus !== 'failed') {
-    return view(
-      'in-progress',
-      'A számlát a rendszer magától kiállítja. Ha a Számlázz.hu épp nem érhető el, magától újrapróbálja, ehhez nem kell semmit tenned.',
-    )
-  }
 
+  // Kikapcsolt vagy hibás konfignál a számla magától sem készül el, ezért ez
+  // a nem sikertelen (még kiállításra váró) számlánál is látszik.
+  const failed = order.invoiceStatus === 'failed'
   const prefix = config.kind === 'enabled' ? config.invoicePrefix : null
-  const explanation = explainInvoiceFailure(order.invoiceLastError, prefix)
+  const explanation = failed ? explainInvoiceFailure(order.invoiceLastError, prefix) : null
   const failedHeadline = 'A számla nem készült el.'
-  if (!explanation.retryHelps) {
+  if (explanation && !explanation.retryHelps) {
     return view(
       explanation.cause.startsWith(INVOICE_AUTOMATION_STOPPED) ? 'stopped' : 'needs-manual',
       failedHeadline,
@@ -283,15 +284,21 @@ export function describeInvoiceRetry(
   if (config.kind === 'disabled') {
     return view(
       'disabled',
-      `${failedHeadline} A számlázás most nincs bekapcsolva a webshopban, ezért újraküldeni sem lehet. Szólj a fejlesztőnek.`,
+      `${failedHeadline} A számlázás most nincs bekapcsolva a webshopban, ezért a számla magától sem készül el, és újraküldeni sem lehet. Szólj a fejlesztőnek.`,
       explanation,
     )
   }
   if (config.kind === 'config-error') {
     return view(
       'config-error',
-      `${failedHeadline} A webshop számlázási beállítása hibás, ezért újraküldeni sem lehet. Szólj a fejlesztőnek.`,
+      `${failedHeadline} A webshop számlázási beállítása hibás, ezért a számla magától sem készül el, és újraküldeni sem lehet. Szólj a fejlesztőnek.`,
       explanation,
+    )
+  }
+  if (!explanation) {
+    return view(
+      'in-progress',
+      'A számlát a rendszer magától kiállítja. Ha a Számlázz.hu épp nem érhető el, magától újrapróbálja, ehhez nem kell semmit tenned.',
     )
   }
   const updatedAtMs = Date.parse(order.updatedAt ?? '')
