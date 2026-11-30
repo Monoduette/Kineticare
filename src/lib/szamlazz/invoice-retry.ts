@@ -19,18 +19,13 @@ import { SzamlazzApiError, type IssueInvoiceResult } from './types'
  * „Számla újraküldése”: a sikertelen számlájú rendelés számlájának újbóli
  * kiállítása az admin rendelés-oldaláról, fejlesztő nélkül.
  *
- * Háttér (2026-11-30, KH-2026-000005): a Számlázz.hu a nem létező előtag miatt
- * 202-es hibával elutasította a számlát. A beállítás javítása után a számlát
- * csak egy fejlesztő tudta újra elindítani (kézi invoice-issue job). Ez a
- * modul ugyanazt teszi, de ellenőrzötten és naplózva.
- *
  * Miért biztonságos (nincs dupla NAV-számla):
  * - a tényleges munkát a meglévő, idempotens issueInvoiceForOrder végzi: az
  *   `invoice:<orderId>` zár alatt újraolvassa a rendelést, a beküldés ELŐTT a
  *   Számlázz.hu-ban a rendelés külső azonosítójára keres, és a már létező
  *   (egyeztetett) számlát átveszi ahelyett, hogy újat küldene be;
- * - két egyidejű kattintás a záron sorba áll, a második már a kiállított
- *   számlát látja;
+ * - rendelésenként egyszerre egy újraküldés fut (`invoice-retry:<id>`
+ *   try-lock), a feltételek a zár alatt, frissen olvasott rendelésen dőlnek el;
  * - a beküldések perzisztens plafonja (MAX_INVOICE_ATTEMPTS, a Számlázz.hu
  *   A14-es szabálya) a gombra is érvényes; a plafon után a futás csak keres;
  * - a kézi rendezésre váró leállást (INVOICE_AUTOMATION_STOPPED: a számla a
@@ -99,7 +94,7 @@ const DEVELOPER_FIX =
   'Szólj a fejlesztőnek a rendelésszámmal. A javítás után ezen a panelen újraküldheted a számlát.'
 
 /** A Számla Agent hibaüzenetéből a hibakódok (client.ts: „Számla Agent hiba (csatorna): kód — üzenet; …”). */
-export function agentErrorCodesOf(lastError: string): string[] {
+function agentErrorCodesOf(lastError: string): string[] {
   const match = /Számla Agent hiba \([^)]*\): (.+)$/s.exec(lastError)
   if (!match?.[1]) return []
   const codes: string[] = []
@@ -140,7 +135,7 @@ export function explainInvoiceFailure(
   if (text.startsWith(INVOICE_AUTOMATION_STOPPED)) {
     return {
       cause: text,
-      fix: `Ne küldd újra és ne állítsd ki rögtön kézzel: előbb keresd meg a Számlázz.hu-fiókban a rendelésszámra, hogy nem készült-e már el. Ha megvan, küldd el a sorszámát a fejlesztőnek, hogy a rendeléshez rögzítse. Ha nincs, ${MANUAL_INVOICE_STEPS.charAt(0).toLowerCase()}${MANUAL_INVOICE_STEPS.slice(1)}`,
+      fix: `Ne küldd újra és ne állítsd ki rögtön kézzel: előbb keresd meg a Számlázz.hu-fiókban a rendelésszámra, hogy nem készült-e már el. Ha megvan, küldd el a sorszámát a fejlesztőnek, hogy a rendeléshez rögzítse. Ha nincs: ${MANUAL_INVOICE_STEPS}`,
       retryHelps: false,
     }
   }
@@ -170,7 +165,7 @@ export function explainInvoiceFailure(
   }
 
   const codes = agentErrorCodesOf(text)
-  if (codes.some((code) => code === '202')) {
+  if (codes.includes('202')) {
     const prefix = invoicePrefix ? ` A webshop most a(z) ${invoicePrefix} előtagot használja.` : ''
     return {
       cause: `A Számlázz.hu nem ismeri azt a számlaszám-előtagot, amellyel a webshop a számlát kérte (a Számlázz.hu jelzése: 202).${prefix}`,
@@ -219,7 +214,7 @@ export type InvoicingConfigState =
   | { kind: 'disabled' }
   | { kind: 'config-error' }
 
-export function resolveInvoicingConfigState(): InvoicingConfigState {
+function resolveInvoicingConfigState(): InvoicingConfigState {
   if (!isSzamlazzEnabled()) return { kind: 'disabled' }
   try {
     const config = getSzamlazzConfig()
@@ -305,7 +300,7 @@ export function describeInvoiceRetry(
     if (waitMs > 0) {
       return view(
         'cooldown',
-        `${failedHeadline} Az előző próbálkozás most történt. Előbb rendezd a hiba okát, utána küldd újra.`,
+        `${failedHeadline} A rendelés az elmúlt öt percben változott (például az előző próbálkozás miatt). Addig rendezd a hiba okát.`,
         explanation,
         Math.ceil(waitMs / 1000),
       )
@@ -332,14 +327,10 @@ export class InvoiceRetryError extends Error {
   }
 }
 
-export interface InvoiceRetryActor {
-  id: number | string
-}
-
 export interface RetryInvoiceDeps {
   payload: Payload
   orderNumber: string
-  actor: InvoiceRetryActor
+  actor: { id: number | string }
   headers?: Headers
   ipAddress?: string | null
   logger?: Logger
@@ -356,10 +347,7 @@ export interface RetryInvoiceDeps {
 }
 
 /** A rendelés a rendelésszám alapján (rendszer-olvasás: a staff a pénzügyi mezőket nem látja). */
-export async function findOrderByNumber(
-  payload: Payload,
-  orderNumber: string,
-): Promise<Order | null> {
+async function findOrderByNumber(payload: Payload, orderNumber: string): Promise<Order | null> {
   const result = await payload.find({
     collection: 'orders',
     where: { orderNumber: { equals: orderNumber } },
@@ -398,7 +386,7 @@ const REFUSAL_MESSAGES: Record<Exclude<InvoiceRetryState, 'retryable'>, string> 
     'Ennél a rendelésnél a számla a Számlázz.hu-ban már létezhet, ezért a rendszer nem küldi újra. Kövesd a panelen leírt lépéseket.',
   'needs-manual': 'Ennél a hibánál az újraküldés nem segít. Kövesd a panelen leírt lépéseket.',
   cooldown:
-    'Az előző próbálkozás most történt. Várj öt percet, és előbb rendezd a hiba okát, különben a Számlázz.hu ugyanazt a hibát adja.',
+    'A rendelés az elmúlt öt percben változott. Várj, és addig rendezd a hiba okát, különben a Számlázz.hu ugyanazt a hibát adja.',
 }
 
 /**
@@ -415,12 +403,8 @@ export async function retryInvoiceForOrder(deps: RetryInvoiceDeps): Promise<Invo
     orderNumber: located.orderNumber ?? null,
   })
 
-  // Rendelésenként egyszerre egy újraküldés (támadói átnézés, 2026-11-30): a
-  // feltételek a zár ALATT, frissen olvasott rendelésen dőlnek el. Zár nélkül
-  // két egyidejű kérés (két munkatárs, két fül) mind átment volna a
-  // kétperces fékén, és a számlajob zárján sorban állva mindegyik elhasznált
-  // volna egy beküldést az ötből. A próbálkozás nem vár: foglalt zárnál
-  // azonnal elutasít.
+  // Zár nélkül két egyidejű kérés mind átjutna a várakozási időn, és mindegyik
+  // elhasználna egy beküldést az ötből. Foglalt zárnál azonnal elutasít.
   let entered = false
   try {
     return await withSessionAdvisoryLock(
@@ -446,11 +430,11 @@ export async function retryInvoiceForOrder(deps: RetryInvoiceDeps): Promise<Invo
 }
 
 /** Az újraküldés zárkulcsa; szándékosan NEM a számlajob `invoice:<id>` kulcsa (azt a kiállítás maga veszi fel). */
-export function invoiceRetryLockKey(orderId: number): string {
+function invoiceRetryLockKey(orderId: number): string {
   return `invoice-retry:${orderId}`
 }
 
-export const INVOICE_RETRY_BUSY_MESSAGE =
+const INVOICE_RETRY_BUSY_MESSAGE =
   'Ennél a rendelésnél épp fut egy újraküldés. Várj egy percet, frissítsd az oldalt, és nézd meg az eredményt.'
 
 async function retryUnderLock(deps: RetryInvoiceDeps, log: Logger): Promise<InvoiceRetryOutcome> {
@@ -481,17 +465,13 @@ async function retryUnderLock(deps: RetryInvoiceDeps, log: Logger): Promise<Invo
     invoiceAttempts: order.invoiceAttempts ?? 0,
     invoiceLastError: order.invoiceLastError ?? null,
   }
-  // A hibaszöveg csak a (tulajdonosi olvasású) Műveletnaplóba kerül, a naplóba nem.
   log.info('számla-újraküldés indul (admin)', {
     actorId: deps.actor.id,
     invoiceStatus: before.invoiceStatus,
     invoiceAttempts: before.invoiceAttempts,
   })
 
-  const issue =
-    deps.issue ??
-    ((args: { payload: Payload; orderId: number; logger: Logger }) =>
-      issueInvoiceForOrder({ payload: args.payload, orderId: args.orderId, logger: args.logger }))
+  const issue = deps.issue ?? issueInvoiceForOrder
 
   let outcome: InvoiceRetryOutcome
   let auditResult: Record<string, unknown>
@@ -513,14 +493,10 @@ async function retryUnderLock(deps: RetryInvoiceDeps, log: Logger): Promise<Invo
       }
     } else {
       const fresh = await findOrderByNumber(deps.payload, deps.orderNumber)
-      const freshView = describeInvoiceRetry(fresh ?? order, configState(), now())
       outcome = {
         kind: 'failed',
-        message:
-          result.outcome === 'disabled'
-            ? REFUSAL_MESSAGES.disabled
-            : 'A számla most sem készült el. Az ok és a teendő a panelen olvasható.',
-        view: freshView,
+        message: failedMessage(result),
+        view: describeInvoiceRetry(fresh ?? order, configState(), now()),
       }
     }
   } catch (error) {
@@ -545,6 +521,15 @@ async function retryUnderLock(deps: RetryInvoiceDeps, log: Logger): Promise<Invo
   await writeRetryAudit(deps, order, before, auditResult)
   log.info('számla-újraküldés lezárult', { actorId: deps.actor.id, ...auditResult })
   return outcome
+}
+
+/** A sikertelen futás üzenete. A 'skipped' nem hiba: a számlát a rendszer most be sem küldte. */
+function failedMessage(result: IssueInvoiceResult): string {
+  if (result.outcome === 'disabled') return REFUSAL_MESSAGES.disabled
+  if (result.outcome === 'skipped') {
+    return `A rendszer most nem küldte be a számlát (${result.reason ?? 'ok nélkül'}). Néhány perc múlva próbáld újra.`
+  }
+  return 'A számla most sem készült el. Az ok és a teendő a panelen olvasható.'
 }
 
 async function writeRetryAudit(

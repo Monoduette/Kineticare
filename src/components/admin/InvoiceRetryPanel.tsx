@@ -8,7 +8,7 @@ import {
   useModal,
   useRouteCache,
 } from '@payloadcms/ui'
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useState, type CSSProperties } from 'react'
 
 import { hasStaffOrOwnerRole } from '../../access/roles'
 import { useConfirmationDialogNames } from './confirmation-dialog-names'
@@ -43,7 +43,7 @@ import {
 /** A szerveroldali kiállítás a Számlázz.hu-hívásokkal együtt legfeljebb ~45 s. */
 const REQUEST_TIMEOUT_MS = 90_000
 
-export const INVOICE_RETRY_CONFIRM_MODAL_SLUG = 'kineticare-szamla-ujrakuldese'
+const INVOICE_RETRY_CONFIRM_MODAL_SLUG = 'kineticare-szamla-ujrakuldese'
 
 const NETWORK_ERROR =
   'Nem sikerült elérni a szervert, vagy a válasz nem érkezett meg időben. Frissítsd az oldalt, és nézd meg, elkészült-e a számla, mielőtt újra megnyomod.'
@@ -86,7 +86,7 @@ export function InvoiceRetryPanel() {
       </div>
     )
   }
-  // Másik rendelés megnyitásakor a panel teljesen újraindul (friss állapot).
+  // A key miatt másik rendelésnél a panel újraindul, régi állapot nem marad.
   return <InvoiceRetryPanelBody key={orderNumber} orderNumber={orderNumber} />
 }
 
@@ -99,47 +99,46 @@ function InvoiceRetryPanelBody({ orderNumber }: { orderNumber: string }) {
   const [pending, setPending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
-  const activeOrder = useRef<string | null>(null)
 
   const headingId = useId()
   const bodyId = useId()
   const confirmOpen = isModalOpen(INVOICE_RETRY_CONFIRM_MODAL_SLUG)
   useConfirmationDialogNames(INVOICE_RETRY_CONFIRM_MODAL_SLUG, confirmOpen, headingId, bodyId)
 
-  const applyView = useCallback((key: string, loaded: InvoiceRetryPanelView | null): void => {
-    if (activeOrder.current !== key) return
+  const loadView = async (): Promise<void> => {
+    const loaded = await fetchInvoiceRetryView(orderNumber)
     if (loaded === null) {
       setLoadError(LOAD_ERROR)
       return
     }
     setLoadError(null)
     setView(loaded)
-  }, [])
+  }
 
   useEffect(() => {
-    activeOrder.current = orderNumber
-    void fetchInvoiceRetryView(orderNumber).then((loaded) => applyView(orderNumber, loaded))
-    return () => {
-      activeOrder.current = null
-      closeModal(INVOICE_RETRY_CONFIRM_MODAL_SLUG)
-    }
-  }, [orderNumber, applyView, closeModal])
+    void fetchInvoiceRetryView(orderNumber).then((loaded) => {
+      if (loaded === null) setLoadError(LOAD_ERROR)
+      else setView(loaded)
+    })
+    return () => closeModal(INVOICE_RETRY_CONFIRM_MODAL_SLUG)
+  }, [orderNumber, closeModal])
 
   const submitRetry = async (): Promise<void> => {
-    const key = orderNumber
     if (pending) return
     setPending(true)
     setErrorMessage(null)
     setSuccessMessage(null)
     try {
-      const response = await fetch(`/api/admin/orders/${encodeURIComponent(key)}/invoice-retry`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      })
+      const response = await fetch(
+        `/api/admin/orders/${encodeURIComponent(orderNumber)}/invoice-retry`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        },
+      )
       const body: unknown = await response.json().catch(() => null)
-      if (activeOrder.current !== key) return
       const result = parseInvoiceRetryResponse(body, response.ok)
       if (result.view) setView(result.view)
       if (result.success) {
@@ -149,11 +148,11 @@ function InvoiceRetryPanelBody({ orderNumber }: { orderNumber: string }) {
       }
       // A rendelés számlamezői (állapot, link, utolsó hiba) frissüljenek.
       clearRouteCache()
-      if (result.reload) void fetchInvoiceRetryView(key).then((loaded) => applyView(key, loaded))
+      if (result.reload) await loadView()
     } catch {
-      if (activeOrder.current === key) setErrorMessage(NETWORK_ERROR)
+      setErrorMessage(NETWORK_ERROR)
     } finally {
-      if (activeOrder.current === key) setPending(false)
+      setPending(false)
     }
   }
 

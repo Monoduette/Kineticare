@@ -3582,12 +3582,8 @@ const ordersCollectionOverride: CollectionOverride = ({ defaultCollection }) => 
       },
     },
     {
-      // Számla panel (UI-mező, NEM tárol adatot → nincs séma-változás, migrációt
-      // nem igényel): elkészült-e a számla, ha nem, miért, és a „Számla
-      // újraküldése” gomb. A kliens-komponens a GET/POST
-      // /api/admin/orders/[orderNumber]/invoice-retry végpontot hívja (munkatárs
-      // vagy tulajdonos; minden szabályt a szerver kényszerít ki,
-      // src/lib/szamlazz/invoice-retry.ts).
+      // Számla panel és „Számla újraküldése” gomb (UI-mező, nem tárol adatot,
+      // nincs migráció). A szabályok: src/lib/szamlazz/invoice-retry.ts.
       name: 'invoiceRetryPanel',
       type: 'ui',
       label: 'Számla',
