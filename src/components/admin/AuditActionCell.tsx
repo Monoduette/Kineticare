@@ -43,7 +43,9 @@ import type { JSX } from 'react'
  * - src/lib/szamlazz/manual-invoice-record.ts: invoice-manual-record (a
  *   Számlázz.hu-ban megtalált vagy kézzel kiállított számla sorszámának kézi
  *   rögzítése; a felirat mindkét esetre igaz, és a rendelés „Számla
- *   sorszáma” mezőjének nevét használja, WCAG 2.2 SC 3.2.4).
+ *   sorszáma” mezőjének nevét használja, WCAG 2.2 SC 3.2.4);
+ * - src/lib/szamlazz/invoice-retry.ts: invoice-retry (a rendelés Számla
+ *   paneljének „Számla újraküldése” gombja; a felirat a gomb felirata).
  * Az entitástípus a collection slugja; a feliratok a collectionök magyar
  * egyes számú címkéi.
  */
@@ -80,6 +82,7 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   'refund-invoice-no-effect': 'Helyesbítő beküldése igazoltan hatás nélkül maradt',
   'refund-invoice-resubmit-started': 'Helyesbítő ismételt beküldése elindult',
   'invoice-manual-record': 'Számla sorszámának kézi rögzítése',
+  'invoice-retry': 'Számla újraküldése',
 }
 
 export const AUDIT_ENTITY_LABELS: Readonly<Record<string, string>> = {

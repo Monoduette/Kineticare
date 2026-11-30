@@ -11,9 +11,27 @@ meg kell kapnia: az adóalap csak akkor csökkenthető, ha az érvénytelenítő
 módosító számla a vevő rendelkezésére áll (Áfa tv. 153/B. § (1) a)).
 
 **Amit a rendszer már megpróbált:** egy bizonylatot legfeljebb ötször küld be
-a Számlázz.hu-nak (a Számlázz.hu szabálya), utána „Sikertelen” lesz, és többé
-nem próbálja. A sikertelen bizonylatot a rendszer nem küldi be újra: innen
-kézzel kell rendezni.
+a Számlázz.hu-nak (a Számlázz.hu szabálya). Ha a Számlázz.hu épp nem érhető
+el, magától újrapróbálja; ha végleges hibát ad (például rossz beállítás miatt),
+a számla „Sikertelen” lesz, és magától többé nem próbálja.
+
+## 0. Számlánál először: a rendelés Számla panelje
+
+Nyisd meg a rendelést az adminban (Webshop → Rendelések, vagy a riasztó
+levélben lévő link). A **Számla** panel megírja, mi történt és mi a teendő.
+
+- Ha a panelen a **„Számla újraküldése”** gomb látszik: előbb rendezd a hiba
+  okát, amit a panel ír (például a Számlázz.hu-beállítást, vagy szólj a
+  fejlesztőnek), utána nyomd meg a gombot. A gomb előbb megnézi a
+  Számlázz.hu-ban, hogy a számla nem készült-e már el, és csak akkor küld be
+  újat, ha nincs; második számla tehát nem készül. Az eredményt azonnal
+  kiírja, és a Műveletnaplóba is bekerül. Munkatárs és tulajdonos is
+  használhatja. Két nyomás között legalább öt percnek el kell telnie, és a
+  rendszer összesen ötször küldhet be egy számlát.
+- Ha a panel azt írja, hogy a számla a Számlázz.hu-ban már létezhet, vagy
+  hogy az újraküldés nem segít (például hiányzik a vevő címe): kövesd az
+  alábbi 1. és 2. pontot.
+- Stornó- és helyesbítő számlánál a Visszatérítés panel szövege az irányadó.
 
 ## 1. Mielőtt bármit kiállítasz: létezik-e már?
 

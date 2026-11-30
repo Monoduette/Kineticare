@@ -18,6 +18,7 @@
 
 const PRODUCTION_BUILD_PHASE = 'phase-production-build'
 
+import { resolveServerUrl } from '../../env'
 import { sendMail } from '../email'
 import { createPostHogCapture } from '../feedback/posthog-capture'
 import { hasAlertSink, logger as rootLogger, setAlertSink } from '../logger'
@@ -56,6 +57,7 @@ export function installAlertSink(options: InstallAlertSinkOptions = {}): AlertSi
     ...(options.deps?.now ? { now: options.deps.now } : {}),
     environment:
       options.deps?.environment ?? env.RAILWAY_ENVIRONMENT_NAME ?? env.NODE_ENV ?? undefined,
+    serverUrl: options.deps?.serverUrl ?? resolveServerUrl(),
   })
   setAlertSink(handle.sink)
   return handle

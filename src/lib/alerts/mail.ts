@@ -152,6 +152,36 @@ function budapestTime(iso: string): string {
   return Number.isNaN(date.getTime()) ? iso : `${budapestDateTimeString(date)} (magyar idő)`
 }
 
+/**
+ * A végleges számlahiba riasztáskódja: a kód az üzenet első mondatrészéből
+ * képződik (classify.ts, alertCodeFromMessage), az üzenet az invoice.ts
+ * végleges agent-hiba ágáé („RIASZTÁS: a számla kiállítása végleges hibával
+ * leállt (…) — …”). Ennél a levél a rendelés Számla paneljére küld, ahol a
+ * „Számla újraküldése” gomb van (src/lib/szamlazz/invoice-retry.ts).
+ */
+export const INVOICE_FINAL_FAILURE_ALERT_CODE = 'a-szamla-kiallitasa-vegleges-hibaval-leallt'
+
+/** A számla végleges hibájának teendője a levélben (a gomb felirata: InvoiceRetryPanel). */
+export const INVOICE_FINAL_FAILURE_TEENDO =
+  'Nyisd meg a rendelést az adminban (lent a link). A Számla panel megírja, mi a hiba oka és mi a teendő; ha az ok rendeződött (például a Számlázz.hu-beállítás), a „Számla újraküldése” gombbal fejlesztő nélkül újraküldheted.'
+
+/** A rendelés admin-oldalának címe, ha a riasztás rendelés-azonosítót hordoz. */
+export function orderAdminUrl(
+  serverUrl: string | null | undefined,
+  orderId: SafeAlertValue | undefined,
+): string | null {
+  if (typeof serverUrl !== 'string' || serverUrl.trim().length === 0) return null
+  const id =
+    typeof orderId === 'number' ? orderId : typeof orderId === 'string' ? Number(orderId) : NaN
+  if (!Number.isInteger(id) || id <= 0) return null
+  return `${serverUrl.trim().replace(/\/+$/, '')}/admin/collections/orders/${String(id)}`
+}
+
+export interface AlertMailOptions {
+  /** A nyilvános gyökér-URL (például https://kineticare.hu) a rendelés-linkhez. */
+  readonly serverUrl?: string | null
+}
+
 export interface AlertMail {
   readonly subject: string
   readonly text: string
@@ -162,12 +192,18 @@ export interface AlertMail {
  * A riasztás-levél. Egy mondat arról, mi történt, utána a kód, az időpont,
  * a rendelésszám (ha van), és hogy hol nézze meg a tulajdonos a részleteket.
  */
-export function buildAlertMail(summary: AlertSummary, suppressedSinceLast: number): AlertMail {
+export function buildAlertMail(
+  summary: AlertSummary,
+  suppressedSinceLast: number,
+  options: AlertMailOptions = {},
+): AlertMail {
   const detail = truncate(stripAlertPrefix(summary.message), MAX_SUBJECT_DETAIL_LENGTH)
   const subject = `${ALERT_MAIL_SUBJECT_PREFIX} ${detail.length > 0 ? detail : summary.alertCode}`
   const { orderNumber, requestId, ...rest } = summary.fields
   const extra = Object.entries(rest).map(([key, value]) => `${key}: ${String(value)}`)
   const filter = `@alertCode:${summary.alertCode}`
+  const orderUrl = orderAdminUrl(options.serverUrl, summary.fields.orderId)
+  const invoiceFailure = summary.alertCode === INVOICE_FINAL_FAILURE_ALERT_CODE
 
   const lines: string[] = [
     'Riasztás érkezett a Kineticare rendszeréből.',
@@ -180,10 +216,12 @@ export function buildAlertMail(summary: AlertSummary, suppressedSinceLast: numbe
     ...(orderNumber !== undefined ? [`Rendelésszám: ${String(orderNumber)}`] : []),
     ...(requestId !== undefined ? [`Kérésazonosító: ${String(requestId)}`] : []),
     ...(extra.length > 0 ? [`További adatok: ${extra.join(', ')}`] : []),
+    ...(orderUrl !== null ? [`A rendelés az adminban: ${orderUrl}`] : []),
     ...(suppressedSinceLast > 0
       ? ['', `Az előző levél óta még ${String(suppressedSinceLast)} alkalommal jelentkezett.`]
       : []),
     '',
+    ...(invoiceFailure ? [`Teendő: ${INVOICE_FINAL_FAILURE_TEENDO}`] : []),
     `Részletek: a Railway naplójában (Kineticare szolgáltatás, Logs fül) ezzel a szűrővel: ${filter}`,
     `Teendő: a tulajdonosi kézikönyv riasztási fejezete kódonként leírja (${ALERT_RUNBOOK_PATH}).`,
     '',
@@ -201,7 +239,15 @@ export function buildAlertMail(summary: AlertSummary, suppressedSinceLast: numbe
       : []),
     ...(requestId !== undefined ? [`<br>Kérésazonosító: ${escapeHtml(String(requestId))}`] : []),
     ...(extra.length > 0 ? [`<br>További adatok: ${escapeHtml(extra.join(', '))}`] : []),
+    ...(orderUrl !== null
+      ? [
+          `<br>A rendelés az adminban: <a href="${escapeHtml(orderUrl)}">${escapeHtml(orderUrl)}</a>`,
+        ]
+      : []),
     '</p>',
+    ...(invoiceFailure
+      ? [`<p><strong>Teendő:</strong> ${escapeHtml(INVOICE_FINAL_FAILURE_TEENDO)}</p>`]
+      : []),
     ...(suppressedSinceLast > 0
       ? [`<p>Az előző levél óta még ${String(suppressedSinceLast)} alkalommal jelentkezett.</p>`]
       : []),

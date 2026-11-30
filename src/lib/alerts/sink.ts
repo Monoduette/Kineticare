@@ -116,6 +116,8 @@ export interface AlertSinkDeps {
   readonly now?: () => number
   /** A PostHog-eseménybe írt környezetnév (pl. production). */
   readonly environment?: string
+  /** A nyilvános gyökér-URL a levél rendelés-linkjéhez (például https://kineticare.hu). */
+  readonly serverUrl?: string
 }
 
 export interface AlertSinkHandle {
@@ -250,7 +252,7 @@ export function createAlertSink(deps: AlertSinkDeps): AlertSinkHandle {
     mailTimestamps.push(nowMs)
     const suppressed = suppressedByIdentity.get(mailIdentity) ?? 0
     suppressedByIdentity.delete(mailIdentity)
-    const mail = buildAlertMail(summary, suppressed)
+    const mail = buildAlertMail(summary, suppressed, { serverUrl: deps.serverUrl ?? null })
     let result: SendResult
     try {
       result = await deps.sendMail({
