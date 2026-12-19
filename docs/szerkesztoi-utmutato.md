@@ -621,7 +621,9 @@ A **kurzusoknál** (Webshop → Kurzusok) a vásárló akkor látja a kurzust, h
 közzétett változatban a **„Megjelenés a weboldalon”** mező értéke
 **„Közzétéve”**. Hogy most hol tart, azt a szerkesztő jobb oldalán legfelül az
 **Állapot** doboz mondja meg (például **Élő**, **Élő, csak linkkel**,
-**Élesítésre kész**, **Hiányzik: árazás**), és a lap tetején is ez a címke áll.
+**Archivált**, **Élesítésre kész**, **Teendő: árazás**), és a lap tetején is
+ez a címke áll. Nem élő kurzusnál alatta ez áll: **„A vásárlók még nem
+látják. Még 2 teendő van hátra.”**
 
 - Nem élő kurzusnál az Állapot dobozban az **„Élesítem a boltban”** gomb egy
   lépésben közzéteszi a kurzust, és a „Megjelenés a weboldalon” mezőt
@@ -630,24 +632,42 @@ közzétett változatban a **„Megjelenés a weboldalon”** mező értéke
   (**„Előbb a teendők: még 2 nyitott.”**). Témakurzust a munkatárs is
   élesíthet, minden más kurzust csak a tulajdonos; munkatársként ott ez áll a
   gomb alatt: **„Ezt a kurzust a tulajdonos élesíti.”**
+- Sikeres élesítés után a doboz kiírja: **„Élesítve: a vásárlók most már
+  látják.”** Ha nem sikerült, ez áll ott: **„Nem sikerült élesíteni.”** Ha
+  egy mező hibás, a doboza kinyílik, és a hiba a mező alatt olvasható.
 - Élő kurzusnál, ha módosítottál valamit, a gomb **„Módosítások
   közzététele”**. Ha nincs közzé nem tett módosítás, az Előnézet mellett a
-  **„Megnyitom a weboldalon”** link áll.
+  **„Megnyitom a weboldalon”** gomb áll.
+- **Archivált** kurzus: a meglévő vásárlók tovább nézik, de új vásárló nem
+  veheti meg, és a kurzuslistában sem látszik. A módosításait a
+  **„Módosítások közzététele”** gomb élesíti, az archivált állapot marad. Ha
+  újra árulni szeretnéd, az **„Élesítem a boltban”** gomb ott is megvan,
+  másodlagos gombként.
+- Ha az állapotot nem sikerült betölteni, a doboz ezt írja: **„Az állapotot
+  nem sikerült betölteni.”** Ilyenkor csak az **„Újrapróbálom”** gomb áll
+  ott, élesíteni nem lehet.
+- Keskeny képernyőn (telefonon, kis ablakban) az Állapot doboz a mezők alá
+  kerül. Ilyenkor a lap tetején, a címke mellett az **„Állapot és
+  élesítés”** link egyenesen odavisz.
 - Ha a még nem élő kurzusra már közzétett blogbejegyzés mutat, sárga doboz
   szól: **„1 közzétett blogbejegyzés már ide mutat”**. Amíg nem élesíted, az
-  olvasók hibaoldalt kapnak a linken.
+  olvasók hibaoldalt kapnak a linken. A blogbejegyzés szerkesztőjében is
+  sárga doboz figyelmeztet, ha a bejegyzés nem élő vagy a szemetesben lévő
+  kurzusra mutat.
 - A **Hol látszik** doboz megmondja, hogy a kurzus a kurzuslistában látszik,
   csak linkkel érhető el, vagy még sehol; melyik teljes program része; és mi
   a teljes webcíme.
 
-> Elrejteni vagy levenni később is lehet: a **„Rejtett kurzus”** pipa és a
-> „Megjelenés a weboldalon” mező az oldalsávban, az Állapot doboz alatt van.
+> Elrejteni később is lehet: a **„Rejtett kurzus”** pipa az **Ár és
+> hozzáférés** dobozban van. A „Megjelenés a weboldalon” mező az oldalsávban,
+> az Állapot doboz alatt áll. A tulajdonos minden kurzusnál látja, a
+> munkatárs a témakurzusoknál.
 
-A bal oldalon a mezők egymás alatti dobozokban állnak: **Alapadatok**, **Ár és
-hozzáférés**, **Kurzusoldal**, **Tananyag** (a fejlécében például „4 modul ·
-11 lecke”) és **Ritkán kell** (belső azonosító, kategória, haladás). A doboz
-címére kattintva nyitod és csukod; a Tananyag és a Ritkán kell alapból csukva
-van.
+A bal oldalon a mezők egymás alatti dobozokban állnak: **Alapadatok** (benne
+a kategória), **Ár és hozzáférés**, **Kurzusoldal**, **Tananyag** (a
+fejlécében például „4 modul · 11 lecke”) és **Ritkán kell** (belső
+azonosító, haladás). A doboz címére kattintva nyitod és csukod; a Tananyag és
+a Ritkán kell alapból csukva van.
 
 ---
 
@@ -865,6 +885,13 @@ leckéket”** gombot; a szerkesztő utána újratölt, és kiírja, hány lecke
 be. Mentetlen módosítás mellett a gomb nem nyomható (**„Előbb mentsd el a
 változtatásokat.”**), mert a hozzáadás a mentett változatot bővíti. Leckét
 kivenni a megszokott módon, a Tananyag dobozban lehet.
+
+**Ha a témakurzus túl sok leckét tartalmaz.** A témakurzus a teljes program
+egy része, nem a másolata. Ha minden leckéje benne van, vagy legalább annyi
+sora van, mint a programnak, a **Teendők** dobozban a **„Témakurzus
+leckéi”** sor nyitott, és kiírja, mi a gond. Ilyenkor a témakurzus nem
+élesíthető: vegyél ki leckét a **Tananyag** dobozban, vagy vedd ki a teljes
+programot a **„Teljes program, amelynek része”** mezőből.
 
 **Ki mit intéz.** A jobb oldali **Teendők** doboz sorolja fel, mi kész és mi
 nyitott (például „5/7 kész”). A nyitott sor alatt az ugrógomb (például
