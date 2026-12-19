@@ -138,10 +138,6 @@ Ezekhez nem nyúlunk, amíg a tulajdonos nem dönt:
   kattintások): vagy linkké válnak, vagy keret nélküli szöveg lesz belőlük
   (az elemzés B4 pontja). Ma vezérlőnek látszanak, de nem azok, ezért nyomott
   állapotot sem kaptak.
-- a munkatárs közzéteheti a teljes program (egy élő, nem témakurzus)
-  módosításait: az admin-átalakítás próbáján a #1 programon mérve
-  (2026-12-19). Szándékos-e ez a jogosultság? Csak a tulajdonos dönthet
-  (`CLAUDE.md`, TILOS ZÓNÁK 4.).
 
 ### 5. Dependabot
 
