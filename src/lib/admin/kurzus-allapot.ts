@@ -1,0 +1,111 @@
+import type { EditorialCheck } from '../../components/admin/course-editorial-checklist'
+
+/**
+ * Egy kurzus EGYETLEN, szerkesztőnek szóló állapota: a Kurzusok lista pöttye
+ * és felirata, a szerkesztő fejléce és oldalsávja is ezt mondja ki (WCAG 2.2
+ * SC 3.2.4, egy fogalom, egy név).
+ *
+ * Miért kell: a lapon ma két „állapot” él. A Payload `_status` mezője („Állapot:
+ * Közzétéve”) csak a szerkesztői változatról szól, a bolt viszont a KÖZZÉTETT
+ * sor `status` mezőjét nézi (src/lib/courses.ts). Így fordulhatott elő, hogy
+ * egy kurzus „Közzétéve” feliratot mutatott, a vevők mégsem látták, és egy cikk
+ * már rá mutatott. Ez a függvény a vevő szemszögéből dönt: az `elo` bemenet a
+ * KÖZZÉTETT sor, nem az űrlap piszkozata.
+ *
+ * Források: NN/g, Visibility of System Status
+ * (https://www.nngroup.com/articles/visibility-system-status/); GOV.UK Task
+ * list, a feladat állapota szöveggel
+ * (https://design-system.service.gov.uk/components/task-list/).
+ */
+
+export type KurzusAllapotKod =
+  'elo' | 'elo-linkkel' | 'archivalt' | 'elesitesre-kesz' | 'hianyzik' | 'ures'
+
+/** A jelölés tónusa: a szín mellett a felirat is hordozza a jelentést (WCAG 1.4.1). */
+export type KurzusAllapotTonus = 'siker' | 'info' | 'figyelem' | 'semleges'
+
+export interface KurzusAllapot {
+  kod: KurzusAllapotKod
+  /** Rövid felirat a pötty vagy a címke mellé, például „Élő, csak linkkel”. */
+  cimke: string
+  /** Egy mondat arról, mit lát most a vevő. */
+  mondat: string
+  tonus: KurzusAllapotTonus
+  /** A még nyitott teendők, a „publish” sor nélkül (az maga az élesítés). */
+  nyitott: EditorialCheck[]
+}
+
+export interface KurzusAllapotBemenet {
+  /** A KÖZZÉTETT sor `status` és `unlisted` mezője; `null`, ha nincs közzétett sor. */
+  elo: { status: unknown; unlisted: unknown } | null
+  /** A courseEditorialChecklist(...).items a legutóbbi (piszkozat) változatra. */
+  teendok: readonly EditorialCheck[]
+  /** Igaz, ha a sor cím nélküli, üres piszkozat (például a félbehagyott „Új kurzus”). */
+  ures: boolean
+}
+
+/** Az élesítés maga nem teendő: a „publish” sor kimarad a nyitott listából. */
+const ELESITES_KULCS = 'publish'
+
+export function kurzusAllapot({ elo, teendok, ures }: KurzusAllapotBemenet): KurzusAllapot {
+  const nyitott = teendok.filter((item) => !item.ready && item.key !== ELESITES_KULCS)
+
+  if (elo?.status === 'published') {
+    return elo.unlisted === true
+      ? {
+          kod: 'elo-linkkel',
+          cimke: 'Élő, csak linkkel',
+          mondat: 'A vevők linkkel megnyitják és megvehetik, a kurzuslistában nem látszik.',
+          tonus: 'siker',
+          nyitott,
+        }
+      : {
+          kod: 'elo',
+          cimke: 'Élő',
+          mondat: 'A vevők látják a kurzuslistában, és megvehetik.',
+          tonus: 'siker',
+          nyitott,
+        }
+  }
+
+  if (elo?.status === 'archived') {
+    return {
+      kod: 'archivalt',
+      cimke: 'Archivált',
+      mondat: 'Levéve az oldalról, a vevők nem látják.',
+      tonus: 'semleges',
+      nyitott,
+    }
+  }
+
+  if (ures) {
+    return {
+      kod: 'ures',
+      cimke: 'Üres piszkozat',
+      mondat: 'Még nincs benne semmi, a vevők nem látják.',
+      tonus: 'semleges',
+      nyitott,
+    }
+  }
+
+  if (nyitott.length === 0) {
+    return {
+      kod: 'elesitesre-kesz',
+      cimke: 'Élesítésre kész',
+      mondat: 'Minden megvan, de a vevők még nem látják.',
+      tonus: 'info',
+      nyitott,
+    }
+  }
+
+  return {
+    kod: 'hianyzik',
+    cimke: `Hiányzik: ${nyitott[0].label.toLocaleLowerCase('hu')}`,
+    mondat:
+      nyitott.length === 1
+        ? 'A vevők még nem látják. Előbb ez az egy teendő kell.'
+        : `A vevők még nem látják. Előbb ${nyitott.length} teendő kell.`,
+    tonus: 'figyelem',
+    nyitott,
+  }
+}
