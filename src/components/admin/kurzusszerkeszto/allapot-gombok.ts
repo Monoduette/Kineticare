@@ -49,6 +49,11 @@ export interface AllapotGombBemenet {
   statusIrhato: boolean
   /** A nyitott teendők száma. */
   nyitott: number
+  /**
+   * Az első nyitott teendő, amelyet a szerver közzétételkor is kikényszerít:
+   * ilyenkor élő kurzus módosításai sem tehetők közzé.
+   */
+  szerverTeendo: { label: string } | null
 }
 
 export function allapotGombok(be: AllapotGombBemenet): AllapotGombok {
@@ -66,7 +71,14 @@ export function allapotGombok(be: AllapotGombBemenet): AllapotGombok {
           : null,
   }
   const kozzetetel: AllapotGomb | null = be.vanModositas
-    ? { fajta: 'kozzetesz', tiltva: be.kozzeteheti ? null : TULAJDONOS_TESZI_KOZZE }
+    ? {
+        fajta: 'kozzetesz',
+        tiltva: !be.kozzeteheti
+          ? TULAJDONOS_TESZI_KOZZE
+          : be.szerverTeendo !== null
+            ? `Előbb ez a teendő: ${be.szerverTeendo.label.toLocaleLowerCase('hu')}.`
+            : null,
+      }
     : null
   if (be.kod === 'elo' || be.kod === 'elo-linkkel') {
     return { elsodleges: kozzetetel, masodlagos: null }

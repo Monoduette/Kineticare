@@ -640,9 +640,9 @@ látják. Még 2 teendő van hátra.”**
   **„Megnyitom a weboldalon”** gomb áll.
 - **Archivált** kurzus: a meglévő vásárlók tovább nézik, de új vásárló nem
   veheti meg, és a kurzuslistában sem látszik. A módosításait a
-  **„Módosítások közzététele”** gomb élesíti, az archivált állapot marad. Ha
-  újra árulni szeretnéd, az **„Élesítem a boltban”** gomb ott is megvan,
-  másodlagos gombként.
+  **„Módosítások közzététele”** gomb teszi közzé, az archivált állapot marad.
+  Ha újra árulni szeretnéd, az **„Élesítem a boltban”** gomb ott is megvan,
+  másodlagos gombként (a tulajdonosnak, témakurzuson a munkatársnak is).
 - Ha az állapotot nem sikerült betölteni, a doboz ezt írja: **„Az állapotot
   nem sikerült betölteni.”** Ilyenkor csak az **„Újrapróbálom”** gomb áll
   ott, élesíteni nem lehet.

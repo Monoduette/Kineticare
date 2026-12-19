@@ -20,6 +20,7 @@ const alap: AllapotGombBemenet = {
   kozzeteheti: true,
   statusIrhato: true,
   nyitott: 0,
+  szerverTeendo: null,
 }
 
 const elesit = (tiltva: string | null = null) => ({ fajta: 'elesit' as const, tiltva })
@@ -58,6 +59,11 @@ describe('allapotGombok', () => {
       'közzétételi jog nélkül a tulajdonos teszi közzé',
       { kod: 'elo', vanModositas: true, kozzeteheti: false },
       { elsodleges: kozzetesz(TULAJDONOS_TESZI_KOZZE), masodlagos: null },
+    ],
+    [
+      'élő kurzuson a szerver által is kikényszerített teendő a közzétételt is tiltja',
+      { kod: 'elo', vanModositas: true, szerverTeendo: { label: 'Témakurzus leckéi' } },
+      { elsodleges: kozzetesz('Előbb ez a teendő: témakurzus leckéi.'), masodlagos: null },
     ],
     [
       'archivált, módosítással: közzététel, mellette másodlagosan élesítés',

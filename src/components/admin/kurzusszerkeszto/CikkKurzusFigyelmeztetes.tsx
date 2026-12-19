@@ -2,7 +2,7 @@
 
 import { ExternalLinkIcon, useConfig, useDocumentInfo, useFormFields } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
-import type { JSX } from 'react'
+import { useEffect, useRef, type JSX } from 'react'
 
 import {
   ajanloCelja,
@@ -77,20 +77,31 @@ function relacioId(ertek: unknown): number | null {
   return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
-/** A bejegyzés közzétett változatának tartalma (csak ha van közzétett változat). */
+/**
+ * A bejegyzés közzétett változatának tartalma (csak ha van közzétett változat).
+ * A Payload mentéskor nem tölti újra a lapot, ezért minden új mentés után újra
+ * lekérjük: egy újabb közzététel kicserélheti a közzétett tartalmat.
+ */
 function useKozzetettTartalom(): unknown {
-  const { id, collectionSlug, hasPublishedDoc } = useDocumentInfo()
+  const { id, collectionSlug, hasPublishedDoc, savedDocumentData } = useDocumentInfo()
   const {
     config: {
       routes: { api },
     },
   } = useConfig()
   const params = new URLSearchParams({ depth: '0', draft: 'false', 'select[content]': 'true' })
-  const { allapot } = useApiLekeres(
+  const { allapot, frissit } = useApiLekeres(
     hasPublishedDoc && (typeof id === 'number' || typeof id === 'string')
       ? formatAdminURL({ apiRoute: api, path: `/${collectionSlug}/${id}?${params.toString()}` })
       : null,
   )
+  const mentve = savedDocumentData?.updatedAt
+  const elozoMentes = useRef(mentve)
+  useEffect(() => {
+    if (elozoMentes.current === mentve) return
+    elozoMentes.current = mentve
+    void frissit()
+  }, [mentve, frissit])
   return allapot.tipus === 'kesz' && typeof allapot.adat === 'object' && allapot.adat !== null
     ? (allapot.adat as { content?: unknown }).content
     : null

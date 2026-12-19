@@ -47,9 +47,9 @@ import './kurzuslista.css'
  * Adat: a lekérdezések a bejelentkezett felhasználó jogaival futnak
  * (`overrideAccess: false`), tehát a munkatárs ugyanazt látja, mint a Payload
  * alap listájában. A cím, a teendők és az ár a legutóbbi (piszkozat)
- * változatból jön, az állapot a fő sor `status` és `unlisted` mezőjéből: a
- * bolt pontosan ezt a kettőt olvassa (src/app/(frontend)/kurzusok/page.tsx,
- * DISCOVERABLE_COURSES_WHERE). A `?szuro=` és a `?kurzus=` csak a már
+ * változatból jön, az állapot a fő sor `_status`, `status` és `unlisted`
+ * mezőjéből, ahogy a bolt is (vasarloiSor: a bolt olvasási joga csak a
+ * `_status: 'published'` sort adja ki; DISCOVERABLE_COURSES_WHERE). A `?szuro=` és a `?kurzus=` csak a már
  * jogosultsággal lekért sorok közül választ, lekérdezésbe nem kerül.
  *
  * Ha legalább egy kurzusoldal nem nyílik meg az olvasónak, egy további

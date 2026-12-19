@@ -1,6 +1,7 @@
 'use client'
 
 import { useConfig, useDocumentInfo, useFormFields } from '@payloadcms/ui'
+import { useCallback } from 'react'
 import { formatAdminURL, reduceFieldsToValues } from 'payload/shared'
 
 import {
@@ -92,9 +93,14 @@ export function useKozzetettKurzus(): {
  * `maxDepth: 0` (src/fields/course-family.ts), a kapcsolat ezért csak
  * azonosítót ad; a sorok külön, a felhasználó jogosultságával futó
  * listakérésből jönnek. A témakurzus élesítésének őre a programok fő sorával
- * méri össze a leckéket, ezért `draft=false`. Betöltés vagy hiba alatt null.
+ * méri össze a leckéket, ezért `draft=false`. Betöltés vagy hiba alatt a
+ * `sorok` null.
  */
-function useProgramSorok(idk: readonly number[]): ProgramSor[] | null {
+function useProgramSorok(idk: readonly number[]): {
+  tipus: Lekeres['tipus']
+  sorok: ProgramSor[] | null
+  frissit: () => Promise<Lekeres>
+} {
   const {
     config: {
       routes: { api },
@@ -114,18 +120,21 @@ function useProgramSorok(idk: readonly number[]): ProgramSor[] | null {
     idk.length === 0
       ? null
       : formatAdminURL({ apiRoute: api, path: `/products?${params.toString()}` })
-  const { allapot } = useApiLekeres(url)
-  if (url === null) return []
-  if (allapot.tipus !== 'kesz' || !rekord(allapot.adat) || !Array.isArray(allapot.adat.docs))
-    return null
-  return allapot.adat.docs.filter(
+  const { allapot, frissit } = useApiLekeres(url)
+  if (url === null) return { tipus: 'kesz', sorok: [], frissit }
+  if (allapot.tipus !== 'kesz') return { tipus: allapot.tipus, sorok: null, frissit }
+  if (!rekord(allapot.adat) || !Array.isArray(allapot.adat.docs)) {
+    return { tipus: 'hiba', sorok: null, frissit }
+  }
+  const sorok = allapot.adat.docs.filter(
     (doc): doc is ProgramSor => rekord(doc) && typeof doc.id === 'number',
   )
+  return { tipus: 'kesz', sorok, frissit }
 }
 
 /** A teljes programok közzétett címe. */
 export function useProgramNevek(idk: readonly number[]): string[] {
-  return (useProgramSorok(idk) ?? [])
+  return (useProgramSorok(idk).sorok ?? [])
     .map((sor) => szoveg(sor.displayTitle) ?? szoveg(sor.sku))
     .filter((nev): nev is string => nev !== null)
 }
@@ -133,14 +142,6 @@ export function useProgramNevek(idk: readonly number[]): string[] {
 /** Cím nélküli üres piszkozat (a félbehagyott „Új kurzus”). */
 function ures(product: Partial<Product>): boolean {
   return ![product.displayTitle, product.sku].some((ertek) => szoveg(ertek) !== null)
-}
-
-/**
- * A vásárló szemszögéből élő sor: a még soha közzé nem tett fő sor
- * (`_status: 'draft'`) a létrehozáskori adatot hordozza, nem élő változatot.
- */
-export function eloSor(sor: KozzetettSor | null): KozzetettSor | null {
-  return vasarloiSor(sor)
 }
 
 export interface KurzusAllapotAdat {
@@ -156,12 +157,24 @@ export interface KurzusAllapotAdat {
 export function useKurzusAllapot(): KurzusAllapotAdat {
   const fields = useFormFields(([mezok]) => mezok)
   const product = reduceFieldsToValues(fields, true) as Partial<Product>
-  const { allapot: kozzetett, frissit } = useKozzetettKurzus()
-  const szulok = useProgramSorok(parentCourseIdsOf(product)) ?? undefined
-  const items = courseEditorialChecklist(product, new Date(), szulok).items
+  const { allapot: kozzetettSorAllapot, frissit: sortFrissit } = useKozzetettKurzus()
+  const programok = useProgramSorok(parentCourseIdsOf(product))
+  const { frissit: programokatFrissit } = programok
+  const items = courseEditorialChecklist(product, new Date(), programok.sorok ?? undefined).items
+  // A témakurzus lefedettség-teendője a programok sorából jön: amíg azok nem
+  // ismertek, az állapot sem az (különben a hiányzó teendő miatt „kész”-nek
+  // látszana, amit a szerver élesítéskor elutasít).
+  const kozzetett: KozzetettAllapot =
+    kozzetettSorAllapot.tipus === 'kesz' && programok.tipus !== 'kesz'
+      ? { tipus: programok.tipus }
+      : kozzetettSorAllapot
+  const frissit = useCallback(async (): Promise<Lekeres> => {
+    const [sor] = await Promise.all([sortFrissit(), programokatFrissit()])
+    return sor
+  }, [sortFrissit, programokatFrissit])
   const allapot =
     kozzetett.tipus === 'kesz'
-      ? kurzusAllapot({ elo: eloSor(kozzetett.sor), teendok: items, ures: ures(product) })
+      ? kurzusAllapot({ elo: vasarloiSor(kozzetett.sor), teendok: items, ures: ures(product) })
       : null
   return {
     kozzetett,

@@ -30,8 +30,8 @@ import { allapotGombok, type AllapotGomb, type GombFajta } from './allapot-gombo
 import { useApiLekeres } from './api-lekeres'
 import { kartyaMegnyitasa } from './KartyaCim'
 import { ALLAPOT_CEL } from './KurzusFejlec'
+import { vasarloiSor } from '../../../lib/admin/kurzus-allapot'
 import {
-  eloSor,
   kozzetettSor,
   useKurzusAllapot,
   useProgramNevek,
@@ -90,6 +90,13 @@ const NEM_SIKERULT: Record<GombFajta, string> = {
 }
 
 /** Írhatja-e a felhasználó a mezőt (a Payload sanitizált docPermissions alakja). */
+/**
+ * A teendők közül ezeket a szerver is kikényszeríti közzétételkor (a családőr
+ * lefedettség-szabálya és a „- Copy” végű belső azonosító), ezért élő kurzus
+ * módosításainak közzétételét is tiltják.
+ */
+const SZERVER_TEENDOK = new Set(['program-coverage', 'copy-marker'])
+
 export function mezoIrhato(
   jogok: SanitizedDocumentPermissions | undefined,
   mezo: string,
@@ -241,7 +248,7 @@ function HolLatszik({
   id: number
   slug: unknown
 }): JSX.Element {
-  const elo = eloSor(sor)
+  const elo = vasarloiSor(sor)
   const lathato =
     elo?.status === 'published'
       ? elo.unlisted === true
@@ -346,8 +353,14 @@ export function KurzusAllapotPanel(): JSX.Element {
     setFolyamatban(fajta)
     setHiba(null)
     setSiker('')
-    const elotte = sor?.updatedAt
     try {
+      // A fő sor friss állapota közvetlenül a küldés előtt: ha közben más lapon
+      // változott, a válasz nélküli ágban nem ez a változás számít sikernek.
+      const elotteLekeres = await frissit()
+      const elotte =
+        elotteLekeres.tipus === 'kesz'
+          ? kozzetettSor(elotteLekeres.adat)?.updatedAt
+          : sor?.updatedAt
       const eredmeny = await submit({
         action: formatAdminURL({
           apiRoute: api,
@@ -399,7 +412,7 @@ export function KurzusAllapotPanel(): JSX.Element {
     }
   }, [hiba, hibaDoboz])
 
-  const elo = eloSor(sor)?.status === 'published'
+  const elo = vasarloiSor(sor)?.status === 'published'
   // A Payload számlálója a munkameneten belül nem mindig nő: az autosave csak
   // az első automatikus mentésnél lépteti, a Ctrl+S piszkozat-mentése soha
   // (@payloadcms/ui Autosave és PublishButton). A legutóbb mentett változat
@@ -413,6 +426,7 @@ export function KurzusAllapotPanel(): JSX.Element {
     kozzeteheti: hasPublishPermission === true,
     statusIrhato: mezoIrhato(docPermissions, 'status', docId === null ? 'create' : 'update'),
     nyitott: allapot?.nyitott.length ?? 0,
+    szerverTeendo: teendok.find((item) => !item.ready && SZERVER_TEENDOK.has(item.key)) ?? null,
   })
   const gombKattintas = (gomb: AllapotGomb) => (): void => {
     if (gomb.fajta === 'ujraprobal') void frissit()

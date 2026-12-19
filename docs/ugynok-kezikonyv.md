@@ -854,8 +854,9 @@ kurzusra már mutató közzétett blogbejegyzések és hogy hol látszik a
 kurzus. A lap teteje `courseEditorNotices` (`KurzusFelsoUzenetek.tsx`),
 a fejléc állapotcímkéje `KurzusFejlec.tsx`. Az állapot egyetlen forrása
 `src/lib/admin/kurzus-allapot.ts` (`kurzusAllapot`, `vasarloiSor`): a
-KÖZZÉTETT sor `status` és `unlisted` mezője dönt, nem a Payload
-`_status`-a; a szerkesztő és a lista ugyanezt hívja. A Lexical-linkek
+fő sor dönt: csak `_status: 'published'` mellett élő (mint a bolt olvasási
+joga), és akkor a `status` és az `unlisted` mezője mondja meg, mit lát a
+vásárló; a szerkesztő és a lista ugyanezt hívja. A Lexical-linkek
 kurzushivatkozásai és a kurzusoldal elérhetősége:
 `src/lib/admin/kurzus-hivatkozas.ts`.
 
