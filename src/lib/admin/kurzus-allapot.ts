@@ -1,4 +1,14 @@
 import type { EditorialCheck } from '../../components/admin/course-editorial-checklist'
+import {
+  lessonRefsOf,
+  lessonRowCount,
+  missingLessons,
+  topicCoversProgram,
+  topicCoversProgramMessage,
+  topicHasAllLessonsMessage,
+} from '../course-family'
+import { courseTitle } from '../courses'
+import type { Product } from '../../payload-types'
 
 /**
  * Egy kurzus EGYETLEN, szerkesztőnek szóló állapota: a Kurzusok lista pöttye
@@ -79,11 +89,16 @@ export function kurzusAllapot({ elo, teendok, ures }: KurzusAllapotBemenet): Kur
         }
   }
 
+  // Archivált: a kurzuslistából kimarad, nem vehető meg, a meglévő vásárló
+  // tovább nézi, és linkkel az oldala vásárlógomb nélkül megnyílik
+  // (src/lib/courses.ts ARCHIVED_COURSE_NOTE, src/access/courseContentRead.ts,
+  // src/app/(frontend)/kurzusok/[slug]/page.tsx).
   if (elo?.status === 'archived') {
     return {
       kod: 'archivalt',
       cimke: 'Archivált',
-      mondat: 'Levéve az oldalról, a vásárlók nem látják.',
+      mondat:
+        'A meglévő vásárlók tovább nézik. Új vásárló nem veheti meg, és a kurzuslistában sem látszik.',
       tonus: 'semleges',
       nyitott,
     }
@@ -109,14 +124,45 @@ export function kurzusAllapot({ elo, teendok, ures }: KurzusAllapotBemenet): Kur
     }
   }
 
+  // „Teendő: …”, nem „Hiányzik: …”: a sor lehet olyan is, amit ki kell venni
+  // (másolat-jelölés, kézzel írt ár, a teljes program minden leckéje).
   return {
     kod: 'hianyzik',
-    cimke: `Hiányzik: ${nyitott[0].label.toLocaleLowerCase('hu')}`,
-    mondat:
-      nyitott.length === 1
-        ? 'A vásárlók még nem látják. Előbb ez az egy teendő kell.'
-        : `A vásárlók még nem látják. Előbb ${nyitott.length} teendő kell.`,
+    cimke: `Teendő: ${nyitott[0].label.toLocaleLowerCase('hu')}`,
+    mondat: `A vásárlók még nem látják. Még ${nyitott.length} teendő van hátra.`,
     tonus: 'figyelem',
     nyitott,
   }
+}
+
+/** A teljes program fő sora, ahogy a témakurzus élesítése összeméri vele. */
+export type ProgramSor = Pick<Product, 'id' | 'sku' | 'displayTitle' | 'modules' | 'videos'>
+
+/**
+ * Lefedi-e a témakurzus a teljes programot: ugyanaz a két szabály, ugyanazzal
+ * a sorrenddel és üzenettel, mint a közzététel szerveroldali őréé
+ * (src/lib/course-family-guard.ts, `courseFamilyGuard`, az `if (live)` ág).
+ * Ha lefedi, a szerver üzenetét adja (a teendő részletszövege is ez), különben
+ * null. A szerkesztő és a Kurzusok lista így ugyanazt mondja, amit a szerver
+ * élesítéskor eldönt; a kettő egyezését a kurzus-allapot teszt a valódi őrrel
+ * méri.
+ *
+ * `szulok`: a témakurzus teljes programjainak fő sora (nem a piszkozatuk).
+ */
+export function temakurzusProgramLefedese(
+  temakurzus: Pick<Product, 'modules' | 'videos'>,
+  szulok: readonly ProgramSor[],
+): string | null {
+  const sorok = lessonRowCount(temakurzus)
+  const programSorai = topicCoversProgram({
+    topicLessons: sorok,
+    parentLessons: szulok.map((szulo) => lessonRowCount(szulo)),
+  })
+  if (programSorai !== null) return topicCoversProgramMessage(sorok, programSorai)
+  const leckek = lessonRefsOf(temakurzus)
+  const teljes = szulok.find((szulo) => {
+    const programLeckei = lessonRefsOf(szulo)
+    return programLeckei.length > 0 && missingLessons(programLeckei, leckek).length === 0
+  })
+  return teljes === undefined ? null : topicHasAllLessonsMessage(courseTitle(teljes))
 }

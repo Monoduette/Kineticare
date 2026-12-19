@@ -1756,17 +1756,13 @@ export interface User {
   collection: 'users';
 }
 /**
- * A megvásárolható kurzusok. Az árat és a közzétételt a tulajdonos állítja, témakurzusnál a munkatárs is. Az előnézet a mentett kurzusoldalt mutatja, tananyag-hozzáférést nem ad.
+ * A megvásárolható kurzusok. Az árat és az élesítést a tulajdonos állítja, témakurzusnál a munkatárs is. Az előnézet a mentett kurzusoldalt mutatja, tananyag-hozzáférést nem ad.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "products".
  */
 export interface Product {
   id: number;
-  /**
-   * Kimarad a listákból, ajánlókból és menükből, de linkkel megnyitható és megvásárolható. Ez nem hozzáférés-védelem.
-   */
-  unlisted?: boolean | null;
   /**
    * Ez dönti el, hogy a kurzus látszik-e a weboldalon. A változás a közzététellel lép életbe; a fenti „Élesítem a boltban” gomb ezt a mezőt is beállítja. Témakurzusnál a munkatárs is állíthatja, minden más kurzusnál csak a tulajdonos.
    */
@@ -1779,6 +1775,10 @@ export interface Product {
    * A kurzus linkjének vége, pl. a kineticare.hu/kurzusok/kezrehabilitacio-otthon címben a „kezrehabilitacio-otthon”. A kurzus címéből magától kitöltődik, ékezetek nélkül, kötőjelekkel; ha már foglalt, sorszám kerül a végére. Ha átírod, a régi link nem működik tovább.
    */
   slug?: string | null;
+  /**
+   * Kötelező. Ha nincs megfelelő, előbb hozd létre a Tartalom → Kategóriák alatt.
+   */
+  category: number | Category;
   /**
    * Ez dönti el, melyik célközönség felirata áll a kurzuskártyán és a kurzusoldalon: „Otthoni gyakorlóknak” vagy „Szakembereknek”. A Statisztika is e szerint csoportosít. Ha üresen marad, az otthoni csoportba kerül.
    */
@@ -1812,6 +1812,10 @@ export interface Product {
    */
   promoPriceHuf?: number | null;
   promoOriginalPriceHuf?: number | null;
+  /**
+   * Kimarad a listákból, ajánlókból és menükből, de linkkel megnyitható és megvásárolható. Ez nem hozzáférés-védelem.
+   */
+  unlisted?: boolean | null;
   /**
    * Csak témakurzusnál töltsd ki, és csak akkor, ha a témakurzus teljes anyaga benne van a kiválasztott programban. Aki a programot megvette, ezen az oldalon nem vásárlógombot lát, hanem a programja linkjét, és a pénztár sem engedi újra fizetni. Csak a tulajdonos állíthatja.
    */
@@ -2077,10 +2081,6 @@ export interface Product {
       }[]
     | null;
   /**
-   * Kötelező. Ha nincs megfelelő, előbb hozd létre a Tartalom → Kategóriák alatt.
-   */
-  category: number | Category;
-  /**
    * A kurzus egyedi azonosítója, két kurzusnak nem lehet ugyanaz. Ez áll a számlán, a rendeléseken, a vásárlási visszaigazoló e-mailben és a Barion fizetőoldalán (egy módosítás a következő vásárlástól látszik). A weboldalon a fenti „Kurzus címe” látszik, ha ki van töltve, különben ez az azonosító.
    */
   sku?: string | null;
@@ -2088,6 +2088,33 @@ export interface Product {
   createdAt: string;
   deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Témakörök a blogbejegyzésekhez és a kurzusokhoz.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  /**
+   * A kategória neve, ahogy az olvasó látja (pl. „Kézrehabilitáció").
+   */
+  title: string;
+  /**
+   * A lap linkjének vége, pl. a kineticare.hu/rolunk címben a „rolunk”. A címből magától kitöltődik, ékezetek nélkül, kötőjelekkel. Ha átírod, a régi link nem működik tovább.
+   */
+  slug: string;
+  /**
+   * Blogkategória a Tudástár cikkeihez, kurzuskategória a webshop termékeihez. A blog csak a blogkategóriákat mutatja.
+   */
+  type?: ('content' | 'product') | null;
+  /**
+   * Csak akkor töltsd ki, ha ez egy nagyobb témakör alkategóriája.
+   */
+  parent?: (number | null) | Category;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * PDF vagy kép. Csak a kijelölt kurzus jogosult vevői érik el, miután a kurzushoz vagy egy leckéhez csatoltad, és közzétetted a kurzust. Cseréhez tölts fel új fájlt.
@@ -2159,33 +2186,6 @@ export interface CourseFile {
       filename?: string | null;
     };
   };
-}
-/**
- * Témakörök a blogbejegyzésekhez és a kurzusokhoz.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  /**
-   * A kategória neve, ahogy az olvasó látja (pl. „Kézrehabilitáció").
-   */
-  title: string;
-  /**
-   * A lap linkjének vége, pl. a kineticare.hu/rolunk címben a „rolunk”. A címből magától kitöltődik, ékezetek nélkül, kötőjelekkel. Ha átírod, a régi link nem működik tovább.
-   */
-  slug: string;
-  /**
-   * Blogkategória a Tudástár cikkeihez, kurzuskategória a webshop termékeihez. A blog csak a blogkategóriákat mutatja.
-   */
-  type?: ('content' | 'product') | null;
-  /**
-   * Csak akkor töltsd ki, ha ez egy nagyobb témakör alkategóriája.
-   */
-  parent?: (number | null) | Category;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * A leadott rendelések és a fizetésük állapota. A rendeléseket a rendszer kezeli, kézzel ne módosítsd őket.
@@ -4098,10 +4098,10 @@ export interface CourseProgressSelect<T extends boolean = true> {
  * via the `definition` "products_select".
  */
 export interface ProductsSelect<T extends boolean = true> {
-  unlisted?: T;
   status?: T;
   displayTitle?: T;
   slug?: T;
+  category?: T;
   audience?: T;
   priceInHUFEnabled?: T;
   priceInHUF?: T;
@@ -4111,6 +4111,7 @@ export interface ProductsSelect<T extends boolean = true> {
   promoEnd?: T;
   promoPriceHuf?: T;
   promoOriginalPriceHuf?: T;
+  unlisted?: T;
   parentCourses?: T;
   inventory?: T;
   shortDescription?: T;
@@ -4218,7 +4219,6 @@ export interface ProductsSelect<T extends boolean = true> {
         status?: T;
         id?: T;
       };
-  category?: T;
   sku?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  Button,
   ExternalLinkIcon,
   useAuth,
   useConfig,
@@ -11,7 +12,7 @@ import {
 } from '@payloadcms/ui'
 import type { SanitizedDocumentPermissions } from 'payload'
 import { formatAdminURL } from 'payload/shared'
-import { useEffect, useId, useState, type JSX } from 'react'
+import { useEffect, useId, useRef, useState, type JSX } from 'react'
 
 import { hasOwnerRole } from '../../../access/roles'
 import {
@@ -25,9 +26,17 @@ import { OWNER_PENDING_LABEL, type EditorialCheck } from '../course-editorial-ch
 import { ElonezetGomb } from '../ElonezetGomb'
 import { readAdminOrigin } from '../MenuUnlistedLink'
 import { gyujtemenyMezoi, mezoHelye } from '../../editor/admin/SzekcioMegnyito'
+import { allapotGombok, type AllapotGomb, type GombFajta } from './allapot-gombok'
 import { useApiLekeres } from './api-lekeres'
 import { kartyaMegnyitasa } from './KartyaCim'
-import { eloSor, useKurzusAllapot, useProgramNevek, type KozzetettSor } from './kurzus-allapot-adat'
+import { ALLAPOT_CEL } from './KurzusFejlec'
+import {
+  eloSor,
+  kozzetettSor,
+  useKurzusAllapot,
+  useProgramNevek,
+  type KozzetettSor,
+} from './kurzus-allapot-adat'
 import './kurzusszerkeszto.css'
 
 /**
@@ -52,12 +61,33 @@ import './kurzusszerkeszto.css'
  *   https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols).
  * - Folyamat közben `aria-busy`, és a második kattintás nem indít új kérést
  *   (NN/g, Error Prevention, https://www.nngroup.com/articles/ten-usability-heuristics/).
+ * - Sikeres élesítés után a gomb eltűnik, ezért a fókusz az Állapot címére
+ *   kerül, és egy `role="status"` mondat kimondja az eredményt (WCAG 2.2 SC
+ *   2.4.3 és 4.1.3). Ha a Payload `submit` nem ad választ (hibás mezőnél és
+ *   400-as válasznál is így tér vissza), a közzétett sor újraolvasása dönt.
+ * - Melyik gomb áll itt, és miért tiltott: allapot-gombok.ts.
  */
 
-const ELESITES_FELIRAT = 'Élesítem a boltban'
-const KOZZETETEL_FELIRAT = 'Módosítások közzététele'
-const TULAJDONOS_ELESITI = 'Ezt a kurzust a tulajdonos élesíti.'
-const TULAJDONOS_TESZI_KOZZE = 'Ezt a kurzust a tulajdonos teszi közzé.'
+const FELIRAT: Record<GombFajta, string> = {
+  elesit: 'Élesítem a boltban',
+  kozzetesz: 'Módosítások közzététele',
+  ujraprobal: 'Újrapróbálom',
+}
+const FOLYAMATBAN: Record<GombFajta, string> = {
+  elesit: 'Élesítés folyamatban…',
+  kozzetesz: 'Közzététel folyamatban…',
+  ujraprobal: 'Betöltés folyamatban…',
+}
+const SIKER: Record<GombFajta, string> = {
+  elesit: 'Élesítve: a vásárlók most már látják.',
+  kozzetesz: 'A módosítások közzétéve.',
+  ujraprobal: '',
+}
+const NEM_SIKERULT: Record<GombFajta, string> = {
+  elesit: 'Nem sikerült élesíteni.',
+  kozzetesz: 'Nem sikerült közzétenni.',
+  ujraprobal: '',
+}
 
 /** Írhatja-e a felhasználó a mezőt (a Payload sanitizált docPermissions alakja). */
 export function mezoIrhato(
@@ -120,7 +150,7 @@ function Teendo({ item, isOwner }: { item: EditorialCheck; isOwner: boolean }): 
         {!item.ready && javithato && item.card ? (
           <button
             className="kc-a-link kc-teendo__ugras"
-            onClick={() => kartyaMegnyitasa(item.card ?? '')}
+            onClick={(event) => kartyaMegnyitasa(item.card ?? '', event.currentTarget)}
             type="button"
           >
             Ugrás {art ? `${art} ` : ''}„{item.card}” dobozhoz
@@ -218,7 +248,7 @@ function HolLatszik({
         ? 'Csak linkkel érhető el.'
         : 'Látszik a kurzuslistában.'
       : elo?.status === 'archived'
-        ? 'Sehol nem látszik, archiválva.'
+        ? 'A kurzuslistában nem látszik. Linkkel megnyílik, de vásárlógomb nélkül.'
         : 'Még sehol nem látszik.'
   const program = useProgramNevek(sor?.programIdk ?? []).join(' és ')
   const art = program ? hungarianDefiniteArticle(program) : null
@@ -241,6 +271,35 @@ function HolLatszik({
       </p>
       <p className="kc-allapotpanel__webcim">{webcim}</p>
     </section>
+  )
+}
+
+function GombElem({
+  gomb,
+  stilus,
+  folyamatban,
+  okId,
+  onClick,
+}: {
+  gomb: AllapotGomb
+  stilus: 'primary' | 'secondary'
+  folyamatban: boolean
+  okId: string
+  onClick: () => void
+}): JSX.Element {
+  return (
+    <button
+      aria-busy={folyamatban || undefined}
+      aria-describedby={gomb.tiltva ? okId : undefined}
+      aria-disabled={gomb.tiltva !== null || undefined}
+      className={`kc-a-button kc-a-button--${stilus}`}
+      onClick={() => {
+        if (gomb.tiltva === null) onClick()
+      }}
+      type="button"
+    >
+      {folyamatban ? FOLYAMATBAN[gomb.fajta] : FELIRAT[gomb.fajta]}
+    </button>
   )
 }
 
@@ -267,41 +326,62 @@ export function KurzusAllapotPanel(): JSX.Element {
   const modified = useFormModified()
   const { user } = useAuth<{ id: number | string; role?: string | null }>()
   const { kozzetett, frissit, allapot, teendok, product } = useKurzusAllapot()
-  const [folyamatban, setFolyamatban] = useState(false)
+  const [folyamatban, setFolyamatban] = useState<GombFajta | null>(null)
   // A sikertelen közzététel üzenete („Nem sikerült élesíteni.”), null, ha nincs.
   const [hiba, setHiba] = useState<string | null>(null)
+  const [siker, setSiker] = useState('')
   const hibasMezo = useFormFields(
     ([mezok]) => Object.entries(mezok).find(([, mezo]) => mezo.valid === false)?.[0] ?? null,
   )
   const okId = useId()
+  const masodlagosOkId = useId()
   const cimId = useId()
+  const cimRef = useRef<HTMLHeadingElement>(null)
   const isOwner = hasOwnerRole(user)
   const docId = typeof id === 'number' ? id : null
+  const sor = kozzetett.tipus === 'kesz' ? kozzetett.sor : null
 
-  const kozzetesz = async (elesit: boolean): Promise<void> => {
-    if (folyamatban || uploadStatus === 'uploading') return
-    setFolyamatban(true)
+  const kozzetesz = async (fajta: 'elesit' | 'kozzetesz'): Promise<void> => {
+    if (folyamatban !== null || uploadStatus === 'uploading') return
+    setFolyamatban(fajta)
     setHiba(null)
+    setSiker('')
+    const elotte = sor?.updatedAt
     try {
       const eredmeny = await submit({
         action: formatAdminURL({
           apiRoute: api,
           path: `/${collectionSlug}${docId === null ? '' : `/${docId}`}?depth=0`,
         }),
-        overrides: elesit
-          ? { _status: 'published', status: 'published' }
-          : { _status: 'published' },
+        overrides:
+          fajta === 'elesit'
+            ? { _status: 'published', status: 'published' }
+            : { _status: 'published' },
       })
-      if (eredmeny && eredmeny.res.status < 400) {
+      // A `submit` hibás mezőnél és 400-as válasznál is választ nélkül tér
+      // vissza (@payloadcms/ui dist/forms/Form/index.js): ilyenkor a közzétett
+      // sor dönt, átíródott-e (piszkozat mentése a fő sort nem írja).
+      const friss = await frissit()
+      const kimenet = eredmeny
+        ? eredmeny.res.status < 400
+          ? 'siker'
+          : 'hiba'
+        : friss.tipus !== 'kesz'
+          ? 'ismeretlen'
+          : kozzetettSor(friss.adat)?.updatedAt !== elotte
+            ? 'siker'
+            : 'hiba'
+      if (kimenet === 'siker') {
         setUnpublishedVersionCount(0)
         setMostRecentVersionIsAutosaved(false)
         setHasPublishedDoc(true)
-        frissit()
-      } else {
-        setHiba(elesit ? 'Nem sikerült élesíteni.' : 'Nem sikerült közzétenni.')
+        setSiker(SIKER[fajta])
+        cimRef.current?.focus()
+      } else if (kimenet === 'hiba') {
+        setHiba(NEM_SIKERULT[fajta])
       }
     } finally {
-      setFolyamatban(false)
+      setFolyamatban(null)
     }
   }
 
@@ -314,10 +394,11 @@ export function KurzusAllapotPanel(): JSX.Element {
         null)
       : null
   useEffect(() => {
-    if (hiba !== null && hibaDoboz !== null) kartyaMegnyitasa(hibaDoboz)
+    if (hiba !== null && hibaDoboz !== null && cimRef.current !== null) {
+      kartyaMegnyitasa(hibaDoboz, cimRef.current)
+    }
   }, [hiba, hibaDoboz])
 
-  const sor = kozzetett.tipus === 'kesz' ? kozzetett.sor : null
   const elo = eloSor(sor)?.status === 'published'
   // A Payload számlálója a munkameneten belül nem mindig nő: az autosave csak
   // az első automatikus mentésnél lépteti, a Ctrl+S piszkozat-mentése soha
@@ -325,31 +406,18 @@ export function KurzusAllapotPanel(): JSX.Element {
   // állapota viszont minden mentés után frissül (EditView onSave → setData).
   const vanModositas =
     modified || unpublishedVersionCount > 0 || savedDocumentData?._status === 'draft'
-  const nyitott = allapot?.nyitott.length ?? 0
-  const statusIrhato = mezoIrhato(docPermissions, 'status', docId === null ? 'create' : 'update')
-
-  // Melyik elsődleges gomb áll a sorban, és ha le van tiltva, miért.
-  const elsodleges: { felirat: string; elesit: boolean; ok: string | null } | null =
-    kozzetett.tipus === 'betoltes'
-      ? null
-      : kozzetett.tipus === 'hiba' || elo
-        ? vanModositas || kozzetett.tipus === 'hiba'
-          ? {
-              felirat: KOZZETETEL_FELIRAT,
-              elesit: false,
-              ok: hasPublishPermission ? null : TULAJDONOS_TESZI_KOZZE,
-            }
-          : null
-        : {
-            felirat: ELESITES_FELIRAT,
-            elesit: true,
-            ok:
-              !statusIrhato || !hasPublishPermission
-                ? TULAJDONOS_ELESITI
-                : nyitott > 0
-                  ? `Előbb a teendők: még ${nyitott} nyitott.`
-                  : null,
-          }
+  const { elsodleges, masodlagos } = allapotGombok({
+    betoltes: kozzetett.tipus,
+    kod: allapot?.kod ?? null,
+    vanModositas,
+    kozzeteheti: hasPublishPermission === true,
+    statusIrhato: mezoIrhato(docPermissions, 'status', docId === null ? 'create' : 'update'),
+    nyitott: allapot?.nyitott.length ?? 0,
+  })
+  const gombKattintas = (gomb: AllapotGomb) => (): void => {
+    if (gomb.fajta === 'ujraprobal') void frissit()
+    else void kozzetesz(gomb.fajta)
+  }
 
   const kesz = teendok.filter((item) => item.ready).length
   const webhely =
@@ -359,14 +427,14 @@ export function KurzusAllapotPanel(): JSX.Element {
 
   return (
     <div className="kc-allapotpanel">
-      <section aria-labelledby={cimId} className="kc-a-card kc-allapotpanel__doboz">
-        <h2 className="kc-allapotpanel__felirat" id={cimId}>
+      <section aria-labelledby={ALLAPOT_CEL} className="kc-a-card kc-allapotpanel__doboz">
+        <h2 className="kc-allapotpanel__felirat" id={ALLAPOT_CEL} ref={cimRef} tabIndex={-1}>
           Állapot
         </h2>
         {kozzetett.tipus === 'betoltes' ? (
           <p>Az állapot betöltése folyamatban.</p>
         ) : kozzetett.tipus === 'hiba' ? (
-          <p>Az állapotot nem sikerült betölteni. Töltsd újra az oldalt.</p>
+          <p>Az állapotot nem sikerült betölteni.</p>
         ) : allapot ? (
           <>
             <p>
@@ -375,44 +443,57 @@ export function KurzusAllapotPanel(): JSX.Element {
             <p>{allapot.mondat}</p>
           </>
         ) : null}
+        <p className="kc-allapotpanel__ok kc-allapotpanel__siker" role="status">
+          {siker}
+        </p>
         <div className="kc-allapotpanel__gombok">
           {elsodleges ? (
-            <button
-              aria-busy={folyamatban || undefined}
-              aria-describedby={elsodleges.ok ? okId : undefined}
-              aria-disabled={elsodleges.ok !== null || undefined}
-              className="kc-a-button kc-a-button--primary"
-              onClick={() => {
-                if (elsodleges.ok === null) void kozzetesz(elsodleges.elesit)
-              }}
-              type="button"
-            >
-              {folyamatban
-                ? elsodleges.elesit
-                  ? 'Élesítés folyamatban…'
-                  : 'Közzététel folyamatban…'
-                : elsodleges.felirat}
-            </button>
+            <GombElem
+              folyamatban={folyamatban === elsodleges.fajta}
+              gomb={elsodleges}
+              okId={okId}
+              onClick={gombKattintas(elsodleges)}
+              stilus="primary"
+            />
           ) : null}
           <ElonezetGomb />
           {webhely ? (
-            <a
+            <Button
               aria-label="Megnyitom a weboldalon (új lapon nyílik)"
-              className="kc-a-button kc-a-button--ghost"
-              href={webhely}
-              rel="noopener noreferrer"
-              target="_blank"
+              buttonStyle="secondary"
+              el="anchor"
+              icon={
+                <span aria-hidden="true">
+                  <ExternalLinkIcon />
+                </span>
+              }
+              iconPosition="right"
+              margin={false}
+              newTab
+              size="medium"
+              url={webhely}
             >
               Megnyitom a weboldalon
-              <span aria-hidden="true" className="kc-allapotpanel__ikon">
-                <ExternalLinkIcon />
-              </span>
-            </a>
+            </Button>
+          ) : null}
+          {masodlagos ? (
+            <GombElem
+              folyamatban={folyamatban === masodlagos.fajta}
+              gomb={masodlagos}
+              okId={masodlagosOkId}
+              onClick={gombKattintas(masodlagos)}
+              stilus="secondary"
+            />
           ) : null}
         </div>
-        {elsodleges?.ok ? (
+        {elsodleges?.tiltva ? (
           <p className="kc-allapotpanel__ok" id={okId}>
-            {elsodleges.ok}
+            {elsodleges.tiltva}
+          </p>
+        ) : null}
+        {masodlagos?.tiltva ? (
+          <p className="kc-allapotpanel__ok" id={masodlagosOkId}>
+            {masodlagos.tiltva}
           </p>
         ) : null}
         {hiba ? (
@@ -423,7 +504,7 @@ export function KurzusAllapotPanel(): JSX.Element {
               : 'Próbáld újra, vagy töltsd újra az oldalt.'}
           </p>
         ) : null}
-        {elsodleges?.elesit && elsodleges.ok !== TULAJDONOS_ELESITI ? (
+        {elsodleges?.fajta === 'elesit' && elsodleges.tiltva === null && hiba === null ? (
           <p className="kc-allapotpanel__kicsi">Később bármikor elrejtheted.</p>
         ) : null}
       </section>

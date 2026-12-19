@@ -11,16 +11,15 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react'
  * Minden csatoláskor újra lekér (más lapon közben változhatott), de egy már
  * futó kérést nem indít el kétszer: a közben kért frissítés a futó kérés után
  * fut le. Frissítés közben a korábbi válasz marad a helyén, így a felület nem
- * villog.
+ * villog. A frissítés ígérete a friss választ adja: a közzététel ebből dönti
+ * el, sikerült-e, ha a Payload `submit` nem ad választ.
  */
 
 export type Lekeres = { tipus: 'betoltes' } | { tipus: 'kesz'; adat: unknown } | { tipus: 'hiba' }
 
 const BETOLTES: Lekeres = { tipus: 'betoltes' }
 const tar = new Map<string, Lekeres>()
-const futo = new Set<string>()
-/** A futás közben kért frissítés: a futó kérés után még egyszer lekér. */
-const ujra = new Set<string>()
+const futo = new Map<string, Promise<Lekeres>>()
 const figyelok = new Set<() => void>()
 
 function feliratkozas(ertesit: () => void): () => void {
@@ -28,12 +27,7 @@ function feliratkozas(ertesit: () => void): () => void {
   return () => figyelok.delete(ertesit)
 }
 
-async function lekeres(url: string, frissites = false): Promise<void> {
-  if (futo.has(url)) {
-    if (frissites) ujra.add(url)
-    return
-  }
-  futo.add(url)
+async function letolt(url: string): Promise<Lekeres> {
   let eredmeny: Lekeres
   try {
     const valasz = await fetch(url, {
@@ -47,15 +41,29 @@ async function lekeres(url: string, frissites = false): Promise<void> {
         : { tipus: 'hiba' }
   } catch {
     eredmeny = { tipus: 'hiba' }
-  } finally {
-    futo.delete(url)
   }
   tar.set(url, eredmeny)
   figyelok.forEach((ertesit) => ertesit())
-  if (ujra.delete(url)) await lekeres(url, true)
+  return eredmeny
 }
 
-export function useApiLekeres(url: string | null): { allapot: Lekeres; frissit: () => void } {
+/**
+ * A válasz ígérete. Frissítésnél (`frissites`) a futó kérés után még egyszer
+ * lekér, mert a futó kérés a változás előtti állapotot láthatta.
+ */
+function lekeres(url: string, frissites = false): Promise<Lekeres> {
+  const fut = futo.get(url)
+  if (fut !== undefined) return frissites ? fut.then(() => lekeres(url, true)) : fut
+  const uj = letolt(url).finally(() => futo.delete(url))
+  futo.set(url, uj)
+  return uj
+}
+
+export function useApiLekeres(url: string | null): {
+  allapot: Lekeres
+  /** Újra lekér; az ígéret a friss választ adja (null URL-nél a betöltést). */
+  frissit: () => Promise<Lekeres>
+} {
   const allapot = useSyncExternalStore(
     feliratkozas,
     () => (url === null ? BETOLTES : (tar.get(url) ?? BETOLTES)),
@@ -64,8 +72,9 @@ export function useApiLekeres(url: string | null): { allapot: Lekeres; frissit: 
   useEffect(() => {
     if (url !== null) void lekeres(url)
   }, [url])
-  const frissit = useCallback(() => {
-    if (url !== null) void lekeres(url, true)
-  }, [url])
+  const frissit = useCallback(
+    () => (url === null ? Promise.resolve(BETOLTES) : lekeres(url, true)),
+    [url],
+  )
   return { allapot, frissit }
 }

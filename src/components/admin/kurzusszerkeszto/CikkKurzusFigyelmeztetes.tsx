@@ -1,6 +1,6 @@
 'use client'
 
-import { ExternalLinkIcon, useConfig, useFormFields } from '@payloadcms/ui'
+import { ExternalLinkIcon, useConfig, useDocumentInfo, useFormFields } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
 import type { JSX } from 'react'
 
@@ -24,6 +24,12 @@ import './kurzusszerkeszto.css'
  * - Hibaoldal: a kurzusoldal route-jának szabálya (kurzusOldalElerheto). Az
  *   Ajánlott kurzus doboza a nem felfedezhető kurzus helyett a kurzuslistára
  *   visz (ajanloCelja), ezt a mondat kimondja, és ott nincs hibaoldal.
+ * - Már közzétett bejegyzésnél a KÖZZÉTETT tartalom linkjeit is nézi: ha az
+ *   mutat a nem élő kurzusra, az olvasók most kapnak hibaoldalt, nem csak
+ *   közzététel után.
+ * - A szemetesben álló kurzus (`trash=true`, `deletedAt`) oldala sem nyílik
+ *   meg, a rá mutató belső link pedig a kész oldalon link nélkül marad
+ *   (src/components/lexical/serialize.tsx); erre is figyelmeztet.
  * - Tartós állapot, ezért `role="status"`, nem `alert` (WCAG 2.2 SC 4.1.3;
  *   MDN, alert role: csak sürgős, időérzékeny üzenethez,
  *   https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/alert_role).
@@ -33,6 +39,7 @@ import './kurzusszerkeszto.css'
 
 interface KurzusSor {
   id: number
+  torolt: boolean
   _status: unknown
   status: unknown
   unlisted: unknown
@@ -54,6 +61,7 @@ function kurzusSorok(adat: unknown): KurzusSor[] {
     return [
       {
         id: sor.id,
+        torolt: sor.deletedAt !== null && sor.deletedAt !== undefined,
         _status: sor._status,
         status: sor.status,
         unlisted: sor.unlisted,
@@ -69,6 +77,25 @@ function relacioId(ertek: unknown): number | null {
   return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
+/** A bejegyzés közzétett változatának tartalma (csak ha van közzétett változat). */
+function useKozzetettTartalom(): unknown {
+  const { id, collectionSlug, hasPublishedDoc } = useDocumentInfo()
+  const {
+    config: {
+      routes: { api },
+    },
+  } = useConfig()
+  const params = new URLSearchParams({ depth: '0', draft: 'false', 'select[content]': 'true' })
+  const { allapot } = useApiLekeres(
+    hasPublishedDoc && (typeof id === 'number' || typeof id === 'string')
+      ? formatAdminURL({ apiRoute: api, path: `/${collectionSlug}/${id}?${params.toString()}` })
+      : null,
+  )
+  return allapot.tipus === 'kesz' && typeof allapot.adat === 'object' && allapot.adat !== null
+    ? (allapot.adat as { content?: unknown }).content
+    : null
+}
+
 export function CikkKurzusFigyelmeztetes(): JSX.Element | null {
   const content = useFormFields(([fields]) => fields?.content?.value)
   const ctaCourse = useFormFields(([fields]) => fields?.ctaCourse?.value)
@@ -79,16 +106,16 @@ export function CikkKurzusFigyelmeztetes(): JSX.Element | null {
   } = useConfig()
 
   const hivatkozasok = kurzusHivatkozasok(content)
+  const kozzetettHivatkozasok = kurzusHivatkozasok(useKozzetettTartalom())
+  const mindegyik = [...hivatkozasok, ...kozzetettHivatkozasok]
   const ajanlottId = relacioId(ctaCourse)
   const idk = [
     ...new Set([
-      ...hivatkozasok.flatMap((h) => (h.kind === 'id' ? [h.id] : [])),
+      ...mindegyik.flatMap((h) => (h.kind === 'id' ? [h.id] : [])),
       ...(ajanlottId === null ? [] : [ajanlottId]),
     ]),
   ].sort((a, b) => a - b)
-  const slugok = [
-    ...new Set(hivatkozasok.flatMap((h) => (h.kind === 'slug' ? [h.slug] : []))),
-  ].sort()
+  const slugok = [...new Set(mindegyik.flatMap((h) => (h.kind === 'slug' ? [h.slug] : [])))].sort()
 
   let url: string | null = null
   if (idk.length > 0 || slugok.length > 0) {
@@ -97,8 +124,17 @@ export function CikkKurzusFigyelmeztetes(): JSX.Element | null {
       draft: 'false',
       limit: '0',
       pagination: 'false',
+      trash: 'true',
     })
-    for (const mezo of ['_status', 'status', 'unlisted', 'slug', 'displayTitle', 'sku']) {
+    for (const mezo of [
+      '_status',
+      'status',
+      'unlisted',
+      'slug',
+      'displayTitle',
+      'sku',
+      'deletedAt',
+    ]) {
       params.set(`select[${mezo}]`, 'true')
     }
     idk.forEach((id, index) => params.set(`where[or][0][id][in][${index}]`, String(id)))
@@ -109,17 +145,21 @@ export function CikkKurzusFigyelmeztetes(): JSX.Element | null {
   if (allapot.tipus !== 'kesz') return null
 
   const figyelmeztetesek = kurzusSorok(allapot.adat).flatMap((sor) => {
-    if (kurzusOldalElerheto(sor)) return []
-    const linkelve = hivatkozasok.some((h) => kurzusraMutat(h, { id: sor.id, slugok: [sor.slug] }))
-    const ajanlo = sor.id === ajanlottId ? ajanloCelja(sor) : null
+    if (!sor.torolt && kurzusOldalElerheto(sor)) return []
+    const ra = { id: sor.id, slugok: [sor.slug] }
+    const most = kozzetettHivatkozasok.some((h) => kurzusraMutat(h, ra))
+    const linkelve = most || hivatkozasok.some((h) => kurzusraMutat(h, ra))
+    // A szemetesben álló kurzust a Payload nem tölti be az ajánlóba: a doboz
+    // a kurzuslistára visz.
+    const ajanlo = sor.id === ajanlottId ? ajanloCelja(sor.torolt ? null : sor) : null
     if (!linkelve && ajanlo === null) return []
-    return [{ sor, linkelve, ajanlo }]
+    return [{ sor, most, linkelve, ajanlo }]
   })
   if (figyelmeztetesek.length === 0) return null
 
   return (
     <>
-      {figyelmeztetesek.map(({ sor, linkelve, ajanlo }) => {
+      {figyelmeztetesek.map(({ sor, most, linkelve, ajanlo }) => {
         const hibaoldal = linkelve || ajanlo === 'hibaoldal'
         return (
           <div
@@ -132,17 +172,30 @@ export function CikkKurzusFigyelmeztetes(): JSX.Element | null {
             role="status"
           >
             <p className="kc-admin-notice__cim">
-              <strong>Ez a kurzus még nem élő: „{sor.nev}”.</strong>
+              <strong>
+                {sor.torolt
+                  ? `Ez a kurzus a szemetesben van: „${sor.nev}”.`
+                  : `Ez a kurzus még nem élő: „${sor.nev}”.`}
+              </strong>
             </p>
-            {linkelve ? (
+            {most ? (
               <p className="kc-admin-notice__szoveg">
-                Ha most közzéteszed a blogbejegyzést, az olvasók hibaoldalt kapnak a tartalom
-                linkjén.
+                {sor.torolt
+                  ? 'A bejegyzés már közzétett, és a tartalma erre a kurzusra mutat, ezért a link most nem működik. Állítsd vissza a kurzust, vagy vedd ki a linket.'
+                  : 'A bejegyzés már közzétett, és a tartalma erre a kurzusra mutat, ezért az olvasók most hibaoldalt kapnak. Élesítsd a kurzust, vagy vedd ki a linket.'}
+              </p>
+            ) : linkelve ? (
+              <p className="kc-admin-notice__szoveg">
+                {sor.torolt
+                  ? 'Ha most közzéteszed a blogbejegyzést, a tartalom linkje nem fog működni. Állítsd vissza a kurzust, vagy vedd ki a linket.'
+                  : 'Ha most közzéteszed a blogbejegyzést, az olvasók hibaoldalt kapnak a tartalom linkjén.'}
               </p>
             ) : null}
             {ajanlo === 'kurzuslista' ? (
               <p className="kc-admin-notice__szoveg">
-                Az Ajánlott kurzus doboza addig a kurzuslistára visz, nem erre a kurzusra.
+                {sor.torolt
+                  ? 'Az Ajánlott kurzus doboza a kurzuslistára visz, nem erre a kurzusra.'
+                  : 'Az Ajánlott kurzus doboza addig a kurzuslistára visz, nem erre a kurzusra.'}
               </p>
             ) : null}
             {ajanlo === 'hibaoldal' ? (
@@ -151,7 +204,7 @@ export function CikkKurzusFigyelmeztetes(): JSX.Element | null {
                 kapnak.
               </p>
             ) : null}
-            {hibaoldal ? (
+            {hibaoldal && !most && !sor.torolt ? (
               <p className="kc-admin-notice__szoveg">
                 Előbb élesítsd a kurzust, vagy tedd közzé a blogbejegyzést később.
               </p>
@@ -162,7 +215,7 @@ export function CikkKurzusFigyelmeztetes(): JSX.Element | null {
                 className="kc-a-link"
                 href={formatAdminURL({
                   adminRoute: admin,
-                  path: `/collections/products/${sor.id}`,
+                  path: `/collections/products/${sor.torolt ? 'trash/' : ''}${sor.id}`,
                 })}
                 rel="noopener noreferrer"
                 target="_blank"

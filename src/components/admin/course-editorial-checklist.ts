@@ -1,3 +1,4 @@
+import { temakurzusProgramLefedese, type ProgramSor } from '../../lib/admin/kurzus-allapot'
 import { KURZUS_KARTYA, type KurzusKartya } from '../../lib/admin/kurzus-kartyak'
 import { hasDuplicateSkuSuffix, isTopicCourse } from '../../lib/course-family'
 import { resolveCoursePromo } from '../../lib/course-promo'
@@ -156,7 +157,7 @@ function coverCheck(product: Partial<Product>, topic: boolean): EditorialCheck {
 
 const PUBLISH_DETAILS: Record<string, string> = {
   published: 'Közzétéve: a weboldalon látszik.',
-  archived: 'Archivált: levéve a weboldalról.',
+  archived: 'Archivált: a kurzuslistában nem látszik, és nem vehető meg.',
   draft: 'Piszkozat: a weboldalon még nem látszik.',
 }
 
@@ -204,8 +205,19 @@ function ownerChecks(product: Partial<Product>, topic: boolean): EditorialCheck[
 /** A munkatárs állapotszövege egy tulajdonosi soron, amely még nincs kész. */
 export const OWNER_PENDING_LABEL = 'A tulajdonosra vár'
 
-/** Advisory only. The canonical curriculum owns precedence and playable semantics. */
-export function courseEditorialChecklist(product: Partial<Product>, now: Date = new Date()) {
+/**
+ * Advisory only. The canonical curriculum owns precedence and playable semantics.
+ *
+ * `szulok`: a témakurzus teljes programjainak fő sora. Ha ismert, a lista egy
+ * teendőt kap, amikor a témakurzus a teljes programot lefedi, mert ezt a
+ * szerver élesítéskor elutasítja (temakurzusProgramLefedese). Ha nem ismert
+ * (még töltődik), a sor kimarad.
+ */
+export function courseEditorialChecklist(
+  product: Partial<Product>,
+  now: Date = new Date(),
+  szulok?: readonly ProgramSor[],
+) {
   const curriculum = buildCurriculum(product, false)
   const videoLessons = curriculum.lessons.filter((lesson) => lesson.kind === 'video')
   const pendingVideoCount = videoLessons.filter((lesson) => !lesson.playable).length
@@ -230,7 +242,7 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
       owner: 'munkatars',
       ready: Boolean(product.category),
       detail: product.category ? 'Kiválasztva.' : 'Hiányzik.',
-      card: KURZUS_KARTYA.ritkan,
+      card: KURZUS_KARTYA.alapadatok,
     },
     {
       key: 'price',
@@ -268,7 +280,7 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
       label: 'Másolat jelölése',
       owner: 'munkatars',
       ready: false,
-      detail: 'A cím vagy a belső azonosító még „- Copy” végű. Közzététel előtt írd át.',
+      detail: 'A cím vagy a belső azonosító még „- Copy” végű. Élesítés előtt írd át.',
       card: KURZUS_KARTYA.alapadatok,
     })
   }
@@ -276,6 +288,17 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
   // (a végpont állítja be), így a témakurzus sorai a mentés után is látszanak.
   if (topic) {
     items.push(topicTextPriceCheck(product))
+    const lefedes = szulok === undefined ? null : temakurzusProgramLefedese(product, szulok)
+    if (lefedes !== null) {
+      items.push({
+        key: 'program-coverage',
+        label: 'Témakurzus leckéi',
+        owner: 'munkatars',
+        ready: false,
+        detail: lefedes,
+        card: KURZUS_KARTYA.tananyag,
+      })
+    }
   }
   items.push(...ownerChecks(product, topic))
   return {
