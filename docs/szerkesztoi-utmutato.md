@@ -146,6 +146,13 @@ Gyakori kérdések, Kapcsolódó blogbejegyzések) és **Kereső és megosztás*
 (SEO-cím, SEO-leírás, SEO-kulcsszavak, Megosztási kép). A Webcím, a Megjelenés
 dátuma, a Szerző és a Kategóriák jobb oldalt, az oldalsávban vannak.
 
+Ha a Tartalom egyik linkje vagy az Ajánlott kurzus még nem élő kurzusra mutat,
+a fülek fölött sárga doboz szól: **„Ez a kurzus még nem élő”**. Ha így teszed
+közzé a blogbejegyzést, az olvasók hibaoldalt kapnak a linken. Előbb élesítsd
+a kurzust (**A kurzus megnyitása** link), vagy tedd közzé a blogbejegyzést
+később. Az Ajánlott kurzus doboza nem élő kurzus helyett a kurzuslistára visz,
+ezt a doboz is kimondja.
+
 1. Bal oldalt: **Tartalom → Blogbejegyzések**, majd jobb fent **Új létrehozása**.
 2. **Cím** — kötelező. Ez jelenik meg a bloglistán és a Google találatai közt.
 3. **Webcím** — magától kitöltődik a címből, hagyd békén.
@@ -608,22 +615,39 @@ montázs); más gombcélnál a sáv kép nélkül jelenik meg.
 - Ha egy egész korábbi állapotot akarsz vissza: **Verziók** fül →
   **A verzió visszaállítása**.
 
-### Kurzusnál: a „Megjelenés a weboldalon" mező
+### Kurzusnál: az Állapot doboz és az „Élesítem a boltban” gomb
 
-A **kurzusoknál** (Webshop → Kurzusok) a közzététel **két lépés**, és ez a
-leggyakoribb buktató:
+A **kurzusoknál** (Webshop → Kurzusok) a vásárló akkor látja a kurzust, ha a
+közzétett változatban a **„Megjelenés a weboldalon”** mező értéke
+**„Közzétéve”**. Hogy most hol tart, azt a szerkesztő jobb oldalán legfelül az
+**Állapot** doboz mondja meg (például **Élő**, **Élő, csak linkkel**,
+**Élesítésre kész**, **Hiányzik: árazás**), és a lap tetején is ez a címke áll.
 
-1. a **„Módosítások közzététele"** gomb a **szerkesztői változatot** élesíti
-   (ez az, amiről a lap tetején az „Állapot" felirat szól);
-2. a kurzus **akkor jelenik meg a weboldalon**, ha az oldalsávban a
-   **„Megjelenés a weboldalon"** mező értéke **„Közzétéve"**.
+- Nem élő kurzusnál az Állapot dobozban az **„Élesítem a boltban”** gomb egy
+  lépésben közzéteszi a kurzust, és a „Megjelenés a weboldalon” mezőt
+  „Közzétéve” értékre állítja. Mellette áll az **Előnézet** gomb.
+- A gomb addig nem nyomható, amíg a **Teendők** dobozban nyitott sor van
+  (**„Előbb a teendők: még 2 nyitott.”**). Témakurzust a munkatárs is
+  élesíthet, minden más kurzust csak a tulajdonos; munkatársként ott ez áll a
+  gomb alatt: **„Ezt a kurzust a tulajdonos élesíti.”**
+- Élő kurzusnál, ha módosítottál valamit, a gomb **„Módosítások
+  közzététele”**. Ha nincs közzé nem tett módosítás, az Előnézet mellett a
+  **„Megnyitom a weboldalon”** link áll.
+- Ha a még nem élő kurzusra már közzétett blogbejegyzés mutat, sárga doboz
+  szól: **„1 közzétett blogbejegyzés már ide mutat”**. Amíg nem élesíted, az
+  olvasók hibaoldalt kapnak a linken.
+- A **Hol látszik** doboz megmondja, hogy a kurzus a kurzuslistában látszik,
+  csak linkkel érhető el, vagy még sehol; melyik teljes program része; és mi
+  a teljes webcíme.
 
-Ha a kurzus nem látszik, a lap tetején **narancssárga sáv** figyelmeztet rá, és
-megmondja, mi a teendő. Ezt a mezőt **csak a tulajdonos** tudja átállítani —
-munkatársként a sáv szövege szerint kérd meg rá.
+> Elrejteni vagy levenni később is lehet: a **„Rejtett kurzus”** pipa és a
+> „Megjelenés a weboldalon” mező az oldalsávban, az Állapot doboz alatt van.
 
-> A sáv **zöld**, ha a kurzus látszik. Ha narancssárgát látsz, a kurzus a
-> vásárlók számára nem létezik, akkor is, ha a lap tetején „Közzétett" áll.
+A bal oldalon a mezők egymás alatti dobozokban állnak: **Alapadatok**, **Ár és
+hozzáférés**, **Kurzusoldal**, **Tananyag** (a fejlécében például „4 modul ·
+11 lecke”) és **Ritkán kell** (belső azonosító, kategória, haladás). A doboz
+címére kattintva nyitod és csukod; a Tananyag és a Ritkán kell alapból csukva
+van.
 
 ---
 
@@ -787,9 +811,9 @@ saját készítésű témakurzusnál (lásd alább, a 7. lépéstől).
 
 1. Nyisd meg az **Új témakurzus** oldalt. Három helyről érhető el: a bal oldali
    menü **Kurzuskészítés** csoportjából, a teljes program **Ár és hozzáférés**
-   fülén a „Témakurzusok ebből a programból” doboz **„Készíts új
+   dobozában a „Témakurzusok ebből a programból” rész **„Készíts új
    témakurzust”** gombjával, vagy egy leckés, önálló kurzus **Tananyag**
-   fülén ugyanezzel a gombbal. A két gomb a kiinduló kurzust előre kiválasztja.
+   dobozában ugyanezzel a gombbal. A két gomb a kiinduló kurzust előre kiválasztja.
 2. A témakurzus mindig a teljes program része, ezért az oldal a teljes
    programot előre kiválasztja. Témakurzus nem lehet egy másik témakurzus
    része, ezért témakurzus nem is szerepel a választék között. Ha több önálló
@@ -811,7 +835,7 @@ saját készítésű témakurzusnál (lásd alább, a 7. lépéstől).
    kategória a kiinduló kurzusé. A leckék ugyanazt a videót játsszák, mint a
    kiinduló kurzusban, videót újra feltölteni nem kell. A **mellékletek
    viszont nem jönnek át**: az üzenet felsorolja, melyik leckéhez hány
-   melléklet tartozott. Ezeket a **Tananyag** fülön töltsd fel újra, majd az
+   melléklet tartozott. Ezeket a **Tananyag** dobozban töltsd fel újra, majd az
    üzenetet a **Bezárás** gombbal zárd be.
 7. Írd át a szövegeket a témára. Az Új témakurzus oldal a csuklós minta
    felépítésében előre kitölti őket: rövid leírás, részletes leírás, „Kinek
@@ -820,41 +844,42 @@ saját készítésű témakurzusnál (lásd alább, a 7. lépéstől).
    részletes leírásba írd be, mit tanul meg a vevő ebből a témakurzusból, a
    „Kinek való” lista elejére pedig a téma saját sorait (a csuklós mintában
    például „hónapok óta fáj a csuklód…”). Amíg a rövid vagy a részletes
-   leírás az általános szöveg, a **Kurzus áttekintése** doboz **„Szövegek”**
-   sora nem kész. **Árat ne írj a szövegbe**, az oldal az ár mezőből mutatja.
+   leírás az általános szöveg, a **Teendők** doboz **„Szövegek”**
+   sora nyitott. **Árat ne írj a szövegbe**, az oldal az ár mezőből mutatja.
    Ha mégis maradt benne (például a program 79 500 Ft-ja), a **„Kézzel írt ár
    a szövegben”** sor szól. Ha kell, cseréld a **Borítóképet**; kép nélkül
    sötét háttér jelenik meg.
-8. Árazd be és tedd közzé. Az **Ár és hozzáférés** fülön kapcsold be a
-   **„Fizetős kurzus”** pipát, és töltsd ki az **Ár (Ft)** mezőt. Vedd ki a
-   **„Rejtett kurzus (csak közvetlen linkkel)”** pipát, a **„Megjelenés a
-   weboldalon”** mezőt állítsd **„Közzétéve (látszik az oldalon)”**
-   értékre, majd nyomd meg a **Közzététel** gombot. Ár nélkül a mentés
-   hibát ad.
+8. Árazd be és élesítsd. Az **Ár és hozzáférés** dobozban kapcsold be a
+   **„Fizetős kurzus”** pipát, és töltsd ki az **Ár (Ft)** mezőt. Ha a
+   kurzuslistában is látszania kell, vedd ki a **„Rejtett kurzus (csak
+   közvetlen linkkel)”** pipát. Végül az **Állapot** dobozban nyomd meg az
+   **„Élesítem a boltban”** gombot: ez a „Megjelenés a weboldalon” mezőt is
+   „Közzétéve” értékre állítja. Ár nélkül a gomb nem nyomható, mert az
+   „Árazás” sor nyitott.
 
-Ha később kimaradt lecke kell, a témakurzus **Tananyag** fülén a **„Lecke
+Ha később kimaradt lecke kell, a témakurzus **Tananyag** dobozában a **„Lecke
 hozzáadása a felsőbb kurzusból”** résznél nyomd meg a **„Válaszd ki a
 leckéket”** gombot. Ami már benne van, azt bejelölve és **„Már benne van”**
 felirattal látod. Jelöld be az újakat, és nyomd meg a **„Hozzáadom a
 leckéket”** gombot; a szerkesztő utána újratölt, és kiírja, hány lecke került
 be. Mentetlen módosítás mellett a gomb nem nyomható (**„Előbb mentsd el a
 változtatásokat.”**), mert a hozzáadás a mentett változatot bővíti. Leckét
-kivenni a megszokott módon, a Tananyag fülön lehet.
+kivenni a megszokott módon, a Tananyag dobozban lehet.
 
-**Ki mit intéz.** A szerkesztő tetején álló **Kurzus áttekintése** doboz két
-csoportra bontja a teendőket. Témakurzusnál szinte minden a munkatársé: az
-**„Ezt te intézed”** csoportban áll a cím, a kategória, a tananyag, a
+**Ki mit intéz.** A jobb oldali **Teendők** doboz sorolja fel, mi kész és mi
+nyitott (például „5/7 kész”). A nyitott sor alatt az ugrógomb (például
+**„Ugrás az „Ár és hozzáférés” dobozhoz”**) kinyitja a dobozt, és odagörget.
+Témakurzusnál szinte minden a munkatársé: a cím, a kategória, a tananyag, a
 szövegek, a borítókép, a **„Kézzel írt ár a szövegben”** sor, és a
 tulajdonos döntése szerint az **ár**, a **„Rejtett kurzus”** pipa és a
 **„Megjelenés a weboldalon”** mező is. A témakurzust tehát a munkatárs maga
-árazza be és teszi közzé. **„A tulajdonos állítja be”** csoportban csak a
-**„Teljes program, amelynek része”** mező marad, ezt az Új témakurzus oldal
-már kitölti.
+árazza be és élesíti. A tulajdonos csak a **„Teljes program, amelynek
+része”** mezőt állítja, ezt az Új témakurzus oldal már kitölti.
 
 A munkatárs négy dolgot nem tehet meg, ezekhez a tulajdonos kell:
 
-- **ár nélkül nem teheti közzé** a témakurzust. Közzététel előtt az **Ár és
-  hozzáférés** fülön kapcsold be a **„Fizetős kurzus”** pipát, és töltsd ki
+- **ár nélkül nem teheti közzé** a témakurzust. Élesítés előtt az **Ár és
+  hozzáférés** dobozban kapcsold be a **„Fizetős kurzus”** pipát, és töltsd ki
   az **Ár (Ft)** mezőt;
 - **ingyenessé nem teheti**, és a közzétett ár **felénél kisebb árat** sem
   tehet közzé. Ilyenkor a mentés hibát ad, és a tulajdonos erősíti meg;
@@ -862,8 +887,9 @@ A munkatárs négy dolgot nem tehet meg, ezekhez a tulajdonos kell:
   79 500 Ft-os programnál ez 11 925 Ft). Ez a még soha közzé nem tett
   témakurzusra is igaz: ennél kisebb árat a tulajdonos állít be;
 - a **teljes program** és minden más, nem témakurzus árához, rejtéséhez és
-  megjelenéséhez nem nyúlhat. Ott ezek a sorok **„A tulajdonosra vár: ár,
-  közzététel”** csoportban állnak, **„A tulajdonosra vár”** állapottal.
+  megjelenéséhez nem nyúlhat. Ott ezek a sorok a Teendők dobozban **„A
+  tulajdonosra vár”** felirattal, ugrógomb nélkül állnak, az „Élesítem a
+  boltban” gomb alatt pedig ez áll: **„Ezt a kurzust a tulajdonos élesíti.”**
 
 **Másik út: duplikálás.** Ha az Új témakurzus oldal valamiért nem elérhető,
 a régi út is működik. Nyisd meg a mintát vagy a teljes programot, és a jobb
@@ -871,7 +897,7 @@ felső menüben válaszd a **Duplikálás** lehetőséget. A másolat piszkozat,
 vásárolható, nem örökli a programhoz kötést és az akciót, a leckék védett
 fájljai sem jönnek át. A címe és a Belső azonosítója „- Copy” végű; amíg így
 marad, a kurzus nem tehető közzé. Írd át a **címet**, a **Belső azonosítót**
-és a **webcímet**, a **Tananyag** fülön töröld a témához nem tartozó
+és a **webcímet**, a **Tananyag** dobozban töröld a témához nem tartozó
 leckéket, és a **Kurzusoldal kinézete** legyen **Fotós fejléc**. A szövegekkel
 a fenti hetedik lépés szerint haladj. A programhoz kötést ilyenkor a
 tulajdonos állítja be.
@@ -968,11 +994,12 @@ szekciónkénti szalag nincs.
 
 **A kurzusoldal előnézetében** minden szakasz (A kurzusról, Hogyan működik?,
 Tananyag, Kinek való, és kinek nem?, Garancia, Gyakori kérdések) előtt egy
-szalag mondja meg, a kurzus melyik fülének melyik mezőjéből jön a szöveg. Ha
+szalag mondja meg, a kurzus melyik dobozának melyik mezőjéből jön a szöveg. Ha
 a szakasz a Részletes leírás egy címsora alól jön, vagy a mező üres, és a
 weboldal beépített szövege látszik, azt is kimondja, és azt is, melyik mezőt
 kell kitöltened, hogy a saját szöveged látsszon. A szalag **Szerkesztem**
-linkje a kurzus szerkesztőjét a pontos fülön és mezőnél nyitja meg. Ha a
+linkje a kurzus szerkesztőjét a pontos doboznál és mezőnél nyitja meg (a
+csukott dobozt kinyitja). Ha a
 kurzus élesben akciós elrendezésben jelenik meg, a lap tetején ez áll:
 „Akciós elrendezés: az előnézet nem mutatja”.
 
