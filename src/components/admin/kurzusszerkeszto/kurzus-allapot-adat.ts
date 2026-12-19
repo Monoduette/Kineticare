@@ -3,11 +3,17 @@
 import { useConfig, useDocumentInfo, useFormFields } from '@payloadcms/ui'
 import { formatAdminURL, reduceFieldsToValues } from 'payload/shared'
 
-import { kurzusAllapot, vasarloiSor, type KurzusAllapot } from '../../../lib/admin/kurzus-allapot'
+import {
+  kurzusAllapot,
+  vasarloiSor,
+  type KurzusAllapot,
+  type ProgramSor,
+} from '../../../lib/admin/kurzus-allapot'
 import type { KozzetettKurzus } from '../../../lib/admin/kurzus-hivatkozas'
+import { parentCourseIdsOf } from '../../../lib/course-family'
 import type { Product } from '../../../payload-types'
 import { courseEditorialChecklist, type EditorialCheck } from '../course-editorial-checklist'
-import { useApiLekeres } from './api-lekeres'
+import { useApiLekeres, type Lekeres } from './api-lekeres'
 
 /**
  * A kurzus KÖZZÉTETT sora és a belőle számolt állapot, a lap tetejének és az
@@ -24,6 +30,8 @@ import { useApiLekeres } from './api-lekeres'
 
 export interface KozzetettSor extends KozzetettKurzus {
   slug: string | null
+  /** A fő sor utolsó írása: a közzététel ebből látja, átment-e. */
+  updatedAt: unknown
   /** A teljes program(ok) azonosítója, amelynek a kurzus a része. */
   programIdk: number[]
 }
@@ -50,13 +58,17 @@ export function kozzetettSor(adat: unknown): KozzetettSor | null {
     status: adat.status,
     unlisted: adat.unlisted,
     slug: szoveg(adat.slug),
+    updatedAt: adat.updatedAt,
     programIdk,
   }
 }
 
-const KOZZETETT_MEZOK = ['_status', 'status', 'unlisted', 'slug', 'parentCourses']
+const KOZZETETT_MEZOK = ['_status', 'status', 'unlisted', 'slug', 'parentCourses', 'updatedAt']
 
-export function useKozzetettKurzus(): { allapot: KozzetettAllapot; frissit: () => void } {
+export function useKozzetettKurzus(): {
+  allapot: KozzetettAllapot
+  frissit: () => Promise<Lekeres>
+} {
   const { id, collectionSlug } = useDocumentInfo()
   const {
     config: {
@@ -76,11 +88,13 @@ export function useKozzetettKurzus(): { allapot: KozzetettAllapot; frissit: () =
 }
 
 /**
- * A teljes programok közzétett címe. A `parentCourses` mező `maxDepth: 0`
- * (src/fields/course-family.ts), a kapcsolat ezért csak azonosítót ad; a
- * nevek külön, a felhasználó jogosultságával futó listakérésből jönnek.
+ * A teljes programok fő sora: a neve és a leckéi. A `parentCourses` mező
+ * `maxDepth: 0` (src/fields/course-family.ts), a kapcsolat ezért csak
+ * azonosítót ad; a sorok külön, a felhasználó jogosultságával futó
+ * listakérésből jönnek. A témakurzus élesítésének őre a programok fő sorával
+ * méri össze a leckéket, ezért `draft=false`. Betöltés vagy hiba alatt null.
  */
-export function useProgramNevek(idk: readonly number[]): string[] {
+function useProgramSorok(idk: readonly number[]): ProgramSor[] | null {
   const {
     config: {
       routes: { api },
@@ -91,19 +105,28 @@ export function useProgramNevek(idk: readonly number[]): string[] {
     draft: 'false',
     limit: '0',
     pagination: 'false',
-    'select[displayTitle]': 'true',
-    'select[sku]': 'true',
   })
+  for (const mezo of ['displayTitle', 'sku', 'modules', 'videos']) {
+    params.set(`select[${mezo}]`, 'true')
+  }
   idk.forEach((id, i) => params.set(`where[id][in][${i}]`, String(id)))
   const url =
     idk.length === 0
       ? null
       : formatAdminURL({ apiRoute: api, path: `/products?${params.toString()}` })
   const { allapot } = useApiLekeres(url)
+  if (url === null) return []
   if (allapot.tipus !== 'kesz' || !rekord(allapot.adat) || !Array.isArray(allapot.adat.docs))
-    return []
-  return allapot.adat.docs
-    .map((doc) => (rekord(doc) ? (szoveg(doc.displayTitle) ?? szoveg(doc.sku)) : null))
+    return null
+  return allapot.adat.docs.filter(
+    (doc): doc is ProgramSor => rekord(doc) && typeof doc.id === 'number',
+  )
+}
+
+/** A teljes programok közzétett címe. */
+export function useProgramNevek(idk: readonly number[]): string[] {
+  return (useProgramSorok(idk) ?? [])
+    .map((sor) => szoveg(sor.displayTitle) ?? szoveg(sor.sku))
     .filter((nev): nev is string => nev !== null)
 }
 
@@ -122,7 +145,7 @@ export function eloSor(sor: KozzetettSor | null): KozzetettSor | null {
 
 export interface KurzusAllapotAdat {
   kozzetett: KozzetettAllapot
-  frissit: () => void
+  frissit: () => Promise<Lekeres>
   /** Betöltés vagy hiba alatt null: amíg a közzétett sor nem ismert, nincs állapot. */
   allapot: KurzusAllapot | null
   /** A teendők a piszkozat-űrlapból, az élesítés („publish”) sora nélkül. */
@@ -134,7 +157,8 @@ export function useKurzusAllapot(): KurzusAllapotAdat {
   const fields = useFormFields(([mezok]) => mezok)
   const product = reduceFieldsToValues(fields, true) as Partial<Product>
   const { allapot: kozzetett, frissit } = useKozzetettKurzus()
-  const items = courseEditorialChecklist(product).items
+  const szulok = useProgramSorok(parentCourseIdsOf(product)) ?? undefined
+  const items = courseEditorialChecklist(product, new Date(), szulok).items
   const allapot =
     kozzetett.tipus === 'kesz'
       ? kurzusAllapot({ elo: eloSor(kozzetett.sor), teendok: items, ures: ures(product) })
