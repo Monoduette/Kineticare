@@ -8,6 +8,7 @@ import {
   PANEL_ZARVA,
   szuroParameter,
   szurtSorok,
+  webcimParameter,
   type ListaSorAlap,
 } from '../components/admin/kurzuslista/kurzuslista-logika'
 import type { KurzusAllapotKod } from '../lib/admin/kurzus-allapot'
@@ -67,6 +68,15 @@ describe('Kurzusok lista: fülek', () => {
     for (const rossz of ['0', '-1', '1e3', '12abc', '', undefined, ['12']]) {
       expect(kurzusParameter(rossz)).toBeNull()
     }
+  })
+
+  // A kezdőlap szekció-súgója (section-row-label.ts) így linkel az SOS kurzusra.
+  it('a régi ?where[slug][equals]= mélylink webcímét mindkét alakban felismeri', () => {
+    expect(webcimParameter({ where: { slug: { equals: 'sos-kezrelax' } } })).toBe('sos-kezrelax')
+    expect(webcimParameter({ 'where[slug][equals]': 'sos-kezrelax' })).toBe('sos-kezrelax')
+    expect(webcimParameter({ where: { slug: { equals: { in: 'x' } } } })).toBeNull()
+    expect(webcimParameter({ 'where[slug][equals]': '<script>' })).toBeNull()
+    expect(webcimParameter(undefined)).toBeNull()
   })
 })
 

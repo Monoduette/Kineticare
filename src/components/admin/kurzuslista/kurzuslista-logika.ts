@@ -70,6 +70,19 @@ export function kurzusParameter(ertek: unknown): number | typeof PANEL_ZARVA | n
   return Number.isSafeInteger(id) ? id : null
 }
 
+/**
+ * A `?where[slug][equals]=<webcím>` mélylink webcíme, akár a Payload már
+ * objektummá bontotta (`where.slug.equals`), akár nyers kulcsként érkezik.
+ * Csak kisbetűs, kötőjeles webcím fogadható el; minden más `null`.
+ */
+export function webcimParameter(parameterek: unknown): string | null {
+  if (typeof parameterek !== 'object' || parameterek === null) return null
+  const p = parameterek as Record<string, unknown>
+  const where = p.where as { slug?: { equals?: unknown } } | undefined
+  const ertek = where?.slug?.equals ?? p['where[slug][equals]']
+  return typeof ertek === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(ertek) ? ertek : null
+}
+
 export function szurtSorok<T extends ListaSorAlap>(sorok: readonly T[], szuro: KurzusSzuro): T[] {
   const engedett = FUL_ALLAPOTAI[szuro]
   return engedett === null ? [...sorok] : sorok.filter((sor) => engedett.includes(sor.kod))

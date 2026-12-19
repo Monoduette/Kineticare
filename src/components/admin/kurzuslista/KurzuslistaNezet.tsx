@@ -17,6 +17,7 @@ import {
   darabszamok,
   kivalasztottSor,
   kurzusParameter,
+  webcimParameter,
   PANEL_ZARVA,
   SZUROK,
   szuroParameter,
@@ -41,7 +42,7 @@ import './kurzuslista.css'
  * DISCOVERABLE_COURSES_WHERE). A `?szuro=` és a `?kurzus=` csak a már
  * jogosultsággal lekért sorok közül választ, lekérdezésbe nem kerül.
  *
- * A Lomtár nézete és a kapcsolatválasztó fiók ugyanezt a komponenst kapná
+ * A szemetes nézete és a kapcsolatválasztó fiók ugyanezt a komponenst kapná
  * (renderListView), ott a Payload alap listája marad.
  *
  * Források: NN/g, Data Tables (https://www.nngroup.com/articles/data-tables/);
@@ -116,6 +117,7 @@ interface Sor extends ListaSorAlap {
   modositva: Date
   szerkesztes: string
   elonezet: string | null
+  slug: string | null
 }
 
 const PANEL_ID = 'kurzus-panel'
@@ -196,6 +198,7 @@ function sorokat(
       modositva: new Date(product.updatedAt),
       szerkesztes: formatAdminURL({ adminRoute, path: `/collections/products/${product.id}` }),
       elonezet: buildAdminPreviewUrl('products', product.slug),
+      slug: product.slug ?? null,
     }
   })
 }
@@ -375,7 +378,12 @@ export async function KurzuslistaNezet(props: ListViewServerProps) {
   }
 
   const szuro = szuroParameter(searchParams?.szuro)
-  const kertKurzus = kurzusParameter(searchParams?.kurzus)
+  // A régi mélylinkek (`?where[slug][equals]=…`, például a kezdőlap szekció-súgójából)
+  // a Payload alaplistáját szűrték: itt ugyanaz a kurzus nyílik meg a panelen.
+  const kertSlug = webcimParameter(searchParams)
+  const kertKurzus =
+    kurzusParameter(searchParams?.kurzus) ??
+    (kertSlug === null ? null : (sorok.find((sor) => sor.slug === kertSlug)?.id ?? null))
   const kurzusErtek = kertKurzus === null ? null : String(kertKurzus)
   const darab = darabszamok(sorok)
   const csoportok = csoportositas(sorok, szurtSorok(sorok, szuro))
@@ -404,6 +412,14 @@ export async function KurzuslistaNezet(props: ListViewServerProps) {
         <div className="kc-kl-fejlec">
           <h1 className="kc-kl-h1">Kurzusok</h1>
           <div className="kc-kl-gombok">
+            {props.collectionConfig.trash ? (
+              <a
+                className="kc-a-button kc-a-button--ghost"
+                href={formatAdminURL({ adminRoute, path: '/collections/products/trash' })}
+              >
+                Szemetes
+              </a>
+            ) : null}
             {tulajdonos ? (
               <a className="kc-a-button kc-a-button--ghost" href={props.newDocumentURL}>
                 Új kurzus
