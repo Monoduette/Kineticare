@@ -484,7 +484,11 @@ describe('„Témakurzus készítése”: az Új témakurzus oldal és a kurzuss
       ['plugins/ecommerce.ts', ["'Kapcsolódó kurzusok'"]],
       [
         'components/admin/kurzusszerkeszto/KurzusAllapotPanel.tsx',
-        ["'Élesítem a boltban'", "'Ezt a kurzust a tulajdonos élesíti.'", 'Teendők'],
+        ["'Élesítem a boltban'", 'Teendők'],
+      ],
+      [
+        'components/admin/kurzusszerkeszto/allapot-gombok.ts',
+        ["'Ezt a kurzust a tulajdonos élesíti.'"],
       ],
     ]
     for (const [fajl, feliratok] of kodbol) {

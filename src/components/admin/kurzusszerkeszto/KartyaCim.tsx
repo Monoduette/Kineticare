@@ -72,10 +72,14 @@ export const TananyagKartyaCim: CollapsibleFieldLabelClientComponent = ({ field,
  * gombjával), középre görgeti és ráteszi a fókuszt. Animáció nélkül, így
  * csökkentett mozgásnál is helyes; középre, hogy a ragadós fejléc ne takarja
  * (WCAG 2.2 SC 2.4.11).
+ *
+ * A dobozt a hívó elem saját űrlapjában keresi: egy fiókban (drawer) nyitott
+ * másik kurzus mögött ott áll az alatta lévő lap ugyanilyen nevű doboza is.
  */
-export function kartyaMegnyitasa(cim: string, dokumentum: Document = document): boolean {
+export function kartyaMegnyitasa(cim: string, honnan: Element): boolean {
+  const gyoker: ParentNode = honnan.closest('form') ?? honnan.ownerDocument
   const gomb = Array.from(
-    dokumentum.querySelectorAll<HTMLButtonElement>('button.kc-kartya__gomb'),
+    gyoker.querySelectorAll<HTMLButtonElement>('button.kc-kartya__gomb'),
   ).find((elem) => elem.dataset.kcKartya === cim)
   if (!gomb) return false
   if (gomb.getAttribute('aria-expanded') === 'false') gomb.click()

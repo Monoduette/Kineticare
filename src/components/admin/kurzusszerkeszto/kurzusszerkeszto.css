@@ -90,6 +90,24 @@
   padding: 0 var(--kc-a-space-5) var(--kc-a-space-5);
 }
 
+/* A tömbmező (például a Tananyag modul-listája) hibája a Payloadban a mező
+   fölé lebegő buborék, amely a fölötte álló gombot („Válaszd ki a leckéket”)
+   eltakarta. A dobozban a hiba a tömb fejléce fölé, a sorba kerül, így semmit
+   nem takar (WCAG 2.2 SC 1.4.13 és 3.3.1). */
+.kc-kartya .array-field > .field-error.tooltip--show {
+  position: static;
+  max-width: none;
+  margin-bottom: var(--kc-a-space-3);
+  padding: var(--kc-a-space-2) var(--kc-a-space-3);
+  transform: none;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.kc-kartya .array-field > .field-error.tooltip--show::after {
+  display: none;
+}
+
 /* 320 px-en (WCAG 2.2 SC 1.4.10) a 24 px-es belső margó mellett a tananyag
    tömbjének fejléc-műveletei kilógtak a képből; keskeny képernyőn kisebb. */
 @media (max-width: 480px) {
@@ -109,7 +127,26 @@
 /* ---- Lap teteje: az állapot címkéje --------------------------------------- */
 
 .kc-fejlec-allapot {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-a-space-3);
   white-space: nowrap;
+}
+
+/* Széles képernyőn az Állapot doboz a jobb hasáb tetején, a lap tetejével
+   egy magasságban áll: ott az ugrólink csak zaj volna. A Payload 1024 px
+   alatt (mid-break) teszi az oldalsávot a mezők alá. */
+.kc-fejlec-allapot__ugras {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .kc-fejlec-allapot__ugras {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--kc-a-target);
+  }
 }
 
 /* ---- Oldalsáv: állapot, teendők, figyelmeztetés, hol látszik ------------- */
@@ -161,13 +198,15 @@
   color: var(--kc-a-success);
 }
 
-/* Az „Élesítem a boltban” és az „Előnézet” egy sorban áll (tulajdonosi
-   kérés). A két gomb 12 px-es oldalsó belső margóval 318 px; ennyi hely a
-   Payload 33,33%-os oldalsávjában 1440 px alatt nincs, ezért a kurzusszerkesztő
-   oldalsávja legalább 470 px (a Payload erre szánt változója). A mobil nézet
-   (a mezők alatti oldalsáv) ezt nem használja; ott a gombok egymás alá törnek. */
+/* Az elsődleges gomb és az „Előnézet” egy sorban áll (tulajdonosi kérés).
+   1440 px-en mérve: „Módosítások közzététele” + „Előnézet” 368 px
+   (234 + 8 + 126), „Előnézet” + „Megnyitom a weboldalon” 400 px
+   (126 + 8 + 266); a Payload 33,33%-os oldalsávjában a doboz belseje csak
+   330 px. Ezért a kurzusszerkesztő oldalsávja legalább 560 px (a Payload
+   erre szánt változója), így a doboz belseje 410 px. A mobil nézet (a mezők
+   alatti oldalsáv) ezt nem használja; ott a gombok egymás alá törhetnek. */
 .collection-edit--products .document-fields__sidebar-wrap {
-  --sidebar-wrap-min-width: calc(470 * var(--kc-a-px));
+  --sidebar-wrap-min-width: calc(560 * var(--kc-a-px));
 }
 
 .kc-allapotpanel__gombok {
@@ -188,6 +227,17 @@
 
 .kc-allapotpanel__ok {
   font-weight: 600;
+}
+
+/* Az élesítés eredményének élő régiója (role="status") mindig a DOM-ban
+   van, hogy a képernyőolvasó a később beírt mondatot felolvassa; üresen nem
+   foglal helyet. */
+.kc-allapotpanel__siker:empty {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip: rect(0 0 0 0);
 }
 
 .kc-allapotpanel__kicsi,
@@ -266,17 +316,4 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-}
-
-/* Vizuálisan rejtett, a képernyőolvasónak szóló szöveg. */
-.kc-rejtett {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
