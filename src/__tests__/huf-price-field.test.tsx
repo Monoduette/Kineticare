@@ -24,7 +24,7 @@ import { formatPriceHuf } from '../lib/format-price'
 /**
  * r2-termekor: a forintos beviteli mező és a „Fizetős kurzus” pipa az adminban
  * (src/components/admin/HufPriceField.tsx), valamint a lap tetejének ingyenes-
- * jelzése (CourseVisibilityNotice) és az akció hiányzó végének jegyzete
+ * jelzése (kurzusszerkeszto/KurzusFelsoUzenetek) és az akció hiányzó végének jegyzete
  * (CoursePromoStatus). A Payload űrlap-hookjait egy memóriabeli állapot adja;
  * a gépelést happy-dom alatt valódi React-renderrel játsszuk le. Hálózat nincs.
  */
@@ -81,6 +81,7 @@ vi.mock('@payloadcms/ui', async () => {
     useFormFields: (selector: (state: [Record<string, FieldState>]) => unknown) =>
       selector([form.fields]),
     useAuth: () => ({ user: form.user }),
+    useDocumentInfo: () => ({ id: undefined }),
     FieldLabel: ({ label, htmlFor }: { label?: ReactNode; htmlFor?: string }) =>
       h('label', { htmlFor }, label),
     FieldDescription: ({ description }: { description?: ReactNode }) =>
@@ -120,7 +121,8 @@ const {
   derivePriceDropPrompt,
   describedByIds,
 } = await import('../components/admin/HufPriceField')
-const { CourseVisibilityNotice } = await import('../components/admin/CourseVisibilityNotice')
+const { KurzusFelsoUzenetek } =
+  await import('../components/admin/kurzusszerkeszto/KurzusFelsoUzenetek')
 const { CoursePromoStatus, CoursePromoStatusView, promoEndNote } =
   await import('../components/admin/CoursePromoStatus')
 
@@ -560,21 +562,19 @@ describe('PaidCourseField: a pipa kivétele figyelmeztet és megerősítést ké
   })
 })
 
-describe('A lap teteje (CourseVisibilityNotice): az ingyenes kurzus ki van mondva', () => {
+describe('A lap teteje (KurzusFelsoUzenetek): az ingyenes kurzus ki van mondva', () => {
   it('kivett pipánál semleges sáv jelzi, hogy a kurzus ingyenes', () => {
-    form.fields.status = { value: 'published' }
     form.fields.priceInHUFEnabled = { value: false }
-    const html = renderToStaticMarkup(createElement(CourseVisibilityNotice))
+    const html = renderToStaticMarkup(createElement(KurzusFelsoUzenetek))
     expect(html).toContain(FREE_COURSE_NOTICE_TITLE)
     expect(html).toContain('Bárki megkapja')
-    expect(html.match(/role="status"/g)).toHaveLength(2)
+    expect(html.match(/role="status"/g)).toHaveLength(1)
   })
 
   it('fizetős vagy beállítatlan pipánál nincs ingyenes-sáv', () => {
-    form.fields.status = { value: 'published' }
     for (const value of [true, null, undefined]) {
       form.fields.priceInHUFEnabled = { value }
-      expect(renderToStaticMarkup(createElement(CourseVisibilityNotice))).not.toContain(
+      expect(renderToStaticMarkup(createElement(KurzusFelsoUzenetek))).not.toContain(
         FREE_COURSE_NOTICE_TITLE,
       )
     }

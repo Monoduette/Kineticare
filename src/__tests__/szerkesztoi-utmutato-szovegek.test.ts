@@ -12,10 +12,7 @@ import {
   SZERKESZTO_NEZET_LINK,
   UJ_LAPON,
 } from '../components/admin/AdminNavLinks'
-import {
-  editorialGroups,
-  OWNER_PENDING_LABEL,
-} from '../components/admin/course-editorial-checklist'
+import { OWNER_PENDING_LABEL } from '../components/admin/course-editorial-checklist'
 import { ADMIN_UTAK } from '../components/admin/KezdolapCel'
 import { MENTES_ELOTT, SIKER_CIM } from '../components/admin/TemakurzusVarazsloLogika'
 import {
@@ -453,7 +450,7 @@ describe('a „Mi hol szerkeszthető” táblázat', () => {
   })
 })
 
-describe('„Témakurzus készítése”: az Új témakurzus oldal és a Tananyag fül feliratai', () => {
+describe('„Témakurzus készítése”: az Új témakurzus oldal és a kurzusszerkesztő feliratai', () => {
   it('a menüpont, a gombok és az üzenetek betűre a kódból valók', () => {
     const fejezet = egySorba(
       UTMUTATO.slice(
@@ -485,6 +482,14 @@ describe('„Témakurzus készítése”: az Új témakurzus oldal és a Tananya
       ['components/admin/TopicCoursesPanel.tsx', ['Témakurzusok ebből a programból']],
       ['fields/course-family.ts', ["'Teljes program, amelynek része'"]],
       ['plugins/ecommerce.ts', ["'Kapcsolódó kurzusok'"]],
+      [
+        'components/admin/kurzusszerkeszto/KurzusAllapotPanel.tsx',
+        ["'Élesítem a boltban'", 'Teendők'],
+      ],
+      [
+        'components/admin/kurzusszerkeszto/allapot-gombok.ts',
+        ["'Ezt a kurzust a tulajdonos élesíti.'"],
+      ],
     ]
     for (const [fajl, feliratok] of kodbol) {
       const kod = forras(fajl)
@@ -493,15 +498,12 @@ describe('„Témakurzus készítése”: az Új témakurzus oldal és a Tananya
         vanBenne(fejezet, felirat.replace(/^'|'$/g, ''))
       }
     }
-    const [munkatars, tulajdonos] = editorialGroups([], false)
     for (const felirat of [
       ADMIN_UTAK.ujTemakurzus.felirat,
       'Kurzuskészítés',
       SIKER_CIM,
       MENTES_ELOTT,
       OWNER_PENDING_LABEL,
-      munkatars!.title,
-      tulajdonos!.title,
       'Kézzel írt ár a szövegben',
     ]) {
       vanBenne(fejezet, felirat)

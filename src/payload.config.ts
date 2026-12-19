@@ -780,6 +780,10 @@ export default buildConfig({
         { rel: 'apple-touch-icon', type: 'image/png', sizes: '180x180', url: '/apple-icon.png' },
       ],
     },
+    // Csak világos téma (a fiókoldal témaválasztója ezzel eltűnik): a
+    // Kineticare tervezési rendszerének nincs sötét palettája, az admin
+    // színeit a custom.scss 1. szakasza a storefront tokenjeire képezi le.
+    theme: 'light',
     // K16 (admin-audit): a Payload alapértéke a Gravatar, amelyet a saját CSP
     // (img-src) jogosan blokkol: minden nézeten törött kép és harmadik félnek
     // szóló kérés volt. A beépített, helyben rajzolt fiókikon nem kér semmit.

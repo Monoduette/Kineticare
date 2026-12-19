@@ -131,7 +131,12 @@ describe('H05: a hub-tájékoztató csak a 8 hub-Oldalon és a 8 párjukon jelen
     const pages = flat(Pages.fields).map((f) => ('name' in f ? f.name : f.type))
     expect(pages.slice(0, 2)).toEqual(['kozzetetelAllapot', 'hubTajekoztato'])
     const posts = Posts.fields.map((f) => ('name' in f ? f.name : f.type))
-    expect(posts.slice(0, 3)).toEqual(['kozzetetelAllapot', 'hubTajekoztato', 'tabs'])
+    expect(posts.slice(0, 4)).toEqual([
+      'kozzetetelAllapot',
+      'hubTajekoztato',
+      'kurzusFigyelmeztetes',
+      'tabs',
+    ])
   })
 })
 

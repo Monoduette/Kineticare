@@ -38,6 +38,7 @@ import { OldalGyikNotice as OldalGyikNotice_8ffe544f99d128701b8f8fff3c695f72 } f
 import { PageKindCell as PageKindCell_36190ca002dd55433658037e086a1a04 } from '../../../components/admin/PageKindCell'
 import { FoOldalakGyorslinkjei as FoOldalakGyorslinkjei_2c8af0de099fc982d22d5f70a8b9c0b2 } from '../../../components/admin/GyakoriTeendok'
 import { ElonezetGomb as ElonezetGomb_afc052f41b1e4ba07d6ad0b64af98aff } from '../../../components/admin/ElonezetGomb'
+import { CikkKurzusFigyelmeztetes as CikkKurzusFigyelmeztetes_07c569c8bda4460866fce48e413c92db } from '../../../components/admin/kurzusszerkeszto/CikkKurzusFigyelmeztetes'
 import { TestimonialPlacementCell as TestimonialPlacementCell_ae5f9e90e574e22b6f086a0acd6d9708 } from '../../../components/admin/TestimonialPlacementCell'
 import { MenuTudastarNotice as MenuTudastarNotice_ea542c3ad68608cfe4069d7a3a46357a } from '../../../components/admin/MenuTudastarNotice'
 import { MenuChildrenNotice as MenuChildrenNotice_98f97366fd6879ecf3c76ada05b264b8 } from '../../../components/admin/MenuChildrenNotice'
@@ -45,8 +46,9 @@ import { MenuLathatoCell as MenuLathatoCell_b353e67bd28460401c49d9c1749b9d76 } f
 import { MenuRejtettLinkCell as MenuRejtettLinkCell_b353e67bd28460401c49d9c1749b9d76 } from '../../../components/admin/BooleanCell'
 import { MenuUnlistedLink as MenuUnlistedLink_41b74be1d5517849685696e4b0fa8ae8 } from '../../../components/admin/MenuUnlistedLink'
 import { BooleanCell as BooleanCell_b353e67bd28460401c49d9c1749b9d76 } from '../../../components/admin/BooleanCell'
-import { CourseVisibilityNotice as CourseVisibilityNotice_dd2dbf5ba1c21eae947914cc7330c47d } from '../../../components/admin/CourseVisibilityNotice'
-import { CourseEditorialChecklist as CourseEditorialChecklist_fc57e8c411bc70011c646db46ed90210 } from '../../../components/admin/CourseEditorialChecklist'
+import { KurzusAllapotPanel as KurzusAllapotPanel_90b28cbd5ac211d9912579462c58d164 } from '../../../components/admin/kurzusszerkeszto/KurzusAllapotPanel'
+import { KurzusFelsoUzenetek as KurzusFelsoUzenetek_683968b755722a76c51165e66877e72a } from '../../../components/admin/kurzusszerkeszto/KurzusFelsoUzenetek'
+import { KartyaCim as KartyaCim_45dc7c3c2b8a30166cd7c81fc953fa89 } from '../../../components/admin/kurzusszerkeszto/KartyaCim'
 import { PaidCourseField as PaidCourseField_b4f6042227f4825e1f7bb4feea4ef763 } from '../../../components/admin/HufPriceField'
 import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
 import { HufPriceField as HufPriceField_b4f6042227f4825e1f7bb4feea4ef763 } from '../../../components/admin/HufPriceField'
@@ -58,7 +60,12 @@ import { LeckeValasztoMezo as LeckeValasztoMezo_cea0a82bded4cc1cce5bae9c468edaa8
 import { ProtectedBunnyVideoField as ProtectedBunnyVideoField_d58bbef92a23c9306b6d124d7b5ade68 } from '../../../components/admin/BunnyVideoField'
 import { LessonRowLabel as LessonRowLabel_1ae3bdfcb2f2552e78505f80c9b85768 } from '../../../components/admin/CurriculumRowLabels'
 import { ModuleRowLabel as ModuleRowLabel_1ae3bdfcb2f2552e78505f80c9b85768 } from '../../../components/admin/CurriculumRowLabels'
+import { TananyagKartyaCim as TananyagKartyaCim_45dc7c3c2b8a30166cd7c81fc953fa89 } from '../../../components/admin/kurzusszerkeszto/KartyaCim'
 import { CourseProgressPanel as CourseProgressPanel_845dc8fb8bc09ce445f441a2d473205a } from '../../../components/admin/CourseProgressPanel'
+import { NincsFelsoElonezet as NincsFelsoElonezet_94ff75d582c42746023ae5018fb59007 } from '../../../components/admin/kurzusszerkeszto/KurzusFejlec'
+import { KurzusMentesBillentyu as KurzusMentesBillentyu_94ff75d582c42746023ae5018fb59007 } from '../../../components/admin/kurzusszerkeszto/KurzusFejlec'
+import { KurzusFejlecAllapot as KurzusFejlecAllapot_94ff75d582c42746023ae5018fb59007 } from '../../../components/admin/kurzusszerkeszto/KurzusFejlec'
+import { KurzuslistaNezet as KurzuslistaNezet_dcbf7919cbce6b9070176048eae3a8e6 } from '../../../components/admin/kurzuslista/KurzuslistaNezet'
 import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { OrderItemsCell as OrderItemsCell_2c6d79b4079205291accce4c0768f7ee } from '../../../components/admin/OrderItemsCell'
 import { OrderTotalCell as OrderTotalCell_092d39989f15f5870ff70ec52ebd99da } from '../../../components/admin/OrderTotalCell'
@@ -129,6 +136,7 @@ export const importMap = {
   "/components/admin/PageKindCell#PageKindCell": PageKindCell_36190ca002dd55433658037e086a1a04,
   "/components/admin/GyakoriTeendok#FoOldalakGyorslinkjei": FoOldalakGyorslinkjei_2c8af0de099fc982d22d5f70a8b9c0b2,
   "/components/admin/ElonezetGomb#ElonezetGomb": ElonezetGomb_afc052f41b1e4ba07d6ad0b64af98aff,
+  "/components/admin/kurzusszerkeszto/CikkKurzusFigyelmeztetes#CikkKurzusFigyelmeztetes": CikkKurzusFigyelmeztetes_07c569c8bda4460866fce48e413c92db,
   "/components/admin/TestimonialPlacementCell#TestimonialPlacementCell": TestimonialPlacementCell_ae5f9e90e574e22b6f086a0acd6d9708,
   "/components/admin/MenuTudastarNotice#MenuTudastarNotice": MenuTudastarNotice_ea542c3ad68608cfe4069d7a3a46357a,
   "/components/admin/MenuChildrenNotice#MenuChildrenNotice": MenuChildrenNotice_98f97366fd6879ecf3c76ada05b264b8,
@@ -136,8 +144,9 @@ export const importMap = {
   "/components/admin/BooleanCell#MenuRejtettLinkCell": MenuRejtettLinkCell_b353e67bd28460401c49d9c1749b9d76,
   "/components/admin/MenuUnlistedLink#MenuUnlistedLink": MenuUnlistedLink_41b74be1d5517849685696e4b0fa8ae8,
   "/components/admin/BooleanCell#BooleanCell": BooleanCell_b353e67bd28460401c49d9c1749b9d76,
-  "/components/admin/CourseVisibilityNotice#CourseVisibilityNotice": CourseVisibilityNotice_dd2dbf5ba1c21eae947914cc7330c47d,
-  "/components/admin/CourseEditorialChecklist#CourseEditorialChecklist": CourseEditorialChecklist_fc57e8c411bc70011c646db46ed90210,
+  "/components/admin/kurzusszerkeszto/KurzusAllapotPanel#KurzusAllapotPanel": KurzusAllapotPanel_90b28cbd5ac211d9912579462c58d164,
+  "/components/admin/kurzusszerkeszto/KurzusFelsoUzenetek#KurzusFelsoUzenetek": KurzusFelsoUzenetek_683968b755722a76c51165e66877e72a,
+  "/components/admin/kurzusszerkeszto/KartyaCim#KartyaCim": KartyaCim_45dc7c3c2b8a30166cd7c81fc953fa89,
   "/components/admin/HufPriceField#PaidCourseField": PaidCourseField_b4f6042227f4825e1f7bb4feea4ef763,
   "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,
   "/components/admin/HufPriceField#HufPriceField": HufPriceField_b4f6042227f4825e1f7bb4feea4ef763,
@@ -149,7 +158,12 @@ export const importMap = {
   "/components/admin/BunnyVideoField#ProtectedBunnyVideoField": ProtectedBunnyVideoField_d58bbef92a23c9306b6d124d7b5ade68,
   "/components/admin/CurriculumRowLabels#LessonRowLabel": LessonRowLabel_1ae3bdfcb2f2552e78505f80c9b85768,
   "/components/admin/CurriculumRowLabels#ModuleRowLabel": ModuleRowLabel_1ae3bdfcb2f2552e78505f80c9b85768,
+  "/components/admin/kurzusszerkeszto/KartyaCim#TananyagKartyaCim": TananyagKartyaCim_45dc7c3c2b8a30166cd7c81fc953fa89,
   "/components/admin/CourseProgressPanel#CourseProgressPanel": CourseProgressPanel_845dc8fb8bc09ce445f441a2d473205a,
+  "/components/admin/kurzusszerkeszto/KurzusFejlec#NincsFelsoElonezet": NincsFelsoElonezet_94ff75d582c42746023ae5018fb59007,
+  "/components/admin/kurzusszerkeszto/KurzusFejlec#KurzusMentesBillentyu": KurzusMentesBillentyu_94ff75d582c42746023ae5018fb59007,
+  "/components/admin/kurzusszerkeszto/KurzusFejlec#KurzusFejlecAllapot": KurzusFejlecAllapot_94ff75d582c42746023ae5018fb59007,
+  "/components/admin/kurzuslista/KurzuslistaNezet#KurzuslistaNezet": KurzuslistaNezet_dcbf7919cbce6b9070176048eae3a8e6,
   "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
   "/components/admin/OrderItemsCell#OrderItemsCell": OrderItemsCell_2c6d79b4079205291accce4c0768f7ee,
   "/components/admin/OrderTotalCell#OrderTotalCell": OrderTotalCell_092d39989f15f5870ff70ec52ebd99da,

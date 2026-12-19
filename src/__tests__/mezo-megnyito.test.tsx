@@ -226,7 +226,7 @@ function lekero() {
 
 /** A Kurzusok (products) mezőfája a kliens-configban, a src/plugins/ecommerce.ts füleivel. */
 const TERMEK_MEZOK: unknown[] = [
-  { name: 'courseVisibilityNotice', type: 'ui' },
+  { name: 'kurzusAllapotPanel', type: 'ui' },
   {
     type: 'tabs',
     tabs: [
@@ -354,6 +354,56 @@ const MEZO_TERV = {
   mezo: 'howItWorks',
 } as const
 
+/**
+ * A Kurzusok mai szerkesztője: névtelen, csukható dobozok (ecommerce.ts
+ * `courseEditorCards`). A csukott doboz tartalmát a Payload nem rajzolja ki
+ * (RenderIfInViewport egy 0 magas tárolóban), csak a kapcsoló megnyomása után
+ * (fields/Collapsible, elements/Collapsible: `.collapsible` >
+ * `__toggle-wrap` > `button.collapsible__toggle` és `__header-wrap`).
+ */
+const KARTYAS_MEZOK: unknown[] = [
+  { name: 'kurzusAllapotPanel', type: 'ui' },
+  {
+    type: 'collapsible',
+    label: 'Tananyag',
+    fields: [{ name: 'howItWorks', type: 'array', label: HOW_CIMKE, fields: [] }],
+  },
+]
+
+function kartyasSzerkeszto() {
+  const doboz = document.createElement('div')
+  doboz.className = 'collapsible collapsible--collapsed'
+  const fej = document.createElement('div')
+  fej.className = 'collapsible__toggle-wrap'
+  const kapcsolo = document.createElement('button')
+  kapcsolo.type = 'button'
+  kapcsolo.className = 'collapsible__toggle'
+  const cimsor = document.createElement('div')
+  cimsor.className = 'collapsible__header-wrap'
+  // A saját címsor mellett az összegzés is a fejlécben áll (KartyaCim.tsx).
+  cimsor.innerHTML = '<div><h2><button type="button">Tananyag</button></h2><p>4 modul</p></div>'
+  fej.append(kapcsolo, cimsor)
+  const tartalom = document.createElement('div')
+  doboz.append(fej, tartalom)
+  let kattintas = 0
+  kapcsolo.addEventListener('click', () => {
+    kattintas += 1
+    doboz.classList.remove('collapsible--collapsed')
+    setTimeout(() => {
+      const mezo = document.createElement('div')
+      mezo.className = 'field-type array-field'
+      mezo.id = 'field-howItWorks'
+      const bevitel = document.createElement('input')
+      bevitel.id = 'field-howItWorks__0__title'
+      mezo.append(bevitel)
+      geometria(mezo, 700, 400)
+      tartalom.append(mezo)
+    }, 20)
+  })
+  document.body.append(doboz)
+  return { kattintasok: () => kattintas }
+}
+
 describe('megnyitasTerv: a mező-ágak', () => {
   it('szekció + mező: a mai terv a celMezo-val', () => {
     expect(megnyitasTerv('/admin/collections/pages/1', '/admin', HERO_ID, 'captions')).toEqual({
@@ -421,6 +471,7 @@ describe('mezoHelye: a fül a kliens-config mezőfájából', () => {
   it('fülön álló mező: a fül indexe, a fülek száma és a címke', () => {
     expect(mezoHelye(TERMEK_MEZOK, 'howItWorks')).toEqual({
       fulak: [{ index: 2, darab: 4, cimke: 'Kurzusoldal' }],
+      dobozok: [],
       cimke: HOW_CIMKE,
     })
   })
@@ -431,9 +482,10 @@ describe('mezoHelye: a fül a kliens-config mezőfájából', () => {
     ])
   })
 
-  it('csukható dobozban (collapsible) álló mező, nyelvenkénti fülcímkével (a magyar)', () => {
+  it('csukható dobozban (collapsible) álló mező: a doboz címkéje, nyelvenkénti fülcímkével (a magyar)', () => {
     expect(mezoHelye(TERMEK_MEZOK, 'promoEnabled')).toEqual({
       fulak: [{ index: 1, darab: 4, cimke: 'Ár és hozzáférés' }],
+      dobozok: ['Akciós megjelenés'],
       cimke: 'Akciós kurzus',
     })
   })
@@ -441,6 +493,7 @@ describe('mezoHelye: a fül a kliens-config mezőfájából', () => {
   it('nevesített csoport: az útvonal része (seo.title)', () => {
     expect(mezoHelye(TERMEK_MEZOK, 'seo.title')).toEqual({
       fulak: [{ index: 2, darab: 4, cimke: 'Kurzusoldal' }],
+      dobozok: [],
       cimke: null,
     })
     expect(mezoHelye(TERMEK_MEZOK, 'title')).toBeNull()
@@ -452,6 +505,7 @@ describe('mezoHelye: a fül a kliens-config mezőfájából', () => {
         { index: 2, darab: 4, cimke: 'Kurzusoldal' },
         { index: 1, darab: 2, cimke: 'Belső B' },
       ],
+      dobozok: [],
       cimke: 'B mező',
     })
   })
@@ -464,7 +518,11 @@ describe('mezoHelye: a fül a kliens-config mezőfájából', () => {
   })
 
   it('fül nélküli mező: üres fül-lista; ismeretlen mező: null', () => {
-    expect(mezoHelye(TERMEK_MEZOK, 'courseVisibilityNotice')).toEqual({ fulak: [], cimke: null })
+    expect(mezoHelye(TERMEK_MEZOK, 'kurzusAllapotPanel')).toEqual({
+      fulak: [],
+      dobozok: [],
+      cimke: null,
+    })
     expect(mezoHelye(TERMEK_MEZOK, 'nincsIlyen')).toBeNull()
     expect(mezoHelye(TERMEK_MEZOK, 'howItWorks.title')).toBeNull()
     expect(mezoHelye([null, 'szemet', { type: 'tabs', tabs: 'nem tömb' }], 'x')).toBeNull()
@@ -656,6 +714,24 @@ describe('szekcioMegnyitasa: mező a szekción belül (H06)', () => {
 })
 
 describe('mezoMegnyitasa: mező szekció nélkül (H50/B26, Kurzusok)', () => {
+  it('a csukott dobozt a Payload kapcsolójával kinyitja, és a doboz nevét mondja', async () => {
+    const szerkeszto = kartyasSzerkeszto()
+    const eredmeny = await mezoMegnyitasa(MEZO_TERV, {
+      ablak: window,
+      mezok: KARTYAS_MEZOK,
+      signal: new AbortController().signal,
+      sorIdokorlat: 500,
+      mezoIdokorlat: 500,
+    })
+    if (eredmeny.tipus === 'megnyitva') {
+      lezarandok.push(eredmeny.kiemelesVege)
+      expect(eredmeny.fulNev).toBe('Tananyag')
+    }
+    expect(eredmeny.tipus).toBe('megnyitva')
+    expect(szerkeszto.kattintasok()).toBe(1)
+    expect(document.activeElement?.id).toBe('field-howItWorks__0__title')
+  })
+
   it('a Payload fülgombjával választ, megvárja a mezőt, görget, fókuszál, kiemel', async () => {
     const szerkeszto = termekSzerkeszto()
     const eredmeny = await mezoMegnyitasa(MEZO_TERV, {

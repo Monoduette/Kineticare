@@ -1,0 +1,357 @@
+/* Kurzusok lista, „C” változat (KurzuslistaNezet.tsx). A méretek a terv
+   pontos értékei (scratchpad tervek/gen_bc.py, c_row, panel, c_list) a 13-as
+   admin-gyökérhez igazított --kc-a-px egységben; szín, betű és sugár csak a
+   közös --kc-a-* tokenekből, betűméret csak L/M/S.
+   A pötty, a címke, a gomb és a kártya a közös .kc-a-* osztályoké
+   (custom.scss 11. szakasz), itt csak az elrendezés áll.
+   Reflow (WCAG 2.2 SC 1.4.10): a panel a lista mellől alá tördel, a sor rácsa
+   keskeny oszlopban egymás alá rendeződik, a fülek tördelnek; 320 CSS px-en
+   nincs vízszintes görgetés. */
+
+.kc-kl {
+  padding: calc(40 * var(--kc-a-px)) var(--gutter-h) calc(64 * var(--kc-a-px));
+  color: var(--kc-a-ink);
+  font-family: var(--kc-a-font-body);
+  font-size: var(--kc-a-font-s);
+}
+
+.kc-kl-fejlec {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-a-space-5);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: calc(20 * var(--kc-a-px));
+}
+
+.kc-kl-h1 {
+  margin: 0;
+  font-family: var(--kc-a-font-heading);
+  font-size: var(--kc-a-font-l);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.kc-kl-gombok {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-a-space-3);
+  align-items: center;
+}
+
+.kc-kl-gombok .icon--externalLink {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Szűrőfülek: linkek, a kiválasztott aria-current="page", 2 px-es ink
+   aláhúzással és félkövéren (nem csak színnel, SC 1.4.1). Érintőcél: 10 px +
+   24 px sor + 10 px = 44 px magas (SC 2.5.8). */
+.kc-kl-fulek {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--kc-a-space-5);
+  margin-bottom: calc(20 * var(--kc-a-px));
+  border-bottom: 1px solid var(--kc-a-hairline);
+}
+
+.kc-kl-ful {
+  box-sizing: border-box;
+  min-height: var(--kc-a-target);
+  padding: calc(10 * var(--kc-a-px)) var(--kc-a-space-1);
+  border-bottom: 2px solid transparent;
+  color: var(--kc-a-ink);
+  font-size: var(--kc-a-font-s);
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.kc-kl-ful:hover {
+  border-bottom-color: var(--kc-a-strong);
+}
+
+.kc-kl-ful[aria-current='page'] {
+  border-bottom-color: var(--kc-a-ink);
+  font-weight: 700;
+}
+
+.kc-kl-ful:focus-visible,
+.kc-kl-bezar:focus-visible,
+.kc-kl-csoportfej:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: 2px;
+}
+
+.kc-kl-elrendezes {
+  display: flex;
+  container: kc-kl-elrendezes / inline-size;
+  flex-wrap: wrap;
+  gap: var(--kc-a-space-5);
+  align-items: flex-start;
+}
+
+.kc-kl-listaoszlop {
+  flex: 999 1 calc(560 * var(--kc-a-px));
+  min-width: 0;
+  container: kc-kl-lista / inline-size;
+}
+
+/* Csoportfej: natív <details>/<summary>, a nyitott állapotot a böngésző
+   jelzi a képernyőolvasónak (HTML, details: „expanded” állapot), JS nélkül. */
+.kc-kl-csoportfej {
+  display: flex;
+  box-sizing: border-box;
+  min-height: var(--kc-a-target);
+  align-items: center;
+  gap: var(--kc-a-space-2);
+  margin: var(--kc-a-space-3) 0;
+  padding: 0 var(--kc-a-space-4);
+  border-radius: var(--kc-a-radius-m);
+  list-style: none;
+  cursor: pointer;
+}
+
+.kc-kl-csoportfej::-webkit-details-marker {
+  display: none;
+}
+
+.kc-kl-csoportnev {
+  font-weight: 700;
+}
+
+.kc-kl-chevron {
+  flex: 0 0 auto;
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.kc-kl-csoport:not([open]) .kc-kl-chevron {
+  transform: rotate(-90deg);
+}
+
+.kc-kl-lista {
+  margin: 0 0 var(--kc-a-space-4);
+  padding: 0;
+  border-bottom: 1px solid var(--kc-a-hairline);
+  list-style: none;
+}
+
+/* Sor: állapot 200 | cím 1fr | lecke 90 | dátum 80 px. A cím linkje az
+   egész sort lefedi (::after, „block link”), így a célfelület a teljes sor,
+   a hozzáférhető név pedig csak a cím marad. */
+.kc-kl-sor {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    calc(200 * var(--kc-a-px)) minmax(0, 1fr) calc(90 * var(--kc-a-px))
+    calc(80 * var(--kc-a-px));
+  gap: var(--kc-a-space-4);
+  align-items: center;
+  margin: 0;
+  padding: calc(14 * var(--kc-a-px)) var(--kc-a-space-4);
+  border-top: 1px solid var(--kc-a-hairline);
+}
+
+.kc-kl-sor--gyermek {
+  padding-left: calc(40 * var(--kc-a-px));
+}
+
+.kc-kl-sor:hover {
+  background: var(--kc-a-paper);
+}
+
+.kc-kl-sor--kivalasztva,
+.kc-kl-sor--kivalasztva:hover {
+  background: var(--kc-a-tint);
+}
+
+/* A pötty az első sor közepén áll akkor is, ha a hosszú felirat tördel. */
+.kc-kl-allapot {
+  display: flex;
+  gap: var(--kc-a-space-2);
+  align-items: flex-start;
+}
+
+.kc-kl-allapot .kc-a-dot {
+  margin-top: calc((1.5em - 10 * var(--kc-a-px)) / 2);
+}
+
+.kc-kl-cimoszlop {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kc-kl-cim {
+  font-weight: 700;
+}
+
+.kc-kl-cim::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.kc-kl-halk {
+  color: var(--kc-a-ink-soft);
+}
+
+.kc-kl-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container kc-kl-lista (max-width: 520px) {
+  .kc-kl-sor {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--kc-a-space-1) var(--kc-a-space-4);
+  }
+
+  .kc-kl-allapot,
+  .kc-kl-cimoszlop {
+    grid-column: 1 / -1;
+  }
+
+  .kc-kl-sor--gyermek {
+    padding-left: var(--kc-a-space-6);
+  }
+
+  .kc-kl-meta {
+    white-space: normal;
+  }
+}
+
+/* Oldalpanel. A sor linkje #kurzus-panel horgonnyal tölti újra a lapot:
+   keskeny nézetben, ahol a panel a lista alá tördel, a böngésző odagörget.
+   Széles nézetben a panel a lista mellett, a lap tetején áll; ott a nagy
+   scroll-margin a görgetést a lap tetejére szorítja, így a lap nem ugrik.
+   A határ a két oszlop alapmérete a réssel: 560 + 24 + 340 = 924 px (a
+   konténer-feltételben változó nem állhat). */
+.kc-kl-panel {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1 1 calc(340 * var(--kc-a-px));
+  flex-direction: column;
+  gap: var(--kc-a-space-4);
+  max-width: calc(420 * var(--kc-a-px));
+  scroll-margin-top: var(--kc-a-space-4);
+}
+
+@container kc-kl-elrendezes (min-width: 924px) {
+  .kc-kl-panel {
+    scroll-margin-top: 100vh;
+  }
+}
+
+/* A Szerkesztés és az Előnézet egy sorban, egyforma szélesen (a 340 px-es
+   panel belsejében a gombnyelv 24 px-es oldalsó belső tere mellett nem férne
+   el a kettő); a felirat nem törik, keskenyebb panelen a gombok tördelnek. */
+.kc-kl-panel .kc-kl-gombok > .kc-a-button {
+  flex: 1 1 0;
+  padding-inline: var(--kc-a-space-3);
+  white-space: nowrap;
+}
+
+.kc-kl-panel-fej {
+  display: flex;
+  gap: var(--kc-a-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.kc-kl-panel-cim {
+  margin: 0;
+  font-family: var(--kc-a-font-body);
+  font-size: var(--kc-a-font-m);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.kc-kl-bezar {
+  display: flex;
+  flex: 0 0 var(--kc-a-target);
+  height: var(--kc-a-target);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--kc-a-radius-m);
+  color: var(--kc-a-ink);
+}
+
+.kc-kl-bezar:hover {
+  background: var(--kc-a-tint);
+}
+
+.kc-kl-bezar svg {
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.kc-kl-mondat {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.kc-kl-ellenorzo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-a-space-2);
+}
+
+.kc-kl-ellenorzo-fej {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* A storefront .kc-progress-bar mintája (progress.css): sín hairline, 1 px-es
+   strong keret, kitöltés accent-deep, készen success. A kitöltés a sínen
+   4,15:1, a keret fehéren 4,13:1 (SC 1.4.11). */
+.kc-kl-sav {
+  display: block;
+  box-sizing: border-box;
+  height: calc(8 * var(--kc-a-px));
+  overflow: hidden;
+  border: 1px solid var(--kc-a-strong);
+  border-radius: 999px;
+  background: var(--kc-a-hairline);
+}
+
+.kc-kl-sav-kitoltes {
+  display: block;
+  height: 100%;
+  background: var(--kc-a-accent-deep);
+}
+
+.kc-kl-sav[aria-valuenow='100'] .kc-kl-sav-kitoltes {
+  background: var(--kc-a-success);
+}
+
+.kc-kl-tulajdonsagok {
+  margin: 0;
+}
+
+.kc-kl-tulajdonsagok > div {
+  display: grid;
+  grid-template-columns: calc(130 * var(--kc-a-px)) minmax(0, 1fr);
+  gap: var(--kc-a-space-3);
+  padding: calc(10 * var(--kc-a-px)) 0;
+  border-top: 1px solid var(--kc-a-hairline);
+}
+
+.kc-kl-tulajdonsagok dt {
+  color: var(--kc-a-ink-soft);
+}
+
+.kc-kl-tulajdonsagok dd {
+  margin: 0;
+}

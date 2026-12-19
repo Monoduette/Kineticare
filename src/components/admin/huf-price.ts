@@ -302,12 +302,12 @@ export function isFreeCourseGuardMessage(message: unknown): boolean {
 }
 
 /**
- * A lap tetején (CourseVisibilityNotice) álló tájékoztatás ingyenes kurzusnál:
+ * A lap tetején (kurzusszerkeszto/KurzusFelsoUzenetek) álló tájékoztatás ingyenes kurzusnál:
  * a szerkesztő ne csak a pipa hiányából következtessen.
  */
 export const FREE_COURSE_NOTICE_TITLE = 'Ez a kurzus ingyenes.'
 export const FREE_COURSE_NOTICE_BODY =
-  'Bárki megkapja, aki megadja a nevét és az e-mail-címét. Ha fizetőssé tennéd, az Ár és hozzáférés fülön pipáld be a „Fizetős kurzus” mezőt.'
+  'Bárki megkapja, aki megadja a nevét és az e-mail-címét. Ha fizetőssé tennéd, az Ár és hozzáférés dobozban pipáld be a „Fizetős kurzus” mezőt.'
 
 /* Akció vége */
 

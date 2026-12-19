@@ -159,7 +159,12 @@ describe('H51: a Blogbejegyzés-szerkesztő három név nélküli fülre bomlik'
 
   it('a tájékoztatók a fülek fölött, az oldalsávban a webcím, a dátumok, a szerző, az ellenőrzés és a kategóriák', () => {
     const gyoker = Posts.fields.map((f) => ('name' in f ? f.name : f.type))
-    expect(gyoker.slice(0, 3)).toEqual(['kozzetetelAllapot', 'hubTajekoztato', 'tabs'])
+    expect(gyoker.slice(0, 4)).toEqual([
+      'kozzetetelAllapot',
+      'hubTajekoztato',
+      'kurzusFigyelmeztetes',
+      'tabs',
+    ])
     const oldalsav = Posts.fields
       .filter((f) => adminOf(f).position === 'sidebar')
       .map((f) => ('name' in f ? f.name : f.type))

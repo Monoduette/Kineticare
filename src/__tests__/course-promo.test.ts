@@ -497,24 +497,23 @@ describe('products collection: az „Akciós megjelenés” csoport', () => {
       ? field.admin.description
       : undefined
 
-  async function priceTab() {
-    const tabs = (await build()).fields.find((field) => field.type === 'tabs')
-    expect(tabs?.type).toBe('tabs')
-    const tab =
-      tabs?.type === 'tabs' ? tabs.tabs.find((t) => t.label === 'Ár és hozzáférés') : undefined
-    expect(tab).toBeDefined()
-    return tab!
+  async function priceCard() {
+    const card = (await build()).fields.find(
+      (field) => field.type === 'collapsible' && field.label === 'Ár és hozzáférés',
+    )
+    expect(card?.type).toBe('collapsible')
+    return card as Extract<Field, { type: 'collapsible' }>
   }
 
   async function promoCollapsible() {
-    const collapsible = (await priceTab()).fields.find(
+    const collapsible = (await priceCard()).fields.find(
       (field) => field.type === 'collapsible' && field.label === 'Akciós megjelenés',
     )
     expect(collapsible?.type).toBe('collapsible')
     return collapsible as Extract<Field, { type: 'collapsible' }>
   }
 
-  it('a csoport az „Ár és hozzáférés” fülön áll, lapos nevekkel, a megadott sorrendben', async () => {
+  it('a csoport az „Ár és hozzáférés” dobozban áll, lapos nevekkel, a megadott sorrendben', async () => {
     const names = (await promoCollapsible()).fields.map((field) =>
       'name' in field ? field.name : '',
     )

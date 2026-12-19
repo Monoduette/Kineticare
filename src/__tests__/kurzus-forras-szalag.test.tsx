@@ -12,17 +12,14 @@ import {
 } from '../components/courses/sales-content'
 import {
   AKCIOS_MEGJELENES_DOBOZ,
-  AR_ES_HOZZAFERES_FUL,
   elesbenAkciosElrendezes,
   KURZUS_MEZOK,
-  KURZUSOLDAL_FUL,
   kurzusForrasSzalagok,
   NEKED_VALO_LINK,
   NEKED_VALO_LISTA,
   NEM_JAVASOLJUK_LINK,
   NEM_JAVASOLJUK_LISTA,
   SZAKASZ_CIMEK,
-  TANANYAG_FUL,
   type KurzusForrasSzalagok,
   type KurzusSzalagTermek,
 } from '../components/editor/frontend/kurzus-forras-szalag'
@@ -40,7 +37,7 @@ import type { Product } from '../payload-types'
  *    címsora, beépített tartalék; a meglévő kimenet mezői változatlanok.
  * 2. A szalagok: minden forrás-eset, a `?mezo=<pontos mezőnév>` link, nincs
  *    szakasz → nincs szalag, akciós figyelmeztetés csak élő akciónál.
- * 3. A mező- és fülnevek BETŰRE az admin feliratai (forrás-olvasás az
+ * 3. A mező- és doboznevek BETŰRE az admin feliratai (forrás-olvasás az
  *    ecommerce.ts-ből és a course-modules.ts-ből; WCAG 2.2 SC 3.2.4).
  * 4. Tipográfia: nincs töltelék gondolatjel (– —).
  * 5. A route: a szalagok CSAK `isPreview` mellett, a látogatói kimenetben
@@ -230,38 +227,38 @@ describe('buildCourseSalesContent — forrás-metaadat', () => {
 // ---------------------------------------------------------------------------
 
 describe('kurzusForrasSzalagok — forrás-esetek', () => {
-  it('külön mező kitöltve: a mezőt és a fület nevezi meg, a link a mezőre visz', () => {
+  it('külön mező kitöltve: a mezőt és a dobozt nevezi meg, a link a mezőre visz', () => {
     const s = szalagok(buildCourseSalesContent(kitoltott, facts), {
       tananyag: 'modulok',
       galeria: true,
     })
     expect(s.szakaszok['hogyan-mukodik']).toMatchObject({
       cimke: '„Hogyan működik?” szakasz',
-      forrasMondat: 'A Kurzusoldal fül „Hogyan működik? (lépések)” mezőjéből.',
+      forrasMondat: 'A Kurzusoldal doboz „Hogyan működik? (lépések)” mezőjéből.',
       tartalek: false,
       link: {
         felirat: 'Szerkesztem',
         href: '/admin/collections/products/12?mezo=howItWorks',
         rejtettKontextus:
-          ': „Hogyan működik?” szakasz, Kurzusoldal fül, Hogyan működik? (lépések) mező',
+          ': „Hogyan működik?” szakasz, Kurzusoldal doboz, Hogyan működik? (lépések) mező',
       },
       masodikLink: null,
     })
     expect(s.szakaszok.garancia?.forrasMondat).toBe(
-      'A Kurzusoldal fül „Garancia címe” és „Garancia szövege” mezőjéből.',
+      'A Kurzusoldal doboz „Garancia címe” és „Garancia szövege” mezőjéből.',
     )
     expect(s.szakaszok.garancia?.link.href).toBe(
       '/admin/collections/products/12?mezo=guaranteeTitle',
     )
     expect(s.szakaszok.gyik?.link.href).toBe('/admin/collections/products/12?mezo=faq')
     expect(s.szakaszok.tananyag).toMatchObject({
-      forrasMondat: 'A Tananyag fül „Tananyag (modulok)” mezőjéből.',
+      forrasMondat: 'A Tananyag doboz „Tananyag (modulok)” mezőjéből.',
       link: { href: '/admin/collections/products/12?mezo=modules' },
     })
     expect(s.szakaszok.galeria?.link.href).toBe('/admin/collections/products/12?mezo=gallery')
     // A két lista két külön mezőből: két link, két KÜLÖN felirattal (SC 2.4.4).
     expect(s.szakaszok['kinek-valo']).toMatchObject({
-      forrasMondat: `A „${NEKED_VALO_LISTA}” lista a Kurzusoldal fül „Kinek való (pipás lista)” mezőjéből jön. A „${NEM_JAVASOLJUK_LISTA}” lista a Kurzusoldal fül „Kinek nem való” mezőjéből jön.`,
+      forrasMondat: `A „${NEKED_VALO_LISTA}” lista a Kurzusoldal doboz „Kinek való (pipás lista)” mezőjéből jön. A „${NEM_JAVASOLJUK_LISTA}” lista a Kurzusoldal doboz „Kinek nem való” mezőjéből jön.`,
       link: { felirat: NEKED_VALO_LINK, href: '/admin/collections/products/12?mezo=fitFor' },
       masodikLink: {
         felirat: NEM_JAVASOLJUK_LINK,
@@ -269,7 +266,7 @@ describe('kurzusForrasSzalagok — forrás-esetek', () => {
       },
     })
     expect(s.szakaszok['mi-ez']?.forrasMondat).toBe(
-      'A Kurzusoldal fül „Részletes leírás” mezőjéből.',
+      'A Kurzusoldal doboz „Részletes leírás” mezőjéből.',
     )
   })
 
@@ -290,7 +287,7 @@ describe('kurzusForrasSzalagok — forrás-esetek', () => {
     expect(s.szakaszok['kinek-valo']?.forrasMondat).toContain(`„${KINEK_CIMSOR}” címsora alól jön`)
     // A „A kurzusról” szalag megnevezi a kivágott címsorokat.
     expect(s.szakaszok['mi-ez']?.forrasMondat).toBe(
-      `A Kurzusoldal fül „Részletes leírás” mezőjéből. Ezek a címsorok a hozzájuk tartozó szöveggel együtt lejjebb, külön szakaszban látszanak: „${KINEK_CIMSOR}”, „${NEM_CIMSOR}”, „${GARANCIA_CIMSOR}”, „${GYIK_CIMSOR}”.`,
+      `A Kurzusoldal doboz „Részletes leírás” mezőjéből. Ezek a címsorok a hozzájuk tartozó szöveggel együtt lejjebb, külön szakaszban látszanak: „${KINEK_CIMSOR}”, „${NEM_CIMSOR}”, „${GARANCIA_CIMSOR}”, „${GYIK_CIMSOR}”.`,
     )
   })
 
@@ -306,7 +303,7 @@ describe('kurzusForrasSzalagok — forrás-esetek', () => {
       ),
     )
     expect(s.szakaszok['mi-ez']?.forrasMondat).toBe(
-      `A Kurzusoldal fül „Részletes leírás” mezőjéből. A „${KINEK_CIMSOR}” címsor a hozzá tartozó szöveggel együtt lejjebb, külön szakaszban látszik.`,
+      `A Kurzusoldal doboz „Részletes leírás” mezőjéből. A „${KINEK_CIMSOR}” címsor a hozzá tartozó szöveggel együtt lejjebb, külön szakaszban látszik.`,
     )
   })
 
@@ -337,7 +334,7 @@ describe('kurzusForrasSzalagok — forrás-esetek', () => {
       buildCourseSalesContent({ ...ures, fitFor: [{ text: 'Otthon gyakorolnál' }] }, facts),
     )
     expect(s.szakaszok['kinek-valo']?.forrasMondat).toBe(
-      `A „${NEKED_VALO_LISTA}” lista a Kurzusoldal fül „Kinek való (pipás lista)” mezőjéből jön. A „${NEM_JAVASOLJUK_LISTA}” lista nem látszik, mert a „Kinek nem való” mező üres, és a leírásban sincs ilyen címsor.`,
+      `A „${NEKED_VALO_LISTA}” lista a Kurzusoldal doboz „Kinek való (pipás lista)” mezőjéből jön. A „${NEM_JAVASOLJUK_LISTA}” lista nem látszik, mert a „Kinek nem való” mező üres, és a leírásban sincs ilyen címsor.`,
     )
     expect(s.szakaszok['kinek-valo']?.masodikLink?.href).toBe(
       '/admin/collections/products/12?mezo=notFitFor',
@@ -348,7 +345,7 @@ describe('kurzusForrasSzalagok — forrás-esetek', () => {
     const s = szalagok(buildCourseSalesContent(ures, facts), { tananyag: 'regi' })
     expect(s.szakaszok.tananyag).toMatchObject({
       forrasMondat:
-        'A Tananyag fül „Videók (régi, fejezet nélküli lista)” mezőjéből, mert a „Tananyag (modulok)” mezőben még nincs lecke.',
+        'A Tananyag doboz „Videók (régi, fejezet nélküli lista)” mezőjéből, mert a „Tananyag (modulok)” mezőben még nincs lecke.',
       link: { href: '/admin/collections/products/12?mezo=videos' },
     })
   })
@@ -362,7 +359,7 @@ describe('kurzusForrasSzalagok — forrás-esetek', () => {
       href: '/kezelo/collections/products/12',
     })
     expect(s.oldal.jelzes).toBe(
-      'A vásárlódoboz pipás sorai a Kurzusoldal fül „Fő előnyök (pipás sorok)” mezőjéből jönnek.',
+      'A vásárlódoboz pipás sorai a Kurzusoldal doboz „Fő előnyök (pipás sorok)” mezőjéből jönnek.',
     )
   })
 
@@ -403,7 +400,7 @@ describe('kurzusForrasSzalagok — akciós figyelmeztetés', () => {
         'Élesben ez a kurzus akciós elrendezésben jelenik meg, mert az akció most él. Az előnézet a normál elrendezést mutatja, az akciós oldalt a közzététel után, a kurzus nyilvános címén látod.',
       link: {
         felirat: 'Szerkesztem az akció beállításait',
-        rejtettKontextus: ': Ár és hozzáférés fül, Akciós megjelenés',
+        rejtettKontextus: ': Ár és hozzáférés doboz, Akciós megjelenés',
         href: '/admin/collections/products/12?mezo=promoEnabled',
       },
     })
@@ -424,7 +421,7 @@ describe('kurzusForrasSzalagok — akciós figyelmeztetés', () => {
 // 3. A nevek betűre az admin feliratai (SC 3.2.4)
 // ---------------------------------------------------------------------------
 
-describe('a mező- és fülnevek az admin feliratai', () => {
+describe('a mező- és doboznevek az admin feliratai', () => {
   const ecommerce = forras('plugins/ecommerce.ts')
   const tananyagMezo = forras('fields/course-modules.ts')
 
@@ -436,15 +433,17 @@ describe('a mező- és fülnevek az admin feliratai', () => {
     expect(hely).toMatch(minta)
   })
 
-  it('a fülek és az akció-doboz felirata', () => {
-    for (const ful of [KURZUSOLDAL_FUL, TANANYAG_FUL, AR_ES_HOZZAFERES_FUL]) {
-      expect(ecommerce).toContain(`{ label: '${ful}', fields: [] as Field[] }`)
+  it('a dobozok és az akció-doboz felirata', () => {
+    // A szalag állandói a kurzus-kartyak.ts-ből jönnek; a szerkesztő dobozai is
+    // onnan kapják a címkéjüket.
+    for (const kulcs of ['kurzusoldal', 'tananyag', 'ar']) {
+      expect(ecommerce).toContain(`{ label: KURZUS_KARTYA.${kulcs}, fields: [] as Field[] }`)
     }
     expect(ecommerce).toContain(`label: '${AKCIOS_MEGJELENES_DOBOZ}'`)
-    // A fül-hozzárendelés: a témakurzus-mező, a modules és a videos a Tananyag
-    // (3), a promó-mezők az Ár és hozzáférés (1).
+    // A doboz-hozzárendelés: a témakurzus-mező, a modules, a mellékletek és a
+    // videos a Tananyag (3), a promó-mezők az Ár és hozzáférés (1).
     expect(ecommerce).toMatch(
-      /\['temakurzusLeckek', 'modules', 'videos'\]\.includes\(name \?\? ''\)\s*\?\s*3/,
+      /\['temakurzusLeckek', 'modules', 'materials', 'videos'\]\.includes\(name \?\? ''\)\s*\?\s*3/,
     )
     expect(ecommerce).toContain('coursePromoFieldNameSet.has(name)')
   })

@@ -135,7 +135,7 @@ export const freeSos: Block = {
       label: 'A sáv nagy címe',
       admin: {
         description:
-          'A sáv legnagyobb szövege, pl. „Ingyenes villámkurzus”. A fölötte álló kis sor a kurzus neve: azt a Webshop\u00a0→ Kurzusok\u00a0→ SOS Kézrelax villámkurzus\u00a0→ Alapadatok fülön, a „Kurzus címe” mezőben írod át. Ha éppen nincs elérhető ingyenes kurzus, a sáv ehelyett a „Kurzusaink” címet mutatja.',
+          'A sáv legnagyobb szövege, pl. „Ingyenes villámkurzus”. A fölötte álló kis sor a kurzus neve: azt a Webshop\u00a0→ Kurzusok\u00a0→ SOS Kézrelax villámkurzus\u00a0→ Alapadatok dobozban, a „Kurzus címe” mezőben írod át. Ha éppen nincs elérhető ingyenes kurzus, a sáv ehelyett a „Kurzusaink” címet mutatja.',
       },
     },
     {

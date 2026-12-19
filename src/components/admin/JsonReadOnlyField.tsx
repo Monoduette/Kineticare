@@ -98,7 +98,7 @@ const preStyle: CSSProperties = {
 
 const emptyStyle: CSSProperties = {
   margin: 0,
-  fontSize: '14px',
+  fontSize: 'var(--kc-a-font-s)',
   lineHeight: 1.5,
   color: 'var(--theme-elevation-800)',
 }

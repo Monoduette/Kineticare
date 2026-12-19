@@ -523,21 +523,19 @@ describe('Statisztika — érintőcél a széles lapon is (WCAG 2.2 SC 2.5.8, re
    Miért kell ez itt: a storefront kontraszt-őre (gomb-kontraszt.test.ts G-K2)
    a storefront szelektorait méri, a `.kc-adminstat` scope-ot nem. A
    2026-08-21-i böngészős mérés talált is egy valódi bukást, amit semmi nem
-   fogott meg: a felvezető sor sötét témában az accent-deepet vitte, MÉRVE
-   2,87:1 az ink-földön (WCAG 2.2 SC 1.4.3 bukás). Ez az őr a custom.scss
-   VALÓDI tokenértékeiből számol, tehát egy token-csere azonnal kibukik. */
+   fogott meg: a felvezető sor az akkori sötét témában az accent-deepet vitte,
+   MÉRVE 2,87:1 az ink-földön (WCAG 2.2 SC 1.4.3 bukás). Az admin 2026-12-19
+   óta csak világos (`admin.theme: 'light'`), a sötét ág ezért megszűnt. Ez az
+   őr a custom.scss VALÓDI tokenértékeiből számol, tehát egy token-csere
+   azonnal kibukik. */
 
-function tokenSzinek(sotet: boolean): Record<string, string> {
+function tokenSzinek(): Record<string, string> {
   const kommentNelkul = BRAND_CSS.replace(/\/\*[\s\S]*?\*\//g, '')
-  const vilagos = /\.kc-adminstat \{([\s\S]*?)\n\}/.exec(kommentNelkul)?.[1] ?? ''
-  const sotetBlokk = /\[data-theme='dark'\] \.kc-adminstat \{([\s\S]*?)\n\}/.exec(kommentNelkul)?.[1] ?? ''
-  expect(vilagos.length, 'nincs .kc-adminstat blokk').toBeGreaterThan(0)
-  expect(sotetBlokk.length, 'nincs sötét blokk').toBeGreaterThan(0)
+  const blokk = /\.kc-adminstat \{([\s\S]*?)\n\}/.exec(kommentNelkul)?.[1] ?? ''
+  expect(blokk.length, 'nincs .kc-adminstat blokk').toBeGreaterThan(0)
   const ki: Record<string, string> = {}
-  for (const blokk of sotet ? [vilagos, sotetBlokk] : [vilagos]) {
-    for (const t of blokk.matchAll(/(--kc-as-[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)) {
-      ki[t[1]] = t[2].toLowerCase()
-    }
+  for (const t of blokk.matchAll(/(--kc-as-[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+    ki[t[1]] = t[2].toLowerCase()
   }
   return ki
 }
@@ -580,11 +578,8 @@ const PAROK: Array<{ elo: string; hatter: string; kuszob: number; mire: string }
   { elo: '--kc-as-diagram-szakmai', hatter: '--kc-as-surface-raised', kuszob: 3, mire: 'szakmai oszlop' },
 ]
 
-describe.each([
-  ['világos', false],
-  ['sötét', true],
-])('Statisztika — kontraszt a %s témában (WCAG 2.2 SC 1.4.3 és 1.4.11)', (_nev, sotet) => {
-  const szinek = tokenSzinek(sotet)
+describe('Statisztika — kontraszt (WCAG 2.2 SC 1.4.3 és 1.4.11)', () => {
+  const szinek = tokenSzinek()
 
   it('minden színtoken definiálva van hexa értékkel', () => {
     const hianyzo = [...new Set(PAROK.flatMap((p) => [p.elo, p.hatter]))].filter(
@@ -645,11 +640,5 @@ describe('Statisztika — a kiemelt darabszám színe nem nyeli el a hover-vissz
     // döntést a forrássorrend hozná — pontosan az a törékenység, amit
     // elkerülünk.
     expect(cssKommentNelkul).not.toMatch(/\.kc-adminstat a\.kc-adminstat__count-danger/)
-  })
-
-  it('a sötét ág a TOKENBŐL jön — külön szabály nem kell hozzá', () => {
-    expect(cssKommentNelkul).toMatch(
-      /\[data-theme='dark'\]\s*\.kc-adminstat\s*\{[^}]*--kc-as-danger:/,
-    )
   })
 })

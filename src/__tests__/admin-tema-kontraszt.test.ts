@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -6,30 +6,39 @@ import { describe, expect, it } from 'vitest'
 /**
  * ADMIN TÉMA-RÉTEG ŐR — a src/app/(payload)/custom.scss végén álló,
  * az EGÉSZ Payload-adminra ható téma-réteg gépi párja (admin-audit CS1,
- * K02–K11, K30, K31; 2026-09-22).
+ * K02–K11, K30, K31; 2026-09-22; a Kineticare tervezési nyelve az egész
+ * adminon: 2026-12-19).
  *
  * Mit véd:
  *   1. a szakasz rétegen KÍVÜL áll (a Payload CSS-e a @layer payload-default
  *      rétegben van, a rétegen kívüli szabály ezért nyer), és a Statisztika
  *      `.kc-adminstat` blokkja UTÁN, hogy annak regexes őrei érintetlenek
  *      maradjanak (statisztika-elrendezes.test.tsx, statisztika-diagram-tick.test.ts);
- *   2. mindkét téma-szelektor létezik, és a tokenek témánként AA-sak
- *      (WCAG 2.2 SC 1.4.3: szöveg ≥ 4,5:1; SC 1.4.11: mezőhatár és
- *      fókuszgyűrű ≥ 3:1) a Payload VALÓDI háttérszínein;
- *   3. a stílusszerződés (.kc-admin-input, .kc-admin-notice) a mért tokenekre
- *      hivatkozik, és a színei mindkét témán tartják a küszöböt;
- *   4. a vizsgáló függvény nem vakon zöld: szintetikus gyenge tokenre bukik.
+ *   2. a kontraszt-bizonyítás előfeltétele: az admin CSAK világos témát
+ *      ismer (payload.config.ts `theme: 'light'`), és a fájlban nincs halott
+ *      sötét-témás szabály. Ha valaki a témaválasztót visszakapcsolná, a
+ *      sötét témán semmi nem volna mérve, ezért ez az őr hangosan bukik;
+ *   3. minden `--kc-a-*` token, amelyre az admin-komponensek és a téma-réteg
+ *      hivatkoznak, definiálva van (egy átnevezés vagy elgépelés némán üres
+ *      `var()`-t adna), és a méretek a három betűméret lépcsőjén állnak;
+ *   4. a Payload változóinak leképezése után minden szöveg ≥ 4,5:1, a
+ *      mezőhatár és a fókuszgyűrű ≥ 3:1 a Payload VALÓDI háttérszínein
+ *      (WCAG 2.2 SC 1.4.3, 1.4.11, 2.4.7);
+ *   5. a közös osztályok (.kc-a-badge, .kc-a-dot, .kc-a-button, a Payload
+ *      gombjai, .kc-admin-notice) a szabályukban ténylegesen álló színpárral
+ *      tartják a küszöböt, és a gombok a 44 px-es célfelületet kapják;
+ *   6. a vizsgáló függvény nem vakon zöld: szintetikus gyenge tokenre bukik.
  *
  * A háttérszíneket a teszt a node_modules/@payloadcms/ui colors.scss-éből
- * oldja fel (a téma-leképezéssel együtt), és a jegyzőkönyvben rögzített
- * referencia-értékeket ez ellen egyezteti: ha a pinned Payload színei
- * változnának, az őr hangosan bukik, nem hallgat.
+ * oldja fel, és a jegyzőkönyvben rögzített referencia-értékeket ez ellen
+ * egyezteti: ha a pinned Payload színei változnának, az őr hangosan bukik.
  */
 
 const REPO = process.cwd()
 const olvas = (...reszek: string[]): string => readFileSync(join(REPO, ...reszek), 'utf8')
 
 const CUSTOM_SCSS = olvas('src', 'app', '(payload)', 'custom.scss')
+const PAYLOAD_CONFIG = olvas('src', 'payload.config.ts')
 const PAYLOAD_SCSS = ['node_modules', '@payloadcms', 'ui', 'dist', 'scss']
 const COLORS_SCSS = olvas(...PAYLOAD_SCSS, 'colors.scss')
 const APP_SCSS = olvas(...PAYLOAD_SCSS, 'app.scss')
@@ -100,7 +109,7 @@ function vizsgal(parok: readonly Par[]): Bukas[] {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// 2. A PAYLOAD VALÓDI SZÍNEI (colors.scss + app.scss)
+// 2. A PAYLOAD VALÓDI SZÍNEI (colors.scss + app.scss), világos téma
 // ───────────────────────────────────────────────────────────────────────────
 
 const kommentNelkul = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -114,49 +123,26 @@ function nyersPaletta(): Record<string, string> {
   return ki
 }
 
-/** Egy blokk `--theme-*: var(--color-*)` leképezései. */
-function lekepezes(blokk: string): Record<string, string> {
-  const ki: Record<string, string> = {}
-  for (const t of blokk.matchAll(/(--theme-[a-z]+-\d+):\s*var\((--color-[a-z]+-\d+)\)/g)) {
-    ki[t[1]] = t[2]
-  }
-  return ki
-}
-
-type Tema = 'vilagos' | 'sotet'
-
-/** A Payload core téma-tokenjei témánként, hexára feloldva (felülírás nélkül). */
-function payloadTema(tema: Tema): Record<string, string> {
+/** A Payload core világos téma-tokenjei hexára oldva (a :root leképezése). */
+function payloadVilagos(): Record<string, string> {
   const paletta = nyersPaletta()
   const gyoker = /:root\s*\{([\s\S]*?)\n {2}\}/.exec(COLORS_SCSS)?.[1] ?? ''
-  const sotet = /html\[data-theme='dark'\]\s*\{([\s\S]*?)\n {2}\}/.exec(COLORS_SCSS)?.[1] ?? ''
-  const terkep = { ...lekepezes(gyoker), ...(tema === 'sotet' ? lekepezes(sotet) : {}) }
   const ki: Record<string, string> = {}
-  for (const [token, szin] of Object.entries(terkep)) {
-    const hex = paletta[szin]
-    if (hex !== undefined) ki[token] = hex
+  for (const t of gyoker.matchAll(/(--theme-[a-z]+-\d+):\s*var\((--color-[a-z]+-\d+)\)/g)) {
+    const hex = paletta[t[2]]
+    if (hex !== undefined) ki[t[1]] = hex
   }
   return ki
 }
 
 /**
- * A jegyzőkönyvben (custom.scss fejkomment) rögzített háttér-referenciák.
- * A teszt ezeket NEM hiszi el: a colors.scss-ből feloldott értékkel egyezteti.
+ * A jegyzőkönyvben (custom.scss) rögzített core-referenciák. A teszt ezeket
+ * NEM hiszi el: a colors.scss-ből feloldott értékkel egyezteti.
  */
-const REFERENCIA: Record<Tema, Record<string, string>> = {
-  vilagos: {
-    '--theme-elevation-0': '#ffffff',
-    '--theme-elevation-50': '#f5f5f5',
-    '--theme-elevation-100': '#ebebeb',
-    '--theme-elevation-800': '#2f2f2f',
-  },
-  sotet: {
-    '--theme-elevation-0': '#141414',
-    '--theme-elevation-50': '#222222',
-    '--theme-elevation-100': '#2f2f2f',
-    '--theme-elevation-800': '#ebebeb',
-    '--theme-elevation-1000': '#ffffff',
-  },
+const REFERENCIA: Record<string, string> = {
+  '--theme-elevation-0': '#ffffff',
+  '--theme-elevation-300': '#b5b5b5',
+  '--theme-elevation-1000': '#000000',
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -170,36 +156,56 @@ function szakasz(): string {
   return CUSTOM_SCSS.slice(nyito)
 }
 
-/** A témánkénti token-blokk (`html:not([data-theme='dark'])` / `html[data-theme='dark']`). */
-function temaBlokk(tema: Tema): string {
-  const tiszta = kommentNelkul(szakasz())
-  const minta =
-    tema === 'vilagos'
-      ? /html:not\(\[data-theme='dark'\]\)\s*\{([^}]*)\}/
-      : /html\[data-theme='dark'\]\s*\{([^}]*)\}/
-  return minta.exec(tiszta)?.[1] ?? ''
+/** A szakasz `:root { … }` blokkja: a tokenek és a Payload-leképezés. */
+function gyokerBlokk(): string {
+  return /(?:^|\n):root\s*\{([^}]*)\}/.exec(kommentNelkul(szakasz()))?.[1] ?? ''
 }
 
-function temaTokenek(tema: Tema): Record<string, string> {
+/** A :root deklarációi: név → nyers érték. */
+function gyokerDeklaraciok(): Record<string, string> {
   const ki: Record<string, string> = {}
-  for (const t of temaBlokk(tema).matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
-    ki[t[1]] = t[2].toLowerCase()
+  for (const t of gyokerBlokk().matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    ki[t[1]] = t[2].trim().replace(/\s+/g, ' ')
   }
   return ki
 }
 
-/** A téma ténylegesen érvényes színei: a core leképezése + a mi felülírásunk. */
-function hatalyos(tema: Tema): Record<string, string> {
-  return { ...payloadTema(tema), ...temaTokenek(tema) }
+/**
+ * A ténylegesen érvényes színek: a core világos leképezése, rajta a :root
+ * felülírásai. A `var(--x)` értéket a már feloldott színre képezi; a nem
+ * hexára oldódó (betű, méret) deklarációk kimaradnak.
+ */
+function hatalyos(): Record<string, string> {
+  const ki: Record<string, string> = { ...payloadVilagos() }
+  const dekl = gyokerDeklaraciok()
+  for (let kor = 0; kor < 3; kor += 1) {
+    for (const [nev, ertek] of Object.entries(dekl)) {
+      if (/^#[0-9a-fA-F]{6}$/.test(ertek)) ki[nev] = ertek.toLowerCase()
+      const hivatkozas = /^var\((--[\w-]+)\)$/.exec(ertek)?.[1]
+      if (hivatkozas !== undefined && ki[hivatkozas] !== undefined) ki[nev] = ki[hivatkozas]
+    }
+  }
+  return ki
 }
 
-/** Egy szabályblokk törzse a szakaszból, szelektor szerint. */
+/** Egy szabályblokk törzse a szakaszból, pontos szelektor szerint. */
 function szabaly(szelektor: string): string {
   const tiszta = kommentNelkul(szakasz())
   const i = tiszta.indexOf(`${szelektor} {`)
   expect(i, `nincs „${szelektor}” szabály a téma-rétegben`).toBeGreaterThan(-1)
   const vege = tiszta.indexOf('}', i)
   return tiszta.slice(i, vege)
+}
+
+/** Egy deklaráció színe a szabályból (`color`, `background`, `--bg-color` …), hexára oldva. */
+function szin(torzs: string, tulajdonsag: string, szinek: Record<string, string>): string {
+  const ertek = new RegExp(
+    `(?:^|[\\s;{])${tulajdonsag}:\\s*(?:2px solid )?var\\((--[\\w-]+)\\)`,
+  ).exec(torzs)?.[1]
+  expect(ertek, `nincs ${tulajdonsag} a szabályban: ${torzs.slice(0, 60)}`).toBeDefined()
+  const hex = szinek[ertek ?? '']
+  expect(hex, `${String(ertek)} nem oldódik hexára`).toBeDefined()
+  return hex ?? ''
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -211,27 +217,35 @@ const SZOVEG_TOKENEK = [
   '--theme-elevation-450',
   '--theme-elevation-500',
   '--theme-elevation-550',
+  '--theme-elevation-800',
   '--theme-error-500',
   '--theme-success-500',
 ] as const
 
-/** Háttérszerepek: lap (elevation-0), mező/sor (50), csak olvasható mező (100). */
-const HATTEREK = ['--theme-elevation-0', '--theme-elevation-50', '--theme-elevation-100'] as const
-
 /**
- * A szürke szöveg-tokenek mindhárom háttéren élnek (a 400-as a csak olvasható
- * mező értéke is). A hiba- és siker-szín csak a lapon és a mezőn jelenik meg;
- * sötétben a #2f2f2f-es csak olvasható háttéren ilyen szöveg nincs.
+ * Háttérszerepek: mező, kártya és lenyíló (elevation-0), a lap földje
+ * (--theme-bg), sor- és sávháttér (50), csak olvasható mező és hover-sor (100).
  */
-function hattereiSzovegnek(token: string, tema: Tema): readonly string[] {
-  const szinjelzo = token === '--theme-error-500' || token === '--theme-success-500'
-  return szinjelzo && tema === 'sotet' ? HATTEREK.slice(0, 2) : HATTEREK
+const HATTEREK = [
+  '--theme-elevation-0',
+  '--theme-bg',
+  '--theme-elevation-50',
+  '--theme-elevation-100',
+] as const
+
+/** A fókuszgyűrű színe a --accessibility-outline-ból. */
+function gyuruSzin(szinek: Record<string, string>): string {
+  const gyuru = /^2px solid var\((--[\w-]+)\)$/.exec(
+    gyokerDeklaraciok()['--accessibility-outline'] ?? '',
+  )?.[1]
+  expect(gyuru, 'a --accessibility-outline nem 2px solid var(--…)').toBeDefined()
+  return szinek[gyuru ?? '']
 }
 
-function parok(tema: Tema, szinek: Record<string, string>): Par[] {
+function parok(szinek: Record<string, string>): Par[] {
   const ki: Par[] = []
-  for (const token of SZOVEG_TOKENEK) {
-    for (const hatter of hattereiSzovegnek(token, tema)) {
+  for (const hatter of HATTEREK) {
+    for (const token of SZOVEG_TOKENEK) {
       ki.push({
         elo: szinek[token],
         hatter: szinek[hatter],
@@ -239,76 +253,26 @@ function parok(tema: Tema, szinek: Record<string, string>): Par[] {
         mire: `${token} szöveg a ${hatter} háttéren`,
       })
     }
-  }
-  for (const hatter of HATTEREK) {
-    ki.push({
-      elo: szinek['--kc-admin-field-border'],
-      hatter: szinek[hatter],
-      kuszob: 3,
-      mire: `--kc-admin-field-border mezőhatár a ${hatter} háttéren`,
-    })
-  }
-  // Fókuszgyűrű: --accessibility-outline = 2px solid var(--theme-text);
-  // a --theme-text világosban elevation-800, sötétben elevation-1000 (app.scss).
-  const gyuru =
-    tema === 'vilagos' ? szinek['--theme-elevation-800'] : szinek['--theme-elevation-1000']
-  for (const hatter of HATTEREK) {
-    ki.push({
-      elo: gyuru,
-      hatter: szinek[hatter],
-      kuszob: 3,
-      mire: `fókuszgyűrű a ${hatter} háttéren`,
-    })
-  }
-  return ki
-}
-
-/** A .kc-admin-notice két változata: doboz-háttér, jelzőszín, szöveg. */
-function noticeParok(tema: Tema, szinek: Record<string, string>): Par[] {
-  const szoveg = szinek['--theme-elevation-800']
-  const valtozatok = [
-    {
-      nev: 'tájékoztató',
-      hatter: szinek['--theme-success-50'],
-      jelzo: szinek['--theme-success-600'],
-    },
-    { nev: 'figyelem', hatter: szinek['--theme-warning-50'], jelzo: szinek['--theme-warning-600'] },
-  ]
-  const ki: Par[] = []
-  for (const v of valtozatok) {
-    ki.push({ elo: szoveg, hatter: v.hatter, kuszob: 4.5, mire: `${v.nev} doboz: szöveg` })
-    ki.push({
-      elo: v.jelzo,
-      hatter: v.hatter,
-      kuszob: 3,
-      mire: `${v.nev} doboz: határ a doboz hátterén`,
-    })
-    for (const lap of ['--theme-elevation-0', '--theme-elevation-50']) {
-      ki.push({
-        elo: v.jelzo,
-        hatter: szinek[lap],
+    ki.push(
+      {
+        elo: szinek['--kc-admin-field-border'],
+        hatter: szinek[hatter],
         kuszob: 3,
-        mire: `${v.nev} doboz: határ a ${lap} lapon`,
-      })
-    }
-    ki.push({
-      elo: gyuruSzin(tema, szinek),
-      hatter: v.hatter,
-      kuszob: 3,
-      mire: `${v.nev} doboz: link fókuszgyűrűje`,
-    })
+        mire: `--kc-admin-field-border mezőhatár a ${hatter} háttéren`,
+      },
+      {
+        elo: gyuruSzin(szinek),
+        hatter: szinek[hatter],
+        kuszob: 3,
+        mire: `fókuszgyűrű a ${hatter} háttéren`,
+      },
+    )
   }
   return ki
 }
 
-function gyuruSzin(tema: Tema, szinek: Record<string, string>): string {
-  return tema === 'vilagos' ? szinek['--theme-elevation-800'] : szinek['--theme-elevation-1000']
-}
-
-const TEMAK: ReadonlyArray<[string, Tema]> = [
-  ['világos', 'vilagos'],
-  ['sötét', 'sotet'],
-]
+const hiba = (b: Bukas): string =>
+  `${b.mire}: ${b.elo} / ${b.hatter} = ${String(b.ertek)}:1 < ${String(b.kuszob)}`
 
 // ───────────────────────────────────────────────────────────────────────────
 // 5. TESZTEK
@@ -323,11 +287,12 @@ describe('a kontraszt-motor önmagán (WCAG 2.2 ismert értékei)', () => {
 })
 
 describe('a téma-réteg helye a custom.scss-ben', () => {
-  it('a szakasz a Statisztika .kc-adminstat blokkjai UTÁN áll', () => {
+  it('a szakasz a Statisztika .kc-adminstat szabályai UTÁN áll', () => {
     const kezdet = CUSTOM_SCSS.indexOf(SZAKASZ_JEL)
-    const utolsoStat = CUSTOM_SCSS.lastIndexOf("[data-theme='dark'] .kc-adminstat {")
+    const tiszta = kommentNelkul(CUSTOM_SCSS)
+    const utolsoStat = tiszta.lastIndexOf('.kc-adminstat')
     expect(utolsoStat).toBeGreaterThan(-1)
-    expect(kezdet).toBeGreaterThan(utolsoStat)
+    expect(kommentNelkul(CUSTOM_SCSS.slice(0, kezdet)).length).toBeGreaterThan(utolsoStat)
   })
 
   it('rétegen KÍVÜL áll: a szakaszban nincs @layer, és 0-s zárójel-mélységen kezdődik', () => {
@@ -335,12 +300,6 @@ describe('a téma-réteg helye a custom.scss-ben', () => {
     const elotte = kommentNelkul(CUSTOM_SCSS.slice(0, CUSTOM_SCSS.indexOf(SZAKASZ_JEL)))
     const melyseg = [...elotte].reduce((m, c) => m + (c === '{' ? 1 : c === '}' ? -1 : 0), 0)
     expect(melyseg).toBe(0)
-  })
-
-  it('mindkét téma-szelektor létezik, és a --theme-elevation-150-et NEM írja át', () => {
-    expect(temaBlokk('vilagos').length).toBeGreaterThan(0)
-    expect(temaBlokk('sotet').length).toBeGreaterThan(0)
-    expect(kommentNelkul(szakasz())).not.toMatch(/--theme-elevation-150\s*:/)
   })
 
   it('az egyetlen !important a react-select fókuszán áll', () => {
@@ -351,64 +310,234 @@ describe('a téma-réteg helye a custom.scss-ben', () => {
   })
 })
 
-describe('a Payload háttér-referenciái egyeznek a pinned colors.scss-sel', () => {
-  it.each(TEMAK)('%s téma', (_nev, tema) => {
-    const core = payloadTema(tema)
-    for (const [token, hex] of Object.entries(REFERENCIA[tema])) {
+describe('a mérés előfeltétele: csak világos téma', () => {
+  it('a Payload-konfiguráció a világos témát rögzíti, és a CSS-ben nincs sötét-témás szabály', () => {
+    // A kontraszt-bizonyítás csak a világos palettára készült. Ha a
+    // témaválasztó visszatérne, a sötét témán semmi nem volna mérve.
+    expect(PAYLOAD_CONFIG).toMatch(/\n {4}theme: 'light',\n/)
+    expect(kommentNelkul(CUSTOM_SCSS)).not.toMatch(/data-theme=['"]?dark/)
+  })
+})
+
+describe('a Payload referenciái egyeznek a pinned colors.scss-sel és app.scss-sel', () => {
+  it('a core világos színei', () => {
+    const core = payloadVilagos()
+    for (const [token, hex] of Object.entries(REFERENCIA)) {
       expect(core[token], `${token} a colors.scss-ben`).toBe(hex)
     }
   })
 
-  it('a fókuszgyűrű a --theme-text-ről rajzol, a mezőháttér sötétben elevation-50', () => {
+  it('a felülírt változók a core-ban léteznek, és a --theme-text az elevation-800-ról számol', () => {
     expect(APP_SCSS).toMatch(/--accessibility-outline:\s*2px solid var\(--theme-text\)/)
     expect(APP_SCSS).toMatch(/--theme-text:\s*var\(--theme-elevation-800\)/)
-    expect(APP_SCSS).toMatch(/--theme-text:\s*var\(--theme-elevation-1000\)/)
-    expect(APP_SCSS).toMatch(/--theme-input-bg:\s*var\(--theme-elevation-50\)/)
+    expect(APP_SCSS).toMatch(/--theme-bg:\s*var\(--theme-elevation-0\)/)
+    expect(APP_SCSS).toMatch(/--theme-input-bg:\s*var\(--theme-elevation-0\)/)
+    expect(APP_SCSS).toMatch(/--font-body:/)
+    expect(APP_SCSS).toMatch(/--style-radius-s:/)
   })
 })
 
-describe.each(TEMAK)('téma-tokenek a %s témában (SC 1.4.3, 1.4.11, 2.4.7)', (_nev, tema) => {
-  const szinek = hatalyos(tema)
+describe('a közös tokenek (vezetői terv, közös szerződés 2.)', () => {
+  // A lista- és a szerkesztő-komponensek CSAK ezekre hivatkoznak: egy
+  // átnevezett vagy elgépelt token némán üres var()-t adna (eltűnő szín,
+  // keret, térköz), és ezt semmilyen kontraszt-számolás nem venné észre.
+  it('minden var(--kc-a-*) hivatkozás a custom.scss :root-jában definiált tokenre mutat', () => {
+    const forrasok = [
+      join('src', 'app', '(payload)', 'custom.scss'),
+      ...readdirSync(join(REPO, 'src', 'components', 'admin'), { recursive: true })
+        .map(String)
+        .filter((ut) => /\.(css|scss|tsx?)$/.test(ut))
+        .map((ut) => join('src', 'components', 'admin', ut)),
+    ]
+    const definialt = new Set(Object.keys(gyokerDeklaraciok()))
+    const hivatkozasok = forrasok.flatMap((ut) =>
+      [...olvas(ut).matchAll(/var\((--kc-a-[\w-]+)/g)].map((t) => ({ ut, token: t[1] })),
+    )
+    // A felderítés nem üresült ki: a lista és a szerkesztő is ezekkel rajzol.
+    expect(new Set(hivatkozasok.map((h) => h.ut)).size).toBeGreaterThan(3)
+    const hianyzo = hivatkozasok
+      .filter((h) => !definialt.has(h.token))
+      .map((h) => `${h.ut}: ${h.token}`)
+    expect(hianyzo).toEqual([])
+  })
+
+  it('a méretek a 13-as gyökérhez igazított egységben, a három betűméret L 32 / M 18 / S 16', () => {
+    const dekl = gyokerDeklaraciok()
+    expect(dekl['--kc-a-px']).toBe('calc(1rem / 13)')
+    const px = (nev: string): number => {
+      const n = /^calc\((\d+) \* var\(--kc-a-px\)\)$/.exec(dekl[nev] ?? '')?.[1]
+      expect(n, `${nev} nem calc(N * var(--kc-a-px))`).toBeDefined()
+      return Number(n)
+    }
+    expect([px('--kc-a-font-l'), px('--kc-a-font-m'), px('--kc-a-font-s')]).toEqual([32, 18, 16])
+    expect([px('--kc-a-radius-m'), px('--kc-a-radius-l')]).toEqual([8, 12])
+    expect(['1', '2', '3', '4', '5', '6', '7'].map((i) => px(`--kc-a-space-${i}`))).toEqual([
+      4, 8, 12, 16, 24, 32, 48,
+    ])
+    expect(px('--kc-a-target')).toBe(44)
+    expect(dekl['--kc-a-font-heading']).toMatch(/^'Tenor Sans'/)
+    expect(dekl['--kc-a-font-body']).toMatch(/^'Nunito Sans'/)
+  })
+})
+
+describe('a Payload-leképezés után (SC 1.4.3, 1.4.11, 2.4.7)', () => {
+  const szinek = hatalyos()
 
   it('minden vizsgált token hexára oldódik', () => {
-    const kell = [
-      ...SZOVEG_TOKENEK,
-      ...HATTEREK,
-      '--kc-admin-field-border',
-      '--theme-elevation-800',
-      '--theme-success-50',
-      '--theme-success-600',
-      '--theme-warning-50',
-      '--theme-warning-600',
-    ]
+    const kell = [...SZOVEG_TOKENEK, ...HATTEREK, '--kc-admin-field-border']
     const hianyzo = kell.filter((t) => szinek[t] === undefined)
     expect(hianyzo, `nincs érték: ${hianyzo.join(', ')}`).toEqual([])
   })
 
-  it('a mezőhatár-token a téma-blokkban él', () => {
-    expect(temaTokenek(tema)['--kc-admin-field-border']).toMatch(/^#[0-9a-f]{6}$/)
-  })
-
   it('szöveg ≥ 4,5:1, mezőhatár és fókuszgyűrű ≥ 3:1 a Payload valódi hátterein', () => {
-    const bukasok = vizsgal(parok(tema, szinek))
-    expect(
-      bukasok.map(
-        (b) => `${b.mire}: ${b.elo} / ${b.hatter} = ${String(b.ertek)}:1 < ${String(b.kuszob)}`,
-      ),
-    ).toEqual([])
-  })
-
-  it('a .kc-admin-notice mindkét változata tartja a küszöböket', () => {
-    const bukasok = vizsgal(noticeParok(tema, szinek))
-    expect(
-      bukasok.map(
-        (b) => `${b.mire}: ${b.elo} / ${b.hatter} = ${String(b.ertek)}:1 < ${String(b.kuszob)}`,
-      ),
-    ).toEqual([])
+    expect(vizsgal(parok(szinek)).map(hiba)).toEqual([])
   })
 })
 
-describe('stílusszerződés: a közös osztályok a mért tokenekre hivatkoznak', () => {
+describe('a közös osztályok színpárjai a szabályukból számolva', () => {
+  const sz = hatalyos()
+  const fekvo = sz['--kc-a-surface']
+
+  it('a .kc-a-badge négy tónusa ≥ 4,5:1 (félkövér S szöveg)', () => {
+    const parok: Par[] = ['siker', 'info', 'figyelem', 'semleges'].map((tonus) => {
+      const t = szabaly(`.kc-a-badge--${tonus}`)
+      return {
+        elo: szin(t, 'color', sz),
+        hatter: szin(t, 'background', sz),
+        kuszob: 4.5,
+        mire: `${tonus} jelvény`,
+      }
+    })
+    expect(vizsgal(parok).map(hiba)).toEqual([])
+  })
+
+  it('a .kc-a-dot négy tónusa ≥ 3:1 a fehér soron és a tint hover-soron (SC 1.4.11)', () => {
+    const parok: Par[] = ['siker', 'info', 'figyelem', 'semleges'].flatMap((tonus) => {
+      const potty = szin(szabaly(`.kc-a-dot--${tonus}`), 'background', sz)
+      return [fekvo, sz['--kc-a-tint']].map((hatter) => ({
+        elo: potty,
+        hatter,
+        kuszob: 3,
+        mire: `${tonus} pötty`,
+      }))
+    })
+    expect(vizsgal(parok).map(hiba)).toEqual([])
+  })
+
+  it('a .kc-a-button és a Payload primary/secondary gombja: felirat ≥ 4,5:1 minden állapotban', () => {
+    const elsodleges = szabaly('.kc-a-button--primary')
+    const payloadPrimary = szabaly('.btn--style-primary')
+    const payloadSecondary = szabaly('.btn--style-secondary')
+    const letiltott = szabaly(
+      '.btn--style-primary.btn--disabled,\n.btn--style-secondary.btn--disabled',
+    )
+    const tiltott = szabaly(".kc-a-button:disabled,\n.kc-a-button[aria-disabled='true']")
+    const parok: Par[] = [
+      {
+        elo: szin(elsodleges, 'color', sz),
+        hatter: szin(elsodleges, 'background', sz),
+        kuszob: 4.5,
+        mire: 'primary',
+      },
+      {
+        elo: szin(payloadPrimary, '--color', sz),
+        hatter: szin(payloadPrimary, '--bg-color', sz),
+        kuszob: 4.5,
+        mire: 'Payload primary',
+      },
+      {
+        elo: szin(payloadPrimary, '--hover-color', sz),
+        hatter: szin(payloadPrimary, '--hover-bg', sz),
+        kuszob: 4.5,
+        mire: 'Payload primary hover',
+      },
+      {
+        elo: szin(payloadSecondary, '--color', sz),
+        hatter: sz['--theme-bg'],
+        kuszob: 4.5,
+        mire: 'Payload secondary a lapon',
+      },
+      {
+        elo: szin(payloadSecondary, '--btn-border', sz),
+        hatter: sz['--theme-bg'],
+        kuszob: 3,
+        mire: 'Payload secondary kerete',
+      },
+      {
+        elo: szin(payloadSecondary, '--hover-color', sz),
+        hatter: szin(payloadSecondary, '--hover-bg', sz),
+        kuszob: 4.5,
+        mire: 'Payload secondary hover',
+      },
+      {
+        elo: szin(letiltott, '--color', sz),
+        hatter: szin(letiltott, '--bg-color', sz),
+        kuszob: 4.5,
+        mire: 'Payload letiltott felirat',
+      },
+      {
+        elo: szin(letiltott, '--btn-border', sz),
+        hatter: szin(letiltott, '--bg-color', sz),
+        kuszob: 3,
+        mire: 'Payload letiltott keret',
+      },
+      {
+        elo: szin(tiltott, 'color', sz),
+        hatter: szin(tiltott, 'background', sz),
+        kuszob: 4.5,
+        mire: 'letiltott felirat',
+      },
+      {
+        elo: szin(tiltott, 'border-color', sz),
+        hatter: szin(tiltott, 'background', sz),
+        kuszob: 3,
+        mire: 'letiltott keret',
+      },
+      {
+        elo: szin(szabaly('.kc-a-button--ghost'), 'color', sz),
+        hatter: sz['--kc-a-paper'],
+        kuszob: 4.5,
+        mire: 'ghost a paperen',
+      },
+    ]
+    expect(vizsgal(parok).map(hiba)).toEqual([])
+  })
+
+  it('a gombok célfelülete a 44 px-es token, a folyamatban-állapot nem halványít', () => {
+    expect(szabaly('.kc-a-button')).toMatch(/min-height:\s*var\(--kc-a-target\)/)
+    expect(
+      szabaly(
+        '.btn--style-primary:not(.btn--icon-only),\n.btn--style-secondary:not(.btn--icon-only)',
+      ),
+    ).toMatch(/min-height:\s*var\(--kc-a-target\)/)
+    // Az áttetszőség a feliratot is olvashatatlanná mossa (ui.css letiltott gomb).
+    expect(szabaly(".kc-a-button[aria-busy='true']")).not.toMatch(/opacity/)
+    expect(szabaly(".kc-a-button:disabled,\n.kc-a-button[aria-disabled='true']")).not.toMatch(
+      /opacity/,
+    )
+  })
+
+  it('a .kc-admin-notice két változata: szöveg ≥ 4,5:1, határ és linkgyűrű ≥ 3:1', () => {
+    const alap = szabaly('.kc-admin-notice')
+    const figyelem = szabaly('.kc-admin-notice--figyelem')
+    const szoveg = szin(alap, 'color', sz)
+    const parok: Par[] = [alap, figyelem].flatMap((t, i) => {
+      const nev = i === 0 ? 'tájékoztató' : 'figyelem'
+      const jelzo = szin(t, '--kc-admin-notice-accent', sz)
+      const hatter = szin(t, '--kc-admin-notice-bg', sz)
+      return [
+        { elo: szoveg, hatter, kuszob: 4.5, mire: `${nev}: szöveg` },
+        { elo: jelzo, hatter, kuszob: 3, mire: `${nev}: határ a dobozon` },
+        { elo: jelzo, hatter: sz['--theme-bg'], kuszob: 3, mire: `${nev}: határ a lapon` },
+        { elo: jelzo, hatter: fekvo, kuszob: 3, mire: `${nev}: határ a kártyán` },
+        { elo: gyuruSzin(sz), hatter, kuszob: 3, mire: `${nev}: link fókuszgyűrűje` },
+      ]
+    })
+    expect(vizsgal(parok).map(hiba)).toEqual([])
+  })
+})
+
+describe('stílusszerződés: a régebbi közös osztályok', () => {
   it('.kc-admin-input: mezőhatár, mezőháttér, szöveg, ≥ 40 px, fókusz, letiltott állapot', () => {
     const alap = szabaly('.kc-admin-input')
     expect(alap).toMatch(/border:\s*1px solid var\(--kc-admin-field-border\)/)
@@ -420,24 +549,15 @@ describe('stílusszerződés: a közös osztályok a mért tokenekre hivatkoznak
     expect(szabaly('.kc-admin-input:focus-visible')).toMatch(
       /outline:\s*var\(--accessibility-outline\)/,
     )
-    const tiltott = kommentNelkul(szakasz())
-    expect(tiltott).toMatch(
+    expect(kommentNelkul(szakasz())).toMatch(
       /\.kc-admin-input:disabled,\s*\.kc-admin-input\[readonly\]\s*\{[^}]*border-color:\s*transparent/,
     )
   })
 
-  it('.kc-admin-notice: jelzőszín és háttér a success/warning 600/50 tokenről, 14 px / 1,5', () => {
+  it('.kc-admin-notice: S betű, 1,6-os sor, 24 px-es célú linkek aláhúzással', () => {
     const alap = szabaly('.kc-admin-notice')
-    expect(alap).toMatch(/--kc-admin-notice-accent:\s*var\(--theme-success-600\)/)
-    expect(alap).toMatch(/--kc-admin-notice-bg:\s*var\(--theme-success-50\)/)
-    expect(alap).toMatch(/border:\s*1px solid var\(--kc-admin-notice-accent\)/)
-    expect(alap).toMatch(/border-inline-start-width:\s*4px/)
-    expect(alap).toMatch(/color:\s*var\(--theme-elevation-800\)/)
-    expect(alap).toMatch(/font-size:\s*max\(14px,/)
-    expect(alap).toMatch(/line-height:\s*1\.5/)
-    const figyelem = szabaly('.kc-admin-notice--figyelem')
-    expect(figyelem).toMatch(/--kc-admin-notice-accent:\s*var\(--theme-warning-600\)/)
-    expect(figyelem).toMatch(/--kc-admin-notice-bg:\s*var\(--theme-warning-50\)/)
+    expect(alap).toMatch(/font-size:\s*var\(--kc-a-font-s\)/)
+    expect(alap).toMatch(/line-height:\s*1\.6/)
     const linkek = szabaly('.kc-admin-notice__linkek a')
     expect(linkek).toMatch(/min-height:\s*24px/)
     expect(linkek).toMatch(/text-decoration:\s*underline/)
@@ -446,18 +566,17 @@ describe('stílusszerződés: a közös osztályok a mért tokenekre hivatkoznak
     )
   })
 
-  it('a mezőleírás 14 px és 1,5-ös sormagasság, mértékkel, az ármező leírásán is', () => {
+  it('a mezőleírás S betűméretű, 1,5-ös sormagasságú és mértékkel áll, az ármező leírásán is', () => {
     // A webshop-bővítmény ármezőjének saját, rétegen kívüli (0,2,0)-s
     // max-width szabálya van (plugin-ecommerce ui/PriceInput/index.css):
     // a szelektorlistának azt is le kell fednie, különben 96 karakteres sor.
-    const tiszta = kommentNelkul(szakasz())
     const talalat =
       /\.field-description,\s*\.custom-view-description,\s*\.field-type\.formattedPrice \.formattedPriceDescription\s*\{([^}]*)\}/.exec(
-        tiszta,
+        kommentNelkul(szakasz()),
       )
     expect(talalat, 'nincs a mezőleírás-szabály a várt szelektorlistával').not.toBeNull()
     const leiras = talalat?.[1] ?? ''
-    expect(leiras).toMatch(/font-size:\s*max\(14px,/)
+    expect(leiras).toMatch(/font-size:\s*var\(--kc-a-font-s\)/)
     expect(leiras).toMatch(/line-height:\s*1\.5/)
     expect(leiras).toMatch(/max-width:\s*34em/)
   })
@@ -477,73 +596,45 @@ describe('mért regressziók ellen', () => {
     )
   })
 
-  it('a fejléc Fiók-ikonja ≥ 3:1 nyugalomban, és a sötét aktív állapot nem romlik (SC 1.4.11)', () => {
-    // Mérve: a core graphic-account sziluettje fehéren 1,54:1, sötéten 2,08:1.
+  it('a fejléc Fiók-ikonja ≥ 3:1 nyugalomban és aktív állapotban (SC 1.4.11)', () => {
+    // Mérve: a core graphic-account sziluettje fehéren 1,54:1, aktívan 2,84:1.
     const css = tiszta()
     expect(css).toMatch(
       /\.graphic-account:not\(\.graphic-account--active\):not\(:hover\) \.graphic-account__bg \{ stroke: var\(--kc-admin-field-border\); \}/,
     )
     expect(css).toMatch(/\.graphic-account__body \{ fill: var\(--theme-elevation-500\); \}/)
     expect(css).toMatch(
-      /html\[data-theme='dark'\] \.graphic-account--active \.graphic-account__bg \{ fill: var\(--color-base-500\); \}/,
+      /\.graphic-account--active \.graphic-account__body \{ fill: var\(--theme-elevation-800\); \}/,
     )
-    const parok: Par[] = []
-    for (const [, tema] of TEMAK) {
-      const sz = hatalyos(tema)
-      parok.push(
-        {
-          elo: sz['--theme-elevation-500'],
-          hatter: sz['--theme-elevation-50'],
-          kuszob: 3,
-          mire: `${tema}: sziluett a kör kitöltésén`,
-        },
-        {
-          elo: sz['--kc-admin-field-border'],
-          hatter: sz['--theme-elevation-0'],
-          kuszob: 3,
-          mire: `${tema}: kör kerete a lapon`,
-        },
-      )
-    }
-    const sotet = hatalyos('sotet')
-    const alap500 = nyersPaletta()['--color-base-500']
-    parok.push(
+    const sz = hatalyos()
+    const parok: Par[] = [
       {
-        elo: sotet['--theme-elevation-1000'],
-        hatter: alap500,
+        elo: sz['--theme-elevation-500'],
+        hatter: sz['--theme-elevation-50'],
         kuszob: 3,
-        mire: 'sötét aktív: fehér sziluett a körön',
+        mire: 'sziluett a kör kitöltésén',
       },
       {
-        elo: alap500,
-        hatter: sotet['--theme-elevation-0'],
+        elo: sz['--kc-admin-field-border'],
+        hatter: sz['--theme-bg'],
         kuszob: 3,
-        mire: 'sötét aktív: kör a lapon',
+        mire: 'kör kerete a fejlécen',
       },
-    )
-    // Világos aktív állapot: a core elevation-300-as köre (a core leképezésével
-    // feloldva) és rajta a törzsszöveg-színű sziluett.
-    const vilagos = hatalyos('vilagos')
-    expect(css).toMatch(
-      /html:not\(\[data-theme='dark'\]\) \.graphic-account--active \.graphic-account__body \{ fill: var\(--theme-elevation-800\); \}/,
-    )
-    parok.push({
-      elo: vilagos['--theme-elevation-800'],
-      hatter: vilagos['--theme-elevation-300'],
-      kuszob: 3,
-      mire: 'világos aktív: sziluett a körön',
-    })
-    expect(vizsgal(parok).map((b) => `${b.mire}: ${String(b.ertek)}:1`)).toEqual([])
-    // A felülírt, világosabb sötét 500-as tokennel az aktív sziluett bukna: ezért kell a kivétel.
-    expect(arany(sotet['--theme-elevation-1000'], sotet['--theme-elevation-500'])).toBeLessThan(3)
+      {
+        elo: sz['--theme-elevation-800'],
+        hatter: sz['--theme-elevation-300'],
+        kuszob: 3,
+        mire: 'aktív sziluett a körön',
+      },
+    ]
+    expect(vizsgal(parok).map(hiba)).toEqual([])
   })
 
   it('mobilon csak a gombsor ragad, és a sáv homályosító rétege nem takarja az űrlapot', () => {
     // Mérve 320/390 px-en: a tördelt meta 30–54 px-e a gombsor fölött ragadt;
     // a display: contents nélkül maradt blur-bg ::before/::after pedig az
     // egész űrlapot elhomályosította.
-    const css = tiszta()
-    const mobil = /@media \(max-width: 768px\) \{(.*)$/.exec(css)?.[1] ?? ''
+    const mobil = /@media \(max-width: 768px\) \{(.*)$/.exec(tiszta())?.[1] ?? ''
     expect(mobil).toMatch(/\.doc-controls, \.doc-controls__wrapper \{ display: contents; \}/)
     expect(mobil).toMatch(
       /\.doc-controls::before, \.doc-controls::after, \.doc-controls__divider \{ display: none; \}/,
@@ -579,21 +670,25 @@ describe('mért regressziók ellen', () => {
 })
 
 describe('negatív eset: a vizsgáló nem vakon zöld', () => {
-  it('a core eredeti, gyenge világos 400-as tokenje (#9a9a9a) bukik', () => {
-    const gyenge = { ...hatalyos('vilagos'), '--theme-elevation-400': '#9a9a9a' }
-    const bukasok = vizsgal(parok('vilagos', gyenge))
-    expect(bukasok.some((b) => b.mire.startsWith('--theme-elevation-400'))).toBe(true)
+  it('a core eredeti, gyenge 400-as szürkéje (#9a9a9a) bukik', () => {
+    const gyenge = { ...hatalyos(), '--theme-elevation-400': '#9a9a9a' }
+    expect(vizsgal(parok(gyenge)).some((b) => b.mire.startsWith('--theme-elevation-400'))).toBe(
+      true,
+    )
   })
 
-  it('a core eredeti mezőhatára (elevation-150, #dddddd) bukik a 3:1-en', () => {
-    const gyenge = { ...hatalyos('vilagos'), '--kc-admin-field-border': '#dddddd' }
-    const bukasok = vizsgal(parok('vilagos', gyenge))
-    expect(bukasok.some((b) => b.mire.startsWith('--kc-admin-field-border'))).toBe(true)
+  it('a hairline mint mezőhatár (#d8e2eb) bukik a 3:1-en', () => {
+    const gyenge = { ...hatalyos(), '--kc-admin-field-border': '#d8e2eb' }
+    expect(vizsgal(parok(gyenge)).some((b) => b.mire.startsWith('--kc-admin-field-border'))).toBe(
+      true,
+    )
   })
 
-  it('a felülírás nélküli sötét success-500 (#1587ba) a mező hátterén bukik', () => {
-    const gyenge = { ...hatalyos('sotet'), '--theme-success-500': '#1587ba' }
-    const bukasok = vizsgal(parok('sotet', gyenge))
-    expect(bukasok.some((b) => b.mire.startsWith('--theme-success-500'))).toBe(true)
+  it('a dekorációs accent (#3d78aa) szövegként a tinten bukik', () => {
+    // tokens.css akcent-korlát: a tinten 4,07:1, ezért visz szöveget az accent-deep.
+    const gyenge = { ...hatalyos(), '--theme-elevation-500': '#3d78aa' }
+    expect(vizsgal(parok(gyenge)).some((b) => b.mire.startsWith('--theme-elevation-500'))).toBe(
+      true,
+    )
   })
 })
