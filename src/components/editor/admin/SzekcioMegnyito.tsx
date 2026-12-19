@@ -1265,6 +1265,12 @@ export interface FulLepes {
 export interface MezoHelye {
   /** A kiválasztandó fülek kívülről befelé (üres, ha a mező nincs fülön). */
   fulak: FulLepes[]
+  /**
+   * A mezőt tartalmazó névtelen csukható dobozok címkéje, kívülről befelé. A
+   * csukott doboz tartalmát a Payload nem rajzolja ki (RenderIfInViewport egy
+   * 0 magas tárolóban), ezért a mező csak a doboz kinyitása után kereshető.
+   */
+  dobozok: string[]
   /** A mező címkéje a kliens-configból. */
   cimke: string | null
 }
@@ -1302,6 +1308,7 @@ function mezoKereses(
   mezok: readonly unknown[],
   szegmensek: readonly string[],
   fulak: readonly FulLepes[],
+  dobozok: readonly string[] = [],
 ): MezoHelye | null {
   const [elso, ...tobbi] = szegmensek
   for (const mezo of mezok) {
@@ -1325,9 +1332,9 @@ function mezoKereses(
         // A nevesített fül az útvonal része (mint a csoport), a névtelen nem.
         const talalat =
           fulNev === null
-            ? mezoKereses(belso, szegmensek, [...fulak, lepes])
+            ? mezoKereses(belso, szegmensek, [...fulak, lepes], dobozok)
             : fulNev === elso && tobbi.length > 0
-              ? mezoKereses(belso, tobbi, [...fulak, lepes])
+              ? mezoKereses(belso, tobbi, [...fulak, lepes], dobozok)
               : null
         if (talalat) {
           return talalat
@@ -1339,7 +1346,13 @@ function mezoKereses(
       // Sor, csukható doboz, névtelen csoport: az útvonalnak nem része.
       if (Array.isArray(mezo.fields)) {
         const belso: readonly unknown[] = mezo.fields
-        const talalat = mezoKereses(belso, szegmensek, fulak)
+        const doboz = mezo.type === 'collapsible' ? cimkeSzoveg(mezo.label) : null
+        const talalat = mezoKereses(
+          belso,
+          szegmensek,
+          fulak,
+          doboz === null ? dobozok : [...dobozok, doboz],
+        )
         if (talalat) {
           return talalat
         }
@@ -1350,11 +1363,11 @@ function mezoKereses(
       continue
     }
     if (tobbi.length === 0) {
-      return { fulak: [...fulak], cimke: cimkeSzoveg(mezo.label) }
+      return { fulak: [...fulak], dobozok: [...dobozok], cimke: cimkeSzoveg(mezo.label) }
     }
     if (mezo.type === 'group' && Array.isArray(mezo.fields)) {
       const belso: readonly unknown[] = mezo.fields
-      return mezoKereses(belso, tobbi, fulak)
+      return mezoKereses(belso, tobbi, fulak, dobozok)
     }
     return null
   }
@@ -1425,6 +1438,23 @@ export function fulMezoKeresese(hatokor: ParentNode, lepes: FulLepes): Element |
     }
   }
   return jeloltek[0] ?? null
+}
+
+/**
+ * A címkéjű csukható doboz: a fejlécének címsora (a saját címsor-komponensé),
+ * ennek híján a teljes fejléc szövege pontosan a címke.
+ */
+export function cimkesDoboz(hatokor: ParentNode, cimke: string): Element | null {
+  return (
+    [...hatokor.querySelectorAll('.collapsible')].find((doboz) => {
+      const fej = doboz.querySelector(
+        ':scope > .collapsible__toggle-wrap > .collapsible__header-wrap',
+      )
+      return (
+        fej !== null && lathatoSzoveg(fej.querySelector('h1, h2, h3, h4, h5, h6') ?? fej) === cimke
+      )
+    }) ?? null
+  )
 }
 
 export type MezoMegnyitasEredmeny =
@@ -1550,6 +1580,29 @@ async function mezoLepesei(
         talalat.gomb.click()
       }
       fulNev = fulGombCimke(talalat.gomb) ?? fulak[lepes]?.cimke ?? null
+    }
+
+    // A CSUKOTT DOBOZOK kinyitása a Payload saját kapcsolójával, kívülről befelé.
+    for (const cimke of hely?.dobozok ?? []) {
+      const doboz = await varjElemre(
+        dokumentum.body,
+        () => cimkesDoboz(dokumentum, cimke),
+        sorIdokorlat,
+        signal,
+      )
+      if (signal.aborted) {
+        return megszakitva
+      }
+      if (beavatkozott()) {
+        return atvette
+      }
+      if (doboz?.classList.contains('collapsible--collapsed')) {
+        doboz
+          .querySelector<HTMLElement>(':scope > .collapsible__toggle-wrap > .collapsible__toggle')
+          ?.click()
+      }
+      // Fül nélkül a legkülső doboz neve mondja meg, hol van a mező.
+      fulNev ??= cimke
     }
 
     const elso = await varjElemre(
