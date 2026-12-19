@@ -51,11 +51,17 @@ describe('course editor presentation bindings', () => {
       defaultCollection: { slug: 'products', fields: [] },
     })
     const field = paths(collection.fields).get('unlisted')
-    expect(field).toMatchObject({
-      type: 'checkbox',
-      defaultValue: false,
-      admin: { position: 'sidebar' },
-    })
+    expect(field).toMatchObject({ type: 'checkbox', defaultValue: false })
+    // Az „Ár és hozzáférés” dobozban, az ár mellett áll, nem az oldalsávban.
+    const arDoboz = collection.fields.find(
+      (f) => f.type === 'collapsible' && f.label === 'Ár és hozzáférés',
+    )
+    expect(arDoboz && 'fields' in arDoboz ? paths(arDoboz.fields).get('unlisted') : null).toBe(
+      field,
+    )
+    expect(field?.admin && 'position' in field.admin ? field.admin.position : undefined).toBe(
+      undefined,
+    )
     expect(field && 'access' in field ? field.access?.create : null).toBe(isOwnerFieldAccess)
     // Témakurzuson a munkatárs is (tulajdonosi döntés, 2026-11-28).
     expect(field && 'access' in field ? field.access?.update : null).toBe(

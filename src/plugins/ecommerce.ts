@@ -56,6 +56,7 @@ import { seoKeywordsField } from '../fields/seo-keywords'
 import { deleteCourseProgressOnParentDelete } from '../lib/course-progress/cleanup'
 import { courseSlugField } from '../fields/course-slug'
 import { pageLayoutField, parentCoursesField } from '../fields/course-family'
+import { hasOwnerRole } from '../access/roles'
 import {
   courseFamilyGuard,
   courseWithTopicsIsNotDeleted,
@@ -65,6 +66,7 @@ import {
 import {
   DUPLICATE_SKU_PUBLISH_MESSAGE,
   hasDuplicateSkuSuffix,
+  isTopicCourse,
   parentCourseIdsOf,
 } from '../lib/course-family'
 import {
@@ -111,6 +113,9 @@ const isCoursePromoCollapsible = (field: Field): boolean =>
  * https://www.nngroup.com/articles/progressive-disclosure/; Polaris, Layout:
  * https://polaris.shopify.com/components/layout-and-structure/layout).
  * Az oldalsáv mezői és a lap tetejének tájékoztatója dobozon kívül maradnak.
+ * A kötelező Kategória az Alapadatokban áll, a „Kinek szól” mellett: a csukott
+ * „Ritkán kell” dobozban a hibája rejtve maradt volna. A „Rejtett kurzus” az
+ * „Ár és hozzáférés” dobozba tartozik (a „B” terv szerint).
  */
 function courseEditorCards(fields: Field[]): Field[] {
   const root: Field[] = []
@@ -127,18 +132,19 @@ function courseEditorCards(fields: Field[]): Field[] {
       root.push(field)
       continue
     }
-    const card = ['sku', 'category', 'courseProgressPanel'].includes(name ?? '')
+    const card = ['sku', 'courseProgressPanel'].includes(name ?? '')
       ? 4
       : ['temakurzusLeckek', 'modules', 'materials', 'videos'].includes(name ?? '')
         ? 3
         : name === 'accessDurationDays' ||
+            name === 'unlisted' ||
             name === 'parentCourses' ||
             name === 'topicCoursesPanel' ||
             (name !== undefined && coursePromoFieldNameSet.has(name)) ||
             isCoursePromoCollapsible(field) ||
             !name
           ? 1
-          : ['displayTitle', 'slug', 'audience'].includes(name)
+          : ['displayTitle', 'slug', 'audience', 'category'].includes(name)
             ? 0
             : 2
     cards[card].fields.push(field)
@@ -2357,7 +2363,7 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
     useAsTitle: 'sku',
     group: WEBSHOP_GROUP,
     description:
-      'A megvásárolható kurzusok. Az árat és a közzétételt a tulajdonos állítja, témakurzusnál a munkatárs is. Az előnézet a mentett kurzusoldalt mutatja, tananyag-hozzáférést nem ad.',
+      'A megvásárolható kurzusok. Az árat és az élesítést a tulajdonos állítja, témakurzusnál a munkatárs is. Az előnézet a mentett kurzusoldalt mutatja, tananyag-hozzáférést nem ad.',
     // KÖTELEZŐ felülírás: a plugin `defaultColumns: ['prices']`-t állít be
     // (createProductsCollection), DE nincs `prices` nevű mező — a pricesField
     // egy NÉVTELEN group → row alá teszi a `priceInHUFEnabled` + `priceInHUF`
@@ -3050,9 +3056,8 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
         update: ownerOrStaffOnTopicCourseFieldAccess,
       },
       admin: {
-        position: 'sidebar',
-        // K34: legfeljebb 150 karakter, hogy az oldalsáv keskeny hasábjában is
-        // átlátható maradjon (a részletek: docs/course-unlisted.md).
+        // K34: legfeljebb 150 karakter, hogy átlátható maradjon (a részletek:
+        // docs/course-unlisted.md).
         description:
           'Kimarad a listákból, ajánlókból és menükből, de linkkel megnyitható és megvásárolható. Ez nem hozzáférés-védelem.',
       },
@@ -3110,6 +3115,11 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
         // Az oldalsávban, a közzététel-gomb MELLETT a helye — nem az űrlap
         // közepén, 3000 px-rel lejjebb, ahol az audit szerint sosem találták meg.
         position: 'sidebar',
+        // Csak ott látszik, ahol a felhasználó írhatja (a field access
+        // tükre, nem jogosultság): a munkatársnak a nem témakurzuson ez csak
+        // egy második, írásvédett állapotjelzés lenne az Állapot doboz alatt.
+        // A szerver a feltételt csak a validálásnál nézi, az értéket nem dobja.
+        condition: (data, _siblingData, { user }) => hasOwnerRole(user) || isTopicCourse(data),
         description:
           'Ez dönti el, hogy a kurzus látszik-e a weboldalon. A változás a közzététellel lép életbe; a fenti „Élesítem a boltban” gomb ezt a mezőt is beállítja. Témakurzusnál a munkatárs is állíthatja, minden más kurzusnál csak a tulajdonos.',
       },
