@@ -841,11 +841,37 @@ Origin mindig megy.
 A plugin `variants` / `addresses` / guest-cart **ki**. Currency: `HUF`,
 `decimals: 0`. `customers = users`.
 
-Products admin-tabok: Alapadatok → Ár és hozzáférés → Kurzusoldal →
-Tananyag → Haladás. UI-mezők (nincs séma): `courseVisibilityNotice`,
-`courseEditorialChecklist`, `courseProgressPanel`, `promoStatusPanel`
-(`CoursePromoStatus`), user oldalon `purchasesOverview` +
-`grantPurchasePanel`. A rendelés-lista összeg-oszlopa `OrderTotalCell`.
+Products szerkesztő („B” terv, 2026-12-19): a bal hasáb névtelen,
+csukható dobozok sora (`courseEditorCards`, `src/plugins/ecommerce.ts`;
+nevük `KURZUS_KARTYA`, `src/lib/admin/kurzus-kartyak.ts`): Alapadatok →
+Ár és hozzáférés → Kurzusoldal → Tananyag → Ritkán kell; az utolsó kettő
+alapból csukva, a dobozcím `kurzusszerkeszto/KartyaCim.tsx`. A névtelen
+collapsible csak elrendezés, a séma nem változik. A jobb oldalsáv
+Állapot doboza a `kurzusAllapotPanel` UI-mező
+(`kurzusszerkeszto/KurzusAllapotPanel.tsx`): állapotcímke, „Élesítem a
+boltban” és „Előnézet”, a Teendők (`course-editorial-checklist.ts`), a
+kurzusra már mutató közzétett blogbejegyzések és hogy hol látszik a
+kurzus. A lap teteje `courseEditorNotices` (`KurzusFelsoUzenetek.tsx`),
+a fejléc állapotcímkéje `KurzusFejlec.tsx`. Az állapot egyetlen forrása
+`src/lib/admin/kurzus-allapot.ts` (`kurzusAllapot`, `vasarloiSor`): a
+KÖZZÉTETT sor `status` és `unlisted` mezője dönt, nem a Payload
+`_status`-a; a szerkesztő és a lista ugyanezt hívja. A Lexical-linkek
+kurzushivatkozásai és a kurzusoldal elérhetősége:
+`src/lib/admin/kurzus-hivatkozas.ts`.
+
+A Kurzusok lista saját list view („C” terv,
+`kurzuslista/KurzuslistaNezet.tsx`, tiszta logika:
+`kurzuslista-logika.ts`): állapotpötty felirattal, a teljes program alatt
+a témakurzusai, szűrőfülek (`?szuro=`) és a kiválasztott kurzus panelje
+(`?kurzus=`; a mondata kimondja, ha közzétett blogbejegyzés mutat a nem
+élő kurzusra). A kapcsolatválasztó fiókban a Payload alaplistája marad
+(`FiokbanAlapLista.tsx`). A blogbejegyzés-szerkesztő
+`kurzusFigyelmeztetes` UI-mezője (`CikkKurzusFigyelmeztetes.tsx`)
+figyelmeztet, ha a bejegyzés nem élő kurzusra mutat. További UI-mezők
+(nincs séma): `promoStatusPanel` (`CoursePromoStatus`),
+`topicCoursesPanel`, `temakurzusLeckek`, `courseProgressPanel`, user
+oldalon `purchasesOverview` + `grantPurchasePanel`. A rendelés-lista
+összeg-oszlopa `OrderTotalCell`.
 
 ### 7.3 Users szerepkörök
 
@@ -945,10 +971,15 @@ lánc **legvégén**, mert az ecommerce plugin a saját névterét
 felülírná. A `lexical:*` kulcsok így nem írhatók felül. Őr:
 `admin-forditas.test.ts`. FixedToolbar a Lexicalen.
 
-Admin-téma (`src/app/(payload)/custom.scss`): AA-kontraszt, fókusz,
-érintőcél és reflow réteg mindkét témára, számozott szakaszokkal (1–9;
-a 9. a saját admin-komponensek stílusszerződése, `.kc-admin-notice`).
-Őr: `admin-tema-kontraszt.test.ts`.
+Admin-téma (`src/app/(payload)/custom.scss`): az admin csak világos
+témát ismer (`admin.theme: 'light'`). AA-kontraszt, fókusz, érintőcél és
+reflow réteg, számozott szakaszokkal: az 1. a `--kc-a-*` tokenek és a
+Payload-változók leképezése, a 9. a régebbi saját komponensek
+stílusszerződése (`.kc-admin-notice`), a 10. a három betűméret, a 11. a
+közös osztályok (`.kc-a-card`, `.kc-a-badge`, `.kc-a-dot`,
+`.kc-a-button`, `.kc-a-link`, `.kc-rejtett`), a 12–16. a Payload
+gombjai, menüje, listái, szerkesztő-kártyái és irányítópultja a
+Kineticare nyelvén. Őr: `admin-tema-kontraszt.test.ts`.
 
 ### 7.6 onInit
 
