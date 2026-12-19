@@ -3,7 +3,7 @@
 import { useConfig, useDocumentInfo, useFormFields } from '@payloadcms/ui'
 import { formatAdminURL, reduceFieldsToValues } from 'payload/shared'
 
-import { kurzusAllapot, type KurzusAllapot } from '../../../lib/admin/kurzus-allapot'
+import { kurzusAllapot, vasarloiSor, type KurzusAllapot } from '../../../lib/admin/kurzus-allapot'
 import type { KozzetettKurzus } from '../../../lib/admin/kurzus-hivatkozas'
 import type { Product } from '../../../payload-types'
 import { courseEditorialChecklist, type EditorialCheck } from '../course-editorial-checklist'
@@ -117,7 +117,7 @@ function ures(product: Partial<Product>): boolean {
  * (`_status: 'draft'`) a létrehozáskori adatot hordozza, nem élő változatot.
  */
 export function eloSor(sor: KozzetettSor | null): KozzetettSor | null {
-  return sor !== null && sor._status !== 'draft' ? sor : null
+  return vasarloiSor(sor)
 }
 
 export interface KurzusAllapotAdat {

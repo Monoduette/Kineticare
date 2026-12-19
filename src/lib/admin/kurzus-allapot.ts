@@ -44,6 +44,17 @@ export interface KurzusAllapotBemenet {
   ures: boolean
 }
 
+/**
+ * A fő sor csak `_status: 'published'` mellett élő változat: a még soha közzé
+ * nem tett, illetve a szemetesből visszaállított sor `_status: 'draft'`-tal áll
+ * a fő táblában, és a bolt olvasási joga (src/access/adminOrPublishedStatus.ts)
+ * ezt nem adja ki a vásárlónak. A lista és a szerkesztő ezért ugyanezzel a
+ * szabállyal dönti el, van-e élő sor.
+ */
+export function vasarloiSor<T extends { _status?: unknown }>(sor: T | null | undefined): T | null {
+  return sor != null && sor._status === 'published' ? sor : null
+}
+
 /** Az élesítés maga nem teendő: a „publish” sor kimarad a nyitott listából. */
 const ELESITES_KULCS = 'publish'
 

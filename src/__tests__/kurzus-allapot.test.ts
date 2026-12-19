@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { EditorialCheck } from '../components/admin/course-editorial-checklist'
-import { kurzusAllapot } from '../lib/admin/kurzus-allapot'
+import { kurzusAllapot, vasarloiSor } from '../lib/admin/kurzus-allapot'
 
 const sor = (key: string, label: string, ready: boolean): EditorialCheck => ({
   key,
@@ -45,5 +45,12 @@ describe('kurzusAllapot', () => {
     expect(allapot.kod).toBe('hianyzik')
     expect(allapot.cimke).toBe('Hiányzik: árazás')
     expect(allapot.nyitott.map((item) => item.key)).toEqual(['price', 'cover'])
+  })
+
+  it('a draft _status-ú fő sor nem élő, akkor sem, ha a status published (visszaállított kurzus)', () => {
+    expect(vasarloiSor({ _status: 'draft', status: 'published', unlisted: false })).toBeNull()
+    expect(vasarloiSor(undefined)).toBeNull()
+    const elo = { _status: 'published', status: 'published', unlisted: false }
+    expect(vasarloiSor(elo)).toBe(elo)
   })
 })

@@ -3,7 +3,7 @@ import type { ListViewClientProps, ListViewServerProps } from 'payload'
 import { formatAdminURL } from 'payload/shared'
 
 import { hasOwnerRole } from '../../../access/roles'
-import { kurzusAllapot, type KurzusAllapot } from '../../../lib/admin/kurzus-allapot'
+import { kurzusAllapot, vasarloiSor, type KurzusAllapot } from '../../../lib/admin/kurzus-allapot'
 import { isTopicCourse, parentCourseIdsOf } from '../../../lib/course-family'
 import { coursePriceBadgeKind, coursePriceLabel, courseTitle } from '../../../lib/courses'
 import { logger } from '../../../lib/logger'
@@ -158,7 +158,7 @@ function lathatosag(elo: Pick<Product, 'status' | 'unlisted'> | undefined): stri
 
 function sorokat(
   legutobbi: Product[],
-  foSorok: Map<number, Pick<Product, 'status' | 'unlisted'>>,
+  foSorok: Map<number, Pick<Product, '_status' | 'status' | 'unlisted'>>,
   adminRoute: string,
   most: Date,
 ): Sor[] {
@@ -169,7 +169,7 @@ function sorokat(
     const ures = ![product.displayTitle, product.sku].some(
       (ertek) => typeof ertek === 'string' && ertek.trim().length > 0,
     )
-    const elo = foSorok.get(product.id)
+    const elo = vasarloiSor(foSorok.get(product.id)) ?? undefined
     const allapot = kurzusAllapot({
       elo: elo ? { status: elo.status, unlisted: elo.unlisted } : null,
       teendok: ellenorzo.items,
@@ -366,7 +366,7 @@ export async function KurzuslistaNezet(props: ListViewServerProps) {
     } as const
     const [legutobbi, foSorok] = await Promise.all([
       payload.find({ ...kozos, draft: true, sort: 'createdAt' }),
-      payload.find({ ...kozos, draft: false, select: { status: true, unlisted: true } }),
+      payload.find({ ...kozos, draft: false, select: { _status: true, status: true, unlisted: true } }),
     ])
     const fo = new Map(foSorok.docs.map((doc) => [doc.id, doc]))
     sorok = sorokat(legutobbi.docs, fo, adminRoute, most)
