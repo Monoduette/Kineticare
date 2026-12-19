@@ -8,8 +8,8 @@ import type { EditorialCheck } from '../../components/admin/course-editorial-che
  * Miért kell: a lapon ma két „állapot” él. A Payload `_status` mezője („Állapot:
  * Közzétéve”) csak a szerkesztői változatról szól, a bolt viszont a KÖZZÉTETT
  * sor `status` mezőjét nézi (src/lib/courses.ts). Így fordulhatott elő, hogy
- * egy kurzus „Közzétéve” feliratot mutatott, a vevők mégsem látták, és egy cikk
- * már rá mutatott. Ez a függvény a vevő szemszögéből dönt: az `elo` bemenet a
+ * egy kurzus „Közzétéve” feliratot mutatott, a vásárlók mégsem látták, és egy blogbejegyzés
+ * már rá mutatott. Ez a függvény a vásárló szemszögéből dönt: az `elo` bemenet a
  * KÖZZÉTETT sor, nem az űrlap piszkozata.
  *
  * Források: NN/g, Visibility of System Status
@@ -28,7 +28,7 @@ export interface KurzusAllapot {
   kod: KurzusAllapotKod
   /** Rövid felirat a pötty vagy a címke mellé, például „Élő, csak linkkel”. */
   cimke: string
-  /** Egy mondat arról, mit lát most a vevő. */
+  /** Egy mondat arról, mit lát most a vásárló. */
   mondat: string
   tonus: KurzusAllapotTonus
   /** A még nyitott teendők, a „publish” sor nélkül (az maga az élesítés). */
@@ -55,14 +55,14 @@ export function kurzusAllapot({ elo, teendok, ures }: KurzusAllapotBemenet): Kur
       ? {
           kod: 'elo-linkkel',
           cimke: 'Élő, csak linkkel',
-          mondat: 'A vevők linkkel megnyitják és megvehetik, a kurzuslistában nem látszik.',
+          mondat: 'A vásárlók linkkel megnyitják és megvehetik, a kurzuslistában nem látszik.',
           tonus: 'siker',
           nyitott,
         }
       : {
           kod: 'elo',
           cimke: 'Élő',
-          mondat: 'A vevők látják a kurzuslistában, és megvehetik.',
+          mondat: 'A vásárlók látják a kurzuslistában, és megvehetik.',
           tonus: 'siker',
           nyitott,
         }
@@ -72,7 +72,7 @@ export function kurzusAllapot({ elo, teendok, ures }: KurzusAllapotBemenet): Kur
     return {
       kod: 'archivalt',
       cimke: 'Archivált',
-      mondat: 'Levéve az oldalról, a vevők nem látják.',
+      mondat: 'Levéve az oldalról, a vásárlók nem látják.',
       tonus: 'semleges',
       nyitott,
     }
@@ -82,7 +82,7 @@ export function kurzusAllapot({ elo, teendok, ures }: KurzusAllapotBemenet): Kur
     return {
       kod: 'ures',
       cimke: 'Üres piszkozat',
-      mondat: 'Még nincs benne semmi, a vevők nem látják.',
+      mondat: 'Még nincs benne semmi, a vásárlók nem látják.',
       tonus: 'semleges',
       nyitott,
     }
@@ -92,7 +92,7 @@ export function kurzusAllapot({ elo, teendok, ures }: KurzusAllapotBemenet): Kur
     return {
       kod: 'elesitesre-kesz',
       cimke: 'Élesítésre kész',
-      mondat: 'Minden megvan, de a vevők még nem látják.',
+      mondat: 'Minden megvan, de a vásárlók még nem látják.',
       tonus: 'info',
       nyitott,
     }
@@ -103,8 +103,8 @@ export function kurzusAllapot({ elo, teendok, ures }: KurzusAllapotBemenet): Kur
     cimke: `Hiányzik: ${nyitott[0].label.toLocaleLowerCase('hu')}`,
     mondat:
       nyitott.length === 1
-        ? 'A vevők még nem látják. Előbb ez az egy teendő kell.'
-        : `A vevők még nem látják. Előbb ${nyitott.length} teendő kell.`,
+        ? 'A vásárlók még nem látják. Előbb ez az egy teendő kell.'
+        : `A vásárlók még nem látják. Előbb ${nyitott.length} teendő kell.`,
     tonus: 'figyelem',
     nyitott,
   }
