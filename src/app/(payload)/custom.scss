@@ -348,8 +348,8 @@ html {
    - HOVER: accent-deep szín + vastagabb aláhúzás. A GOV.UK mért indoklása:
      a vastagodó aláhúzás a gyengén látóknak is észrevehető jelzés, a puszta
      színváltásnál erősebb — https://designnotes.blog.gov.uk/2021/07/07/making-links-easier-to-see-and-read-on-gov-uk/
-   - FOCUS-VISIBLE: 2px gyűrű, ≥ 3:1 mindkét témában (WCAG 2.4.7; mérve:
-     világoson 5,45:1 fehéren, sötéten 12,15:1 — fenti jegyzőkönyv).
+   - FOCUS-VISIBLE: 2px gyűrű, ≥ 3:1 (WCAG 2.4.7; mérve: 5,45:1 fehéren —
+     fenti jegyzőkönyv).
    - ACTIVE: a szöveg-szín (a GOV.UK palettában a link-active = text:
      https://design-system.service.gov.uk/styles/colour/) — kattintás közben
      a hover-színről visszavált, ez a látható „lenyomva" visszajelzés.
@@ -391,10 +391,10 @@ html {
    marad, tehát nyugalomban ez a szín látszik, egér alatt és kattintás közben
    viszont a link-nyelv veszi át.
 
-   SZÍN: a `--kc-as-danger` márka-token, világos témán #b3261e (fehéren
-   6,54:1), sötét témán #ffb4ab (7,16:1 / 9,20:1) — a két ágat maga a token
-   váltja, lásd a fenti jegyzőkönyvet és a sötét blokkot. A jelentést az
-   oszlopfejléc hordozza, a szín csak kiegészítő jelzés (WCAG 2.2 SC 1.4.1). */
+   SZÍN: a `--kc-as-danger` márka-token, #b3261e (fehéren 6,54:1). Az admin
+   csak világos témát ismer (payload.config.ts `admin.theme: 'light'`). A
+   jelentést az oszlopfejléc hordozza, a szín csak kiegészítő jelzés (WCAG 2.2
+   SC 1.4.1). */
 .kc-adminstat .kc-adminstat__count-danger {
   color: var(--kc-as-danger);
   font-weight: 700;
@@ -442,57 +442,18 @@ html {
   }
 }
 
-/* ---- Sötét téma — a Payload a <html data-theme="dark">-ot állítja --------
-   A föld a márka sötét felülete (ink, tokens.css 126. sor), az emelt réteg
-   egy lépcsővel világosabb (Material dark-theme elv). Minden pár SZÁMOLT
-   értékkel a fenti jegyzőkönyvben. */
-[data-theme='dark'] .kc-adminstat {
-  --kc-as-bg: #10243e; /* ink: a sötét föld (fehér rajta 15,63:1) */
-  --kc-as-surface-raised: #1a3757; /* emelt réteg (fehér rajta 12,15:1) */
-  --kc-as-text: #ffffff;
-  --kc-as-text-muted: #9ec4df; /* accent-quiet (inken 8,49:1, emelten 6,61:1) */
-  --kc-as-hairline: #2c4a6e; /* dekoratív (1,34:1 — szándékosan halk) */
-  --kc-as-hairline-strong: #8aa3ba; /* azonosító határ (4,65:1 / 5,97:1) */
-  --kc-as-danger: #ffb4ab; /* világosított error-árnyalat (7,16:1 / 9,20:1) */
-  --kc-as-link-hover: #9ec4df; /* accent-quiet (8,49:1 az inken) */
-  --kc-as-focus: #ffffff; /* tokens.css 139. sor: accent-deep az inken csak 2,87:1 */
-  --kc-as-diagram-otthoni: #9ec4df; /* emelt háttéren 6,61:1 (≥ 3:1) */
-  --kc-as-diagram-szakmai: #ffffff; /* emelt háttéren 12,15:1 + mintázat */
-  /* Kiemelt táblasor sötéten. A világos téma tintjének nincs sötét párja a
-     tokens.css-ben, ezért — ugyanazzal a levezetéssel, mint az emelt felület
-     (#1a3757), a sötét hairline-ok és a világosított error-árnyalat — egy
-     lépcsővel VILÁGOSABB felület jár neki: sötét témában a kiemelt réteg
-     világosodik, nem sötétedik (Material, Dark theme:
-     https://m3.material.io/styles/color/system/overview és
-     https://m2.material.io/design/color/dark-theme.html; Apple HIG, Dark Mode:
-     https://developer.apple.com/design/human-interface-guidelines/dark-mode —
-     hozzáférés: 2026-08-21). Minden rajta futó szöveg SZÁMOLVA a fenti
-     jegyzőkönyvben (legkisebb: accent-quiet 5,36:1). */
-  --kc-as-surface-hover: #22456b;
-  /* A látogatói sáv sötéten: a kiemelt táblasor sötét párja (#22456b), tehát
-     itt sem új szín. Az ink-földhöz képest 1,59:1, így a sáv sötéten
-     jobban elválik, mint világosban (1,09:1). A rajta futó elemek SZÁMOLVA:
-     fehér szöveg 9,85:1, accent-quiet (halkított szöveg, kijelölt időszak)
-     5,36:1, hairline-strong keret 3,77:1. Az emelt kártya (#1a3757) a sávon
-     1,23:1, a táblák és a diagram a hairline-strong kerettel határolódnak. */
-  --kc-as-surface-tint: #22456b;
-  /* A felvezető sor sötéten NEM viheti az accent-deepet: MÉRVE 2,87:1 az
-     ink-földön, tehát megbukna a WCAG 2.2 SC 1.4.3-on. A storefront ugyanezt
-     a váltást teszi (content.css: `.kc-section--dark .kc-eyebrow { color:
-     var(--kc-color-on-dark-muted) }` = accent-quiet, az inken 8,49:1). */
-  --kc-as-eyebrow: #9ec4df;
-  /* A felvezető-vonal (dekoráció) is a halvány akcentre vált: az accent
-     #3d78aa az ink-földön SZÁMOLVA 3,32:1 — épp csak a nem-szöveges küszöb
-     fölött, és nem az a szín, amit a storefront visz sötét sávon. */
-  --kc-as-accent: #9ec4df;
-}
-
 /* =====================================================================
    ADMIN TÉMA-RÉTEG: AA-kontraszt, fókusz, célméret és reflow az admin
    TELJES felületén (oldalsáv-menü, irányítópult, listák, szerkesztők,
-   fülek, párbeszédablakok, egyedi nézetek, belépés), világos ÉS sötét
-   témában. Tulajdonosi kérés (2026-09-22): „az adminisztrációs rendszernek
-   a menüpontja és a teljes felületén kell megnézni a kontrasztot”.
+   fülek, párbeszédablakok, egyedi nézetek, belépés). Tulajdonosi kérés
+   (2026-09-22): „az adminisztrációs rendszernek a menüpontja és a teljes
+   felületén kell megnézni a kontrasztot”. 2026-12-19 óta ugyanez a réteg
+   viszi a Kineticare tervezési nyelvét az egész adminra (a tulajdonos
+   szavaival: „globálisan meg tudjon változni az adminnak a CSS-e”): a
+   C-változat listanézete és a B-változat kártyás szerkesztője minden
+   menüponton. Az admin csak világos témát ismer (payload.config.ts
+   `admin.theme: 'light'`), mert a tervezési rendszernek nincs sötét
+   palettája; sötét témás szabály ezért nincs a fájlban.
 
    MIÉRT ITT ÉS MIÉRT RÉTEGEN KÍVÜL: a Payload 3.88 admin-CSS-e a
    `@layer payload-default` rétegben él (@payloadcms/ui dist/scss/app.scss
@@ -530,47 +491,112 @@ html {
      adattábla kivétel (https://www.w3.org/WAI/WCAG22/Understanding/reflow.html);
    - SC 1.4.12 Text Spacing: sormagasság ≥ 1,5
      (https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html).
-   Mérés: Chromium + playwright-core + axe-core a helyi adminon, 65 nézet ×
-   világos/sötét × 1440/390/320 px; jegyzőkönyv és képpárok a B1-meres
-   munkamappában, őr-teszt: src/__tests__/admin-tema-kontraszt.test.ts.
+   Mérés: Chromium + playwright-core + axe-core a helyi adminon (2026-09-22:
+   65 nézet × 1440/390/320 px; 2026-12-19: a tervezési nyelv bevezetése után
+   újra, 1440 és 320 px-en), őr-teszt: src/__tests__/admin-tema-kontraszt.test.ts.
    ===================================================================== */
 
-/* ---- 1. Szürke szöveg-, hiba- és siker-tokenek témánként -----------------
-   A Payload sötétben a 400/450/550-es szürkét átképezi, az 500-ast NEM
-   (@payloadcms/ui dist/scss/colors.scss 190–206. sor), a success-500-at
-   pedig egyik témában sem; ezért minden érték témánként áll.
-   Háttér-referenciák: világos #ffffff (lap), #f5f5f5 (elevation-50, sor- és
-   keresősáv-háttér), #ebebeb (elevation-100, csak olvasható mező); sötét
-   #141414 (lap), #222222 (mező), #2f2f2f (csak olvasható mező).
-   Az --theme-elevation-150-et szándékosan NEM írjuk át: a core 18 helyen
-   háttérként használja, a mezőhatár ezért saját tokent kap. */
-html:not([data-theme='dark']) {
-  /* volt #9a9a9a (fehéren 2,81:1) → 5,49 / 5,04 / 4,61:1 */
-  --theme-elevation-400: #696969;
-  /* a lépcső monoton marad: 400 ≥ 450 ≥ 500 ≥ 550 ≥ 600 (#656565, core) */
-  --theme-elevation-450: #686868;
-  /* volt #808080 (3,95:1) → 5,66 / 5,19 / 4,74:1 */
-  --theme-elevation-500: #676767;
-  --theme-elevation-550: #666666;
-  /* volt #da4b48 (4,13:1): a kötelező-csillag és a hibaszöveg → 5,88 / 5,40 / 4,93:1 */
-  --theme-error-500: #b63636;
-  /* volt #1587ba (4,03:1): a paletta success-600-a → 5,67 / 5,20 / 4,76:1 */
-  --theme-success-500: #0b6e99;
-  /* Mezőhatár (SC 1.4.11): fehéren 4,54, #f5f5f5-ön 4,17, #ebebeb-n 3,81:1 */
-  --kc-admin-field-border: #767676;
-}
+/* ---- 1. Kineticare admin-tokenek és a Payload változóinak leképezése -----
+   (1a) A `--kc-a-*` tokenek a storefront tokens.css palettájának admin-párjai
+   (ugyanazok az értékek, mint a `--kc-color-*`-ok, mert a (frontend)
+   stíluslap az admin-fába nem jut el). A lista- és a szerkesztő-komponensek
+   CSAK ezekre hivatkoznak, saját hexát nem írnak; a nevek kötöttek (vezetői
+   terv, 2026-12-19). Az `accent` kizárólag dekoráció (pötty, vonal): normál
+   szövegként a tinten csak 4,07:1 (tokens.css akcent-korlát), szöveg-szerepet
+   az `accent-deep` visz.
+   SZÁMOLT kontrasztok (WCAG 2.2 relatív fénysűrűség; az őr-teszt ugyanezt
+   számolja a fájlból):
+     ink          fehér 15,63 · paper 14,79 · tint 13,53 · hairline 11,90
+     ink-soft     fehér  9,30 · paper  8,80 · tint  8,05 · hairline  7,08
+     accent-deep  fehér  5,45 · paper  5,16 · tint  4,72 (link, fókuszgyűrű)
+     fehér az accent-deep-en 5,45, az accent-deeper-en 7,08 (elsődleges gomb)
+     strong       fehér  4,13 · paper  3,91 · tint  3,57 (mezőhatár, SC 1.4.11)
+     danger       fehér  6,54 · paper  6,19 · tint  5,66
+     success a success-bg-n 6,35 · warning a warning-bg-n 5,38
+   A méretek a 13-as Payload-gyökérhez igazított rem-egységben (`--kc-a-px`,
+   a Statisztika `--kc-as-px`-ének párja, lásd a fájl elején): csak a három
+   betűméret (L 32, M 18, S 16 tervezési px; tokens.css + NN/g Visual
+   Hierarchy, https://www.nngroup.com/articles/visual-hierarchy-ux-definition/).
 
-html[data-theme='dark'] {
-  /* volt #8d8d8d (#2f2f2f-en 4,03:1) → #141414-en 6,55, #222-n 5,65, #2f2f2f-en 4,76:1 */
-  --theme-elevation-400: #9a9a9a;
-  /* volt #808080, sötétben nem átképezve (#222-n 4,03:1) → 7,75 / 6,69 / 5,63:1 */
-  --theme-elevation-500: #a8a8a8;
-  /* volt #da4b48 (#222-n 3,85:1) → 5,35 / 4,62:1 */
-  --theme-error-500: #ea5a56;
-  /* volt #1587ba (#222-n 3,94:1): a core sötét success-600-a (#24a4df) → 6,54 / 5,64 / 4,75:1 */
-  --theme-success-500: #24a4df;
-  /* #141414-en 4,29, #222-n 3,71, #2f2f2f-en 3,12:1 */
-  --kc-admin-field-border: #7a7a7a;
+   (1b) A Payload a felületeit, szövegeit és kereteit néhány változóról festi
+   (@payloadcms/ui dist/scss/colors.scss és app.scss). Ezeket képezzük le a
+   tokenekre, így minden nézet (lista, szerkesztő, irányítópult, menü)
+   egyszerre vált, elemenkénti szabály nélkül:
+   - --theme-bg: a lap földje paper (a landing felület-rétegei: a lap paper,
+     a FÖLÉ emelt elem fehér; tokens.css „FELÜLET-RÉTEGEK”);
+   - --theme-elevation-0 marad fehér: mezők, kártyák, lenyílók felülete;
+   - 50 → paper, 100 → tint: a halk sor- és sávháttér, a csak olvasható mező;
+   - 150 (a --theme-border-color is) → hairline: a core 1 px-es elválasztói
+     (és 18 helyen háttere, a #dddddd helyett a 11,90:1-es ink-kel olvasható
+     #d8e2eb);
+   - 400–550 → ink-soft: minden másodlagos szöveg (oszlopfejléc, címke,
+     mezőleírás, placeholder). A storefront ugyanezt teszi (ui.css
+     .kc-field__input::placeholder: text-muted);
+   - 800 → ink: a törzsszöveg (--theme-text is ebből számol);
+   - error-500 → danger; success-500: a korábban mért #0b6e99 (a Payload
+     „success” családja kék, nem zöld; csak a feltöltés- és az auth-mező
+     kiemelése használja);
+   - --font-body és a sugarak; a fókuszgyűrű 2 px accent-deep (storefront
+     base.css :focus-visible színe).
+   Ami NINCS leképezve (200–300, 600–750, 1000, a success/warning család
+   többi lépcsője), azt a core változatlanul használja: nem szöveg-szerepű,
+   vagy olyan ritka, hogy a leképezése többet rontana, mint javítana. */
+:root {
+  --kc-a-paper: #f6f9fc;
+  --kc-a-surface: #ffffff;
+  --kc-a-tint: #e6f0f8;
+  --kc-a-ink: #10243e;
+  --kc-a-ink-soft: #33495f;
+  --kc-a-accent: #3d78aa;
+  --kc-a-accent-deep: #2f6e9f;
+  /* Az elsődleges gomb hover- és nyomott lépcsője (tokens.css accent-deeper). */
+  --kc-a-accent-deeper: #275c87;
+  --kc-a-hairline: #d8e2eb;
+  --kc-a-strong: #6b7f94;
+  --kc-a-success: #166534;
+  --kc-a-success-bg: #e8f5ec;
+  --kc-a-warning: #8a5a00;
+  --kc-a-warning-bg: #fdf3e0;
+  --kc-a-danger: #b3261e;
+  --kc-a-font-heading: 'Tenor Sans', Georgia, serif;
+  --kc-a-font-body: 'Nunito Sans', system-ui, sans-serif;
+  --kc-a-px: calc(1rem / 13);
+  --kc-a-font-l: calc(32 * var(--kc-a-px));
+  --kc-a-font-m: calc(18 * var(--kc-a-px));
+  --kc-a-font-s: calc(16 * var(--kc-a-px));
+  --kc-a-radius-m: calc(8 * var(--kc-a-px));
+  --kc-a-radius-l: calc(12 * var(--kc-a-px));
+  --kc-a-space-1: calc(4 * var(--kc-a-px));
+  --kc-a-space-2: calc(8 * var(--kc-a-px));
+  --kc-a-space-3: calc(12 * var(--kc-a-px));
+  --kc-a-space-4: calc(16 * var(--kc-a-px));
+  --kc-a-space-5: calc(24 * var(--kc-a-px));
+  --kc-a-space-6: calc(32 * var(--kc-a-px));
+  --kc-a-space-7: calc(48 * var(--kc-a-px));
+  /* Az érintőcél (storefront .kc-button: 2.75rem = 44 px). */
+  --kc-a-target: calc(44 * var(--kc-a-px));
+
+  --theme-bg: var(--kc-a-paper);
+  --theme-elevation-50: var(--kc-a-paper);
+  --theme-elevation-100: var(--kc-a-tint);
+  --theme-elevation-150: var(--kc-a-hairline);
+  --theme-elevation-400: var(--kc-a-ink-soft);
+  --theme-elevation-450: var(--kc-a-ink-soft);
+  --theme-elevation-500: var(--kc-a-ink-soft);
+  --theme-elevation-550: var(--kc-a-ink-soft);
+  --theme-elevation-800: var(--kc-a-ink);
+  --theme-error-500: var(--kc-a-danger);
+  --theme-success-500: #0b6e99;
+  /* Mezőhatár (SC 1.4.11): a storefront mezőkerete (border-strong). */
+  --kc-admin-field-border: var(--kc-a-strong);
+  --font-body: var(--kc-a-font-body);
+  /* A Lexical-tartalom alapból Georgia (--font-serif); a B-terv és a bolt
+     cikkoldala is csak a két családot használja. */
+  --font-serif: var(--kc-a-font-body);
+  --style-radius-s: var(--kc-a-radius-m);
+  --style-radius-m: var(--kc-a-radius-l);
+  --style-radius-l: var(--kc-a-radius-l);
+  --accessibility-outline: 2px solid var(--kc-a-accent-deep);
 }
 
 /* ---- 2. Placeholder (SC 1.4.3) -------------------------------------------
@@ -584,22 +610,13 @@ html[data-theme='dark'] {
    contrast” (https://www.nngroup.com/articles/form-design-placeholders/).
    A :where() nulla specifikusságú padló: bármely saját, rétegen kívüli
    komponens-szabály felülírhatja; a Payload réteges szabályai nem. Az
-   opacity: 1 a Firefox 0,54-es alap-átlátszósága ellen kell. */
+   opacity: 1 a Firefox 0,54-es alap-átlátszósága ellen kell. A betűméret a
+   mezőé (a core formInput mixinje 1rem-et, azaz 13 px-et ír a placeholderre,
+   a mező szövege viszont S). */
 :where(input, textarea)::placeholder {
   color: var(--theme-elevation-400);
+  font-size: inherit;
   opacity: 1;
-}
-
-/* Sötét témában a stílus nélküli natív mező a böngésző #3b3b3b-s hátterét
-   kapja, azon a 400-as szürke csak 3,98:1 (mérve: a visszatérítés- és az
-   ajándékozás-panel mezői). Az 500-as (#a8a8a8) ott 4,71:1. A :where()
-   csak a saját, rétegen kívüli szabályainkhoz képest enged (így a
-   .kc-admin-input felülírhatja). A Payload @layer payload-default-os
-   placeholder-szabályát (vars.scss formInput) ez a szabály is veri, ezért
-   sötétben a Payload-mezők placeholdere is #a8a8a8 (a #222-es mezőháttéren
-   6,69:1). */
-:where(html[data-theme='dark']) :where(input, textarea)::placeholder {
-  color: var(--theme-elevation-500);
 }
 
 /* ---- 3. Mezőhatár (SC 1.4.11) ---------------------------------------------
@@ -707,11 +724,11 @@ html[data-theme='dark'] {
 /* A fejléc „Fiók” linkje ikon-link: a jobb felső sziluett az EGYETLEN jel,
    amely azonosítja (1.4.11). A core alapgrafikája (graphic-account, a Gravatar
    kikapcsolása óta ez látszik) elevation-200-as sziluettet és keretet rajzol:
-   a kör kerete a fejlécen mérve fehéren 1,54:1, sötéten 2,08:1, a sziluett
-   a kör kitöltésén még halványabb (1,41 / 1,80:1). Nyugalmi állapotban a
-   sziluett a szöveg-szürkét, a kör kerete a mezőhatár-tokent kapja
-   (világos 5,19 és 4,54:1, sötét 6,69 és 4,29:1); az egérrel kiemelt és az
-   aktív (a fiókoldalon álló) állapot rajzolata a core-é marad. */
+   a kör kerete a fejlécen mérve fehéren 1,54:1, a sziluett a kör
+   kitöltésén még halványabb (1,41:1). Nyugalmi állapotban a sziluett a
+   másodlagos szöveg színét (ink-soft a paper kitöltésen 8,80:1), a kör
+   kerete a mezőhatár-tokent kapja (strong a paper fejlécen 3,91:1); az
+   egérrel kiemelt állapot rajzolata a core-é marad. */
 .graphic-account:not(.graphic-account--active):not(:hover) .graphic-account__bg {
   stroke: var(--kc-admin-field-border);
 }
@@ -721,20 +738,11 @@ html[data-theme='dark'] {
   fill: var(--theme-elevation-500);
 }
 
-/* Az aktív állapot sötétben a --theme-elevation-500-at KITÖLTÉSKÉNT használja
-   fehér sziluett alatt (a core-ban az egyetlen ilyen hely a naptár mellett).
-   A fenti, világosabb sötét 500-as tokennel a sziluett 2,38:1 lenne, ezért
-   itt a core eredeti színe marad (--color-base-500 = #808080: fehér rajta
-   3,95:1, a kör a #141414-es lapon 4,66:1). */
-html[data-theme='dark'] .graphic-account--active .graphic-account__bg {
-  fill: var(--color-base-500);
-}
-
-/* Világosban az aktív állapot a core-ban elevation-600-as sziluett az
-   elevation-300-as körön: mérve 2,84:1 (a fiókoldalon). A sziluett a
-   törzsszöveg színét kapja (#2f2f2f a #b5b5b5-ön 6,53:1). */
-html:not([data-theme='dark']) .graphic-account--active .graphic-account__head,
-html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
+/* Az aktív állapot (a fiókoldalon) a core-ban elevation-600-as sziluett az
+   elevation-300-as körön: mérve 2,84:1. A sziluett a törzsszöveg színét
+   kapja (ink a #b5b5b5-ön 7,62:1). */
+.graphic-account--active .graphic-account__head,
+.graphic-account--active .graphic-account__body {
   fill: var(--theme-elevation-800);
 }
 
@@ -743,7 +751,8 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
    oldalsáv-csoportcímről, a mobil menü bezáró gombjáról, a mezőkről (`outline: 0`, csak a keret színe
    vált, 2,07:1), a dátumtörlőről és a react-selectről is leveszi a
    gyűrűt. Egységesen a Payload saját --accessibility-outline-ja jár nekik
-   (2 px, --theme-text: fehéren 13,39:1, sötéten 18,42:1).
+   (az 1. szakasz óta 2 px accent-deep: fehéren 5,45, paperen 5,16, tinten
+   4,72:1).
    A step-nav kezdőlap-ikonja és a fiók-link szándékosan ::after kerettel
    jelez (a szülő overflow: hidden levágná a gyűrűt), ezért kimaradnak.
    A jelölőnégyzet és a keresőmező :has(:focus-visible)-t kap, hogy
@@ -777,7 +786,7 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
 /* A hibaüzenet-buborék (toast) Tabbal elérhető (tabindex=0), de a sonner
    csak egy 20%-os árnyékkal jelöli a fókuszt (node_modules/sonner/dist/
    styles.css: `:where([data-sonner-toast]:focus-visible)`, box-shadow
-   rgba(0,0,0,.2)): mérve világosban 1,61:1, sötétben 1,03:1, a 3:1-es
+   rgba(0,0,0,.2)): mérve 1,61:1, a 3:1-es
    küszöb alatt (SC 1.4.11, SC 2.4.7; admin-kontraszt-0923 mérés). A
    `:where()` nulla specifikusságú, így a többi elemmel azonos gyűrű
    felülírja. */
@@ -813,14 +822,13 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
 
 /* A naptár fókuszált napja a core-ban --theme-elevation-400 hátteret kap
    (DatePicker/index.scss 240. sor), a nap száma --theme-elevation-1000.
-   A sötétebb 400-as tokennel ez világosban 3,83:1 lenne, sötétben már a
-   core is 3,32:1. Helyette a billentyűvel kijelölt nap core-mintája jár
-   (DatePicker/index.scss 255–259. sor: elevation-150 háttér + 1 px-es
-   belső és külső --theme-elevation-800 keret). Arányok világos / sötét
-   témában: a nap száma (elevation-1000) 15,46 / 11,03:1, a kiválasztott
-   napé (elevation-800) 9,86 / 9,25:1; a keret a nap hátterén 9,86 /
-   9,25:1, a naptár hátterén 13,39 / 13,35:1. A kiválasztott nap értékeit
-   és a keretet a products/5 dátummezőjén mérve is igazoltuk. */
+   A sötétebb 400-as tokennel ez 3,83:1 lett volna. Helyette a billentyűvel
+   kijelölt nap core-mintája jár (DatePicker/index.scss 255–259. sor:
+   elevation-150 háttér + 1 px-es belső és külső --theme-elevation-800
+   keret). Arányok (az 1. szakasz leképezésével: 150 = hairline, 800 = ink):
+   a nap száma (elevation-1000, #000) 16,00:1, a kiválasztott napé (ink)
+   11,90:1; a keret a nap hátterén 11,90:1, a naptár fehér hátterén
+   15,63:1. */
 .date-time-picker .react-datepicker__day:focus {
   background: var(--theme-elevation-150);
   box-shadow:
@@ -830,8 +838,8 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
 
 /* ---- 5. Átlátszósággal halványított vezérlők -----------------------------
    Fülek (core Tabs/Tab/index.scss: opacity 0.5 → 2,92:1): az inaktív fül
-   teljes fedettségű, a színét az --theme-elevation-500 adja (világosban
-   5,66, sötétben 7,75:1); a hibát jelző fül színe a core-é marad. Egér
+   teljes fedettségű, a színét az --theme-elevation-500 adja (ink-soft:
+   paperen 8,80:1); a hibát jelző fül színe a core-é marad. Egér
    alatt a szöveg-szín jelzi a rámutatást. */
 .tabs-field__tab-button:not(.tabs-field__tab-button--active) {
   opacity: 1;
@@ -873,21 +881,25 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
 
 /* ---- 6. Mezőleírás olvashatósága (SC 1.4.12 + sorhossz) ------------------
    A core 13 px-es, max-width nélküli leírása asztalon 179 karakteres
-   sorokat adott (medián 105). 14 px, 1,5-ös sormagasság, 34em-es mérték:
-   a magyar szöveg ~73 karakter/sor (Baymard 50–75:
+   sorokat adott (medián 105). 1,5-ös sormagasság, 34em-es mérték: a magyar
+   szöveg ~73 karakter/sor (Baymard 50–75:
    https://baymard.com/blog/line-length-readability; a repó tűrése 45–85).
-   A max() alsó korlátja a Payload 1024 px alatti 12 px-es gyökere miatt
-   kell: a leírás ott is 14 CSS px marad.
+   A betűméret 2026-12-19 óta az S lépcső (16 tervezési px; korábban 14 px):
+   a három betűméreten kívül nincs más, és az em-alapú mérték a nagyobb
+   betűvel arányosan nő, a karakterszám nem változik.
    A webshop-bővítmény ármezője a saját, rétegen kívüli CSS-ében
    (plugin-ecommerce ui/PriceInput/index.css) 46rem-es mértéket ad a
    leírásnak, (0,2,0)-s szelektorral: ezt csak erősebb szelektor írja felül
-   (mérve: a kurzus árának leírása 96 karakteres sor volt). */
+   (mérve: a kurzus árának leírása 96 karakteres sor volt). A leírásban álló
+   hosszú webcím (kineticare.hu/kurzusok/…) 320 px-en kilógott a kártyából:
+   az overflow-wrap ezt a szót is tördeli (SC 1.4.10). */
 .field-description,
 .custom-view-description,
 .field-type.formattedPrice .formattedPriceDescription {
-  font-size: max(14px, calc(14 / 13 * 1rem));
+  font-size: var(--kc-a-font-s);
   line-height: 1.5;
   max-width: 34em;
+  overflow-wrap: anywhere;
 }
 
 /* A Payload 1024 px alatt 12 px-re viszi a gyökeret (@payloadcms/ui
@@ -907,9 +919,9 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
 }
 
 /* A többértékű kapcsolatmező címkéje (pl. a kurzus kategóriái) a core-ban
-   fix 12 px, a lap legkisebb szövege volt; a törzsszöveggel egyező 1rem. */
+   fix 12 px, a lap legkisebb szövege volt; a törzsszöveggel egyező S. */
 .relationship--multi-value-label__text {
-  font-size: 1rem;
+  font-size: var(--kc-a-font-s);
 }
 
 /* ---- 7. Érintőcél (SC 2.5.8) ---------------------------------------------
@@ -926,6 +938,8 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
 .date-time-picker__clear-button,
 .multi-value-remove,
 .relationship--multi-value-label__drawer-toggler,
+.relationship--single-value__drawer-toggler,
+.nav__log-out,
 .sort-column__button,
 .card__actions .btn--icon,
 .payload-toast-container .payload-toast-close-button {
@@ -1148,16 +1162,18 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
 /* ---- 9. STÍLUSSZERZŐDÉS a saját admin-komponenseknek ----------------------
    Ezeket a neveket más feladatok (panelek, tájékoztató dobozok) saját
    színezés nélkül használják; a név és a jelentés kötött, az értékek a
-   fenti tokenekből jönnek, így mindkét témán mérve AA-sak.
+   fenti tokenekből jönnek, így mérve AA-sak. Az új komponensek a 10.
+   szakasz `.kc-a-*` osztályait használják; ezek a régebbiek maradnak, mert
+   meglévő panelek épülnek rájuk.
 
-   (1) --kc-admin-field-border: mezőhatár-szín (fent, témánként).
+   (1) --kc-admin-field-border: mezőhatár-szín (1. szakasz).
 
    (2) .kc-admin-input: natív <input>, <select>, <textarea> a Payload
    mezőivel azonos megjelenéssel (@payloadcms/ui vars.scss @mixin formInput
    méretei). A magasság legalább 40 CSS px a 12 px-es gyökéren is (a
    calc(var(--base) * 2) ott csak 36,9 px lenne). Szöveg: elevation-800
-   (világos 13,39:1, sötét 13,35:1 a mező hátterén); placeholder:
-   elevation-400 (5,49 / 5,65:1); keret: a mezőhatár-token (4,54 / 3,71:1).
+   (ink a fehér mezőn 15,63:1); placeholder: elevation-400 (ink-soft
+   9,30:1); keret: a mezőhatár-token (strong 4,13:1).
    Letiltva halvány háttér, keret nélkül: ugyanaz a „nem szerkeszthető”
    jelzés, mint a core csak olvasható mezőin. */
 .kc-admin-input {
@@ -1208,35 +1224,35 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
    tartalom menet közben változik; ezt a komponens dönti el.
    A jelentést a __cim szövege mondja ki („Figyelem:”, „Tudnivaló:”), a
    szín csak kiegészítő jel (SC 1.4.1).
-   Mért arányok (szöveg: elevation-800 a doboz hátterén; határ: a jelzőszín
-   a doboz hátterén és a két lapháttéren, --theme-elevation-0 és -50, a
-   legrosszabb):
-   - tájékoztató, világos: szöveg 12,13:1; határ #0b6e99 → 5,14:1
-   - tájékoztató, sötét:   szöveg 13,75:1; határ #24a4df → 5,64:1
-   - figyelem, világos:    szöveg 12,08:1; határ #96570b → 5,17:1
-   - figyelem, sötét:      szöveg 13,88:1; határ #df8411 → 5,64:1
-   A jelzőszín a Payload success-600 / warning-600 tokenje, amelyet a core
-   sötétben maga képez át a világosabb 400-asra. */
+   2026-12-19: a doboz a B-változat figyelmeztető dobozának rajzolatát kapja
+   (1 px-es keret körben, 12 px-es sugár, 20/24 px belső tér, S betűméret),
+   a színek a tokenekből: tájékoztató = accent-deep keret a tinten,
+   figyelem = warning keret a warning-bg-n. SZÁMOLT arányok:
+   - tájékoztató: ink szöveg a tinten 13,53:1; a keret a tinten 4,72, a
+     fehér lapon 5,45, a paperen 5,16:1;
+   - figyelem: ink szöveg a warning-bg-n 14,19:1; a keret a warning-bg-n
+     5,38, fehéren 5,93, a paperen 5,61:1;
+   - a link fókuszgyűrűje (accent-deep): a tinten 4,72, a warning-bg-n
+     4,95:1. */
 .kc-admin-notice {
-  --kc-admin-notice-accent: var(--theme-success-600);
-  --kc-admin-notice-bg: var(--theme-success-50);
+  --kc-admin-notice-accent: var(--kc-a-accent-deep);
+  --kc-admin-notice-bg: var(--kc-a-tint);
 
   box-sizing: border-box;
   max-width: 38em;
   margin: 0 0 var(--base);
-  padding: calc(var(--base) * 0.6) calc(var(--base) * 0.8);
+  padding: calc(20 * var(--kc-a-px)) var(--kc-a-space-5);
   border: 1px solid var(--kc-admin-notice-accent);
-  border-inline-start-width: 4px;
-  border-radius: var(--style-radius-s);
+  border-radius: var(--kc-a-radius-l);
   background: var(--kc-admin-notice-bg);
   color: var(--theme-elevation-800);
-  font-size: max(14px, calc(14 / 13 * 1rem));
-  line-height: 1.5;
+  font-size: var(--kc-a-font-s);
+  line-height: 1.6;
 }
 
 .kc-admin-notice--figyelem {
-  --kc-admin-notice-accent: var(--theme-warning-600);
-  --kc-admin-notice-bg: var(--theme-warning-50);
+  --kc-admin-notice-accent: var(--kc-a-warning);
+  --kc-admin-notice-bg: var(--kc-a-warning-bg);
 }
 
 .kc-admin-notice__cim {
@@ -1290,16 +1306,15 @@ html:not([data-theme='dark']) .graphic-account--active .graphic-account__body {
    graphics.Logo / graphics.Icon (src/components/admin/KineticareLogo.tsx).
    A belépő oldalon a feliratos vízszintes logó: 240 px széles (a Payload
    saját logója 193 px volt), keskeny kijelzőn a doboz szélességéig zsugorodik.
-   Témánként csak a hozzá illő kép látszik: világosban a színes, sötétben a
-   fehér (a színes sötétkék wordmark a sötét lapon olvashatatlan volna). */
+   Az admin csak világos témát ismer, ezért a komponens fehér (sötét lapra
+   szánt) változata mindig rejtve marad. */
 .kc-admin-logo {
   display: block;
   width: min(100%, 240px);
   height: auto;
 }
 
-html[data-theme='dark'] .kc-admin-logo--vilagos,
-html:not([data-theme='dark']) .kc-admin-logo--sotet {
+.kc-admin-logo--sotet {
   display: none;
 }
 
@@ -1308,4 +1323,669 @@ html:not([data-theme='dark']) .kc-admin-logo--sotet {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ---- 10. Alap-tipográfia: csak a három betűméret --------------------------
+   A Payload törzse 13 px, a címsorai hat méreten állnak (type.scss: 32, 26,
+   20, 16, 13, 12 px). A Kineticare nyelve három lépcső (tokens.css: L 32,
+   M 18, S 16 tervezési px), a gyökér marad 13 px (minden Payload-térköz
+   ehhez mér), csak a SZÖVEG vált:
+   - a törzs S, 1,5-ös sormagassággal (WCAG 2.2 SC 1.4.12; a Payload
+     html-je fix 20 px-es sormagasságot örökítene, ez a 16 px-en 1,25 volna);
+   - a h1 a nézet címe (lista, dokumentum, irányítópult): Tenor Sans L, a
+     storefront címsor-nyelve (base.css: 400-as súly, 0,01em betűköz, 1,2-es
+     sormagasság);
+   - a h2–h3 kártya- és csoportcím: Nunito Sans félkövér M (a storefront
+     .kc-card > h2 szabálya); a h4–h6 félkövér S.
+   A címsor-szabályok :where()-rel nulla specifikusságúak: a Payload réteges
+   szabályait rétegen kívüliként így is verik (a .card__title 13 px-ét is),
+   a saját komponensek osztályos szabályai viszont felülírhatják őket.
+   Források: NN/g, Visual Hierarchy in UX
+   (https://www.nngroup.com/articles/visual-hierarchy-ux-definition/: „header
+   32 px, subheader 18–22 px, body 14–16 px”); Material 3, Typography
+   (https://m3.material.io/styles/typography/applying-type: kevés,
+   szerephez kötött típuslépcső). */
+body {
+  font-size: var(--kc-a-font-s);
+  line-height: 1.5;
+}
+
+:where(h1) {
+  font-family: var(--kc-a-font-heading);
+  font-size: var(--kc-a-font-l);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+:where(h2, h3) {
+  font-family: var(--kc-a-font-body);
+  font-size: var(--kc-a-font-m);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+:where(h4, h5, h6) {
+  font-family: var(--kc-a-font-body);
+  font-size: var(--kc-a-font-s);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* A mezők (a lista keresőmezője is) és a címkék (pill: „Oszlopok”,
+   „Szűrők”) is S: a core ezekre 1rem-et, 13 px-et ír (mérve a lista-, a
+   cikk- és a kurzusnézetben, 1440 px). A
+   súgóbuborék (.tooltip-content) marad 13 px: egysoros, a gombhoz középre
+   igazított buborék 16 px-en a jobb oldalsáv „+” gombjánál 14 px-szel
+   kilógott a nézetablakból (MÉRVE, 1440 px). */
+.field-type input:not([type='checkbox']):not([type='radio']),
+.field-type textarea,
+.react-select .rs__control,
+.search-filter__input,
+.pill {
+  font-size: var(--kc-a-font-s);
+}
+
+/* ---- 11. Közös osztályok a saját admin-komponenseknek ---------------------
+   A lista- és a szerkesztőnézet komponensei ezekkel rajzolnak; saját színt,
+   méretet nem írnak (vezetői terv, 2026-12-19). A minták a storefront
+   ui.css-ének .kc-card, .kc-badge és .kc-button osztályai.
+
+   .kc-a-card: fehér felület, 1 px-es hairline keret, 12 px-es sugár, 24 px
+   belső tér, árnyék nélkül (ui.css .kc-card: a landing hairline-nyelve; a
+   hairline fehéren 1,31:1, szándékosan dekoratív, a kártya tartalma hordozza
+   a jelentést). */
+.kc-a-card {
+  box-sizing: border-box;
+  padding: var(--kc-a-space-5);
+  border: 1px solid var(--kc-a-hairline);
+  border-radius: var(--kc-a-radius-l);
+  background: var(--kc-a-surface);
+  color: var(--kc-a-ink);
+}
+
+/* .kc-a-badge: állapotcímke, és mellette mindig a szöveg (WCAG 2.2 SC 1.4.1:
+   a szín nem lehet az egyetlen jelzés). Tónusok (vezetői terv, közös
+   szerződés 1.), SZÁMOLT arányok, a félkövér S szövegre a 4,5:1 küszöb jár:
+   - siker: success a success-bg-n 6,35:1;
+   - info: ink a tinten 13,53:1;
+   - figyelem: warning a warning-bg-n 5,38:1;
+   - semleges: ink-soft a paperen 8,80:1, hairline kerettel (a fehér
+     kártyán így is látszik a címke doboza; a keret dekoratív).
+   Carbon, Status indicators: „Do use shape, color, and status labels for
+   better scanning”
+   (https://carbondesignsystem.com/patterns/status-indicator-pattern/). */
+.kc-a-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-a-space-2);
+  padding: var(--kc-a-space-1) var(--kc-a-space-3);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: var(--kc-a-font-s);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.kc-a-badge--siker {
+  background: var(--kc-a-success-bg);
+  color: var(--kc-a-success);
+}
+
+.kc-a-badge--info {
+  background: var(--kc-a-tint);
+  color: var(--kc-a-ink);
+}
+
+.kc-a-badge--figyelem {
+  background: var(--kc-a-warning-bg);
+  color: var(--kc-a-warning);
+}
+
+.kc-a-badge--semleges {
+  border-color: var(--kc-a-hairline);
+  background: var(--kc-a-paper);
+  color: var(--kc-a-ink-soft);
+}
+
+/* .kc-a-dot: 10 px-es állapotpötty a felirat ELŐTT (C-változat lista).
+   Nem-szöveges jel, SZÁMOLT arányok a fehér soron / a tint hover-soron:
+   success 7,13 / 6,17; accent 4,70 / 4,07; warning 5,93 / 5,13; strong
+   4,13 / 3,57:1 (SC 1.4.11, ≥ 3:1). Az info tónus pöttye az accent: a
+   tokens.css szerint dekorációként megengedett. A pötty aria-hidden, a
+   jelentést a mellette álló felirat viszi. */
+.kc-a-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: calc(10 * var(--kc-a-px));
+  height: calc(10 * var(--kc-a-px));
+  border-radius: 50%;
+  background: var(--kc-a-strong);
+}
+
+.kc-a-dot--siker {
+  background: var(--kc-a-success);
+}
+
+.kc-a-dot--info {
+  background: var(--kc-a-accent);
+}
+
+.kc-a-dot--figyelem {
+  background: var(--kc-a-warning);
+}
+
+.kc-a-dot--semleges {
+  background: var(--kc-a-strong);
+}
+
+/* .kc-a-link: ink + aláhúzás, egér alatt accent-deep és vastagabb aláhúzás,
+   kattintás közben vissza ink (a fájl elején a .kc-adminstat link-nyelve, a
+   hét állapot indoklásával; GOV.UK Links,
+   https://design-system.service.gov.uk/styles/links/). Látogatott színe
+   szándékosan nincs: a GOV.UK szerint admin-felület gyakran változó lapjaira
+   mutató linknél a megkülönböztetés nem segít. Disabled és folyamatban
+   állapota a navigációs linknek nincs. */
+.kc-a-link {
+  color: var(--kc-a-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.kc-a-link:hover {
+  color: var(--kc-a-accent-deep);
+  text-decoration-thickness: 2px;
+}
+
+.kc-a-link:active {
+  color: var(--kc-a-ink);
+}
+
+.kc-a-link:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: 2px;
+}
+
+/* .kc-a-button: a storefront .kc-button gombnyelve (ui.css), mind a hét
+   állapottal. Célfelület legalább 44 × 44 px (WCAG 2.2 SC 2.5.8 minimuma
+   24 px; a repó célja és az Apple HIG ajánlása 44 pt:
+   https://developer.apple.com/design/human-interface-guidelines/buttons).
+   SZÁMOLT arányok:
+   - primary: fehér az accent-deep-en 5,45; hover és nyomva az
+     accent-deeper-en 7,08:1;
+   - secondary: ink felirat és 2 px ink keret fehéren 15,63, paperen 14,79;
+     hover: fehér az inken 15,63; nyomva ink a tinten 13,53:1;
+   - ghost: accent-deep felirat fehéren 5,45, paperen 5,16; hover ink;
+     nyomva ink a tinten 13,53:1 (az accent-deep a tinten csak 4,72 volna);
+   - letiltva: ink-soft felirat a hairline-on 7,08, a strong keret a
+     hairline-on 3,14:1 (ui.css: szándékos token-pár, NEM opacity, mert az
+     áttetszőség a feliratot is olvashatatlanná mossa);
+   - folyamatban (`aria-busy="true"`): a felirat a komponensé („Mentés…”),
+     a gomb nem halványul és nem tűnik el, a kurzor jelzi a várakozást
+     (ui-sztenderdek §3.1.3; Polaris Button, loading:
+     https://polaris.shopify.com/components/actions/button);
+   - fókusz: a közös 2 px-es accent-deep gyűrű 2 px eltolással (paperen
+     5,16, fehéren 5,45:1, SC 2.4.7 és 2.4.11).
+   A ghost a navigáló gomb-alakú link (Előnézet): látogatott színe a
+   .kc-a-link indoklása szerint nincs. */
+.kc-a-button {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-height: var(--kc-a-target);
+  align-items: center;
+  justify-content: center;
+  gap: var(--kc-a-space-2);
+  padding: var(--kc-a-space-2) var(--kc-a-space-5);
+  border: 2px solid transparent;
+  border-radius: var(--kc-a-radius-m);
+  background: transparent;
+  color: var(--kc-a-ink);
+  font-family: var(--kc-a-font-body);
+  font-size: var(--kc-a-font-m);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.kc-a-button:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: 2px;
+}
+
+.kc-a-button--primary {
+  background: var(--kc-a-accent-deep);
+  color: var(--kc-a-surface);
+}
+
+.kc-a-button--primary:hover:not(:disabled, [aria-disabled='true'], [aria-busy='true']),
+.kc-a-button--primary:active:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+  background: var(--kc-a-accent-deeper);
+  color: var(--kc-a-surface);
+}
+
+.kc-a-button--secondary {
+  border-color: var(--kc-a-ink);
+}
+
+.kc-a-button--secondary:hover:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+  background: var(--kc-a-ink);
+  color: var(--kc-a-surface);
+}
+
+.kc-a-button--ghost {
+  padding-inline: var(--kc-a-space-3);
+  color: var(--kc-a-accent-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
+}
+
+.kc-a-button--ghost:hover:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+  color: var(--kc-a-ink);
+  text-decoration-thickness: 2px;
+}
+
+.kc-a-button--secondary:active:not(:disabled, [aria-disabled='true'], [aria-busy='true']),
+.kc-a-button--ghost:active:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+  background: var(--kc-a-tint);
+  color: var(--kc-a-ink);
+}
+
+.kc-a-button:disabled,
+.kc-a-button[aria-disabled='true'] {
+  border-color: var(--kc-a-strong);
+  background: var(--kc-a-hairline);
+  color: var(--kc-a-ink-soft);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.kc-a-button[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* ---- 12. A Payload gombjai a gombnyelven ----------------------------------
+   A core gombjai CSS-változókról festenek (@payloadcms/ui
+   elements/Button/index.scss: --color, --bg-color, --hover-bg,
+   --hover-color, --btn-border, --hover-btn-border; a hover-ág a :focus és
+   :active állapotra is érvényes). A primary és a secondary stílus ezért
+   változó-szinten kapja a .kc-a-button értékeit (a számolt arányok a 11.
+   szakaszban), a doboza pedig a 44 px-es célt és a 8 px-es sugarat. Az
+   ikon-gombok (--icon-only) és a többi core-stílus (pill, subtle, tab, icon-
+   label) mérete nem változik: azok sűrű eszközsorokban ülnek, és a 7.
+   szakasz már legalább 24 px-es célt ad nekik (SC 2.5.8). */
+.btn--style-primary {
+  --color: var(--kc-a-surface);
+  --bg-color: var(--kc-a-accent-deep);
+  --hover-bg: var(--kc-a-accent-deeper);
+  --hover-color: var(--kc-a-surface);
+  --btn-border: 2px solid var(--kc-a-accent-deep);
+  --hover-btn-border: 2px solid var(--kc-a-accent-deeper);
+}
+
+.btn--style-secondary {
+  --color: var(--kc-a-ink);
+  --bg-color: transparent;
+  --hover-bg: var(--kc-a-ink);
+  --hover-color: var(--kc-a-surface);
+  --btn-border: 2px solid var(--kc-a-ink);
+  --hover-btn-border: 2px solid var(--kc-a-ink);
+}
+
+.btn--style-primary.btn--disabled,
+.btn--style-secondary.btn--disabled {
+  --color: var(--kc-a-ink-soft);
+  --bg-color: var(--kc-a-hairline);
+  --hover-bg: var(--kc-a-hairline);
+  --hover-color: var(--kc-a-ink-soft);
+  --btn-border: 2px solid var(--kc-a-strong);
+  --hover-btn-border: 2px solid var(--kc-a-strong);
+}
+
+.btn--style-primary:not(.btn--icon-only),
+.btn--style-secondary:not(.btn--icon-only) {
+  --btn-padding-inline-start: var(--kc-a-space-5);
+  --btn-padding-inline-end: var(--kc-a-space-5);
+  --btn-line-height: 1.4;
+
+  display: inline-flex;
+  min-height: var(--kc-a-target);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--kc-a-radius-m);
+  font-size: var(--kc-a-font-m);
+  font-weight: 700;
+}
+
+/* A kis méretű gomb (btn--size-small: soron belüli „Ugrás …” gombok, szűk
+   oszlopban) S betűvel és 16 px-es oldaltérrel áll, hogy egy sorban
+   maradjon; a 44 px-es célt ugyanúgy megkapja. */
+.btn--style-primary.btn--size-small:not(.btn--icon-only),
+.btn--style-secondary.btn--size-small:not(.btn--icon-only) {
+  --btn-padding-inline-start: var(--kc-a-space-4);
+  --btn-padding-inline-end: var(--kc-a-space-4);
+
+  font-size: var(--kc-a-font-s);
+}
+
+.btn--style-primary[aria-busy='true'],
+.btn--style-secondary[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* ---- 13. Oldalsáv-menü ------------------------------------------------------
+   A B- és a C-változat menüje: fehér sáv hairline jobb éllel, a menüpont
+   S méretű, 8 px-es sugarú sor, az aktuális menüpont tint hátterű és
+   félkövér (a vastagság a színen kívüli második jel, SC 1.4.1), egér alatt
+   paper. A sor legalább 44 px magas (SC 2.5.8; a repó célja 44 px). A
+   Payload 2 px-es jelzővonala (nav__link-indicator) helyett a háttér és a
+   súly jelzi a helyet: a terveken nincs vonal. A csoportcímek mondatkezdő
+   írással maradnak (admin-audit K31: verzál helyett mondatkezdő), ink-soft
+   (fehéren 9,30:1) félkövér S betűvel.
+   Források: GOV.UK Service navigation (az aktív menüpont a színen kívül is
+   jelölt, https://design-system.service.gov.uk/components/service-navigation/);
+   NN/g, Menu-Design Checklist („Indicate the current location”,
+   https://www.nngroup.com/articles/menu-design/). */
+.nav {
+  border-color: var(--kc-a-hairline);
+  background: var(--kc-a-surface);
+}
+
+.nav__link {
+  min-height: var(--kc-a-target);
+  margin-inline: calc(-1 * var(--kc-a-space-3));
+  padding: 0 var(--kc-a-space-3);
+  border-radius: var(--kc-a-radius-m);
+  color: var(--kc-a-ink);
+  font-size: var(--kc-a-font-s);
+  line-height: 1.5;
+}
+
+a.nav__link:hover {
+  background: var(--kc-a-paper);
+}
+
+.nav__link:has(.nav__link-indicator) {
+  background: var(--kc-a-tint);
+  font-weight: 700;
+}
+
+.nav__link-indicator {
+  display: none;
+}
+
+.nav-group__toggle,
+.kc-admin-nav__cim {
+  font-size: var(--kc-a-font-s);
+  font-weight: 600;
+}
+
+/* ---- 14. Listák: a C-változat nyelve minden gyűjteményen ------------------
+   A tábla fehér kártyán ül (hairline keret, 12 px-es sugár), a sorokat 1 px-es
+   hairline választja el, zebracsíkozás NINCS, a sor egér alatt tint (ugyanaz
+   a sorkövetés, mint a Statisztika tábláin: NN/g, Data Tables, „Borders,
+   zebra striping, and hover-triggered highlighting”,
+   https://www.nngroup.com/articles/data-tables/; a hairline-nyelv a landingé,
+   tokens.css). Az oszlopfejléc ink-soft félkövér (fehéren 9,30:1). A sor
+   linkje (a dokumentum címe) félkövér, a célfelülete 44 px magas: a link
+   10-10 px-es belső térközét ugyanannyi negatív margó egyenlíti ki, így a
+   sor magassága nem nő (SC 2.5.8).
+   SZÁMOLT arányok a tint hover-soron: ink 13,53, ink-soft 8,05:1.
+   Keskeny nézetben (1024 px alatt) a Payload a táblát a nézetablak széléig
+   húzza; a kártya ehelyett a margón belül marad, és a saját dobozában
+   görget vízszintesen (az adattábla a WCAG 2.2 SC 1.4.10 kivétele, a lap
+   maga nem görget). A `.table--appearance-condensed` (a beágyazott,
+   tömör táblák) a core rajzolatát tartja. */
+.table:not(.table--appearance-condensed) {
+  border: 1px solid var(--kc-a-hairline);
+  border-radius: var(--kc-a-radius-l);
+  background: var(--kc-a-surface);
+}
+
+.table:not(.table--appearance-condensed) tbody tr:nth-child(odd) {
+  background: transparent;
+}
+
+.table:not(.table--appearance-condensed) tbody td {
+  border-top: 1px solid var(--kc-a-hairline);
+}
+
+.table:not(.table--appearance-condensed) thead th,
+.table:not(.table--appearance-condensed) thead .field-label {
+  color: var(--kc-a-ink-soft);
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .table:not(.table--appearance-condensed) tbody tr:hover {
+    background: var(--kc-a-tint);
+  }
+}
+
+.table td > a {
+  margin-block: calc(-10 * var(--kc-a-px));
+  padding-block: calc(10 * var(--kc-a-px));
+  color: var(--kc-a-ink);
+  font-weight: 700;
+  text-underline-offset: 0.25em;
+}
+
+.table td > a:hover {
+  color: var(--kc-a-accent-deep);
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 1024px) {
+  .collection-list .table {
+    left: 0;
+    width: 100%;
+    padding-left: 0;
+  }
+
+  .collection-list .table::after {
+    content: none;
+  }
+}
+
+/* A lista fejléce (cím + „Új létrehozása”, mellette a nézetfülek) a core-ban
+   kétoszlopos rács; 320 px-en a fülek 363 px-ig lógtak ki (MÉRVE, Kurzusok).
+   Tördelő flex-sorral a fülek a cím alá kerülnek, ha nem férnek el. */
+.list-header__content {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--kc-a-space-3);
+}
+
+/* A lista fejlécének „Új létrehozása” gombja a C-változat másodlagos gombja
+   (a core kis „pill” gombja helyett): 44 px magas, 2 px-es ink keret. A
+   keresőmező fehér felület a mezők 8 px-es sugarával; az Oszlopok/Szűrők
+   gombok a lap-földön maradnak. */
+.list-header .btn--style-pill {
+  --color: var(--kc-a-ink);
+  --bg-color: transparent;
+  --hover-bg: var(--kc-a-ink);
+  --hover-color: var(--kc-a-surface);
+  --btn-border: 2px solid var(--kc-a-ink);
+  --hover-btn-border: 2px solid var(--kc-a-ink);
+  --btn-padding-inline-start: var(--kc-a-space-5);
+  --btn-padding-inline-end: var(--kc-a-space-5);
+  --btn-line-height: 1.4;
+
+  display: inline-flex;
+  min-height: var(--kc-a-target);
+  align-items: center;
+  border-radius: var(--kc-a-radius-m);
+  font-size: var(--kc-a-font-m);
+  font-weight: 700;
+}
+
+.search-bar {
+  --search-bg: var(--kc-a-surface);
+
+  background-color: transparent;
+}
+
+.search-bar .search-filter {
+  border-radius: var(--kc-a-radius-m);
+}
+
+/* ---- 15. Szerkesztőnézet: a B-változat kártyái minden gyűjteményen --------
+   A B-változat szerkesztője modulokra bontja az űrlapot: minden modul fehér
+   kártya (1 px-es hairline keret, 12 px-es sugár, 24 px-es belső tér) a
+   paper földön, a kártyacím félkövér M. A Payload modulhatárai a fülek
+   (tabs), a csoportok (group), a nyitható szakaszok (collapsible) és a
+   tömb-sorok (array, ezek is collapsible-ök), ezek kapják a kártyát:
+   - a legfelső szintű fülsor tartalma egy kártya; a fülsor és a csoport a
+     core-ban a margón túl, a nézet széléig nyúlik (negatív margó): kártyaként
+     a többi mezővel egy vonalba kerül;
+   - a legfelső szintű csoport kártya; a fülön belüli csoport a kártya
+     szakasza, a kártya széléig érő hairline választja el;
+   - a collapsible és a tömb-sor kártya; a fejléce legalább 44 px magas, a
+     címe félkövér M.
+   A mezőcímke félkövér S (a storefront .kc-field__label nyelve). A jobb
+   oldalsáv a core-ban már ragadós (position: sticky, a dokumentumsáv
+   alatt), ez marad.
+   Források: Apple HIG, Layout („Group related items to clearly express
+   related information or functions”,
+   https://developer.apple.com/design/human-interface-guidelines/layout);
+   Shopify Polaris, Card („Cards are used to group similar concepts and
+   tasks”, https://polaris.shopify.com/components/layout-and-structure/card);
+   NN/g, Visual Hierarchy (csoportosítás közelséggel és határral). */
+.field-label {
+  font-size: var(--kc-a-font-s);
+  font-weight: 600;
+}
+
+.document-fields__fields > .tabs-field,
+.document-fields__fields > .group-field {
+  margin-inline: 0;
+}
+
+/* A fül a modulok közti navigáció: 44 px magas cél, a szöveg középen, az
+   aláhúzás a doboz alján (a core 320 px-en 30 px-es, alul 10 px-es
+   térközzel rajzolta; MÉRVE). */
+.tabs-field__tab-button {
+  min-height: var(--kc-a-target);
+  align-items: center;
+  padding-bottom: 0;
+}
+
+.document-fields__fields > .tabs-field > .tabs-field__tabs-wrap .tabs-field__tabs::before,
+.document-fields__fields > .tabs-field > .tabs-field__tabs-wrap .tabs-field__tabs::after {
+  width: 0;
+}
+
+.document-fields__fields > .tabs-field > .tabs-field__content-wrap,
+.document-fields__fields > .group-field--top-level {
+  padding: var(--kc-a-space-5);
+  border: 1px solid var(--kc-a-hairline);
+  border-radius: var(--kc-a-radius-l);
+  background: var(--kc-a-surface);
+}
+
+.document-fields__fields > .group-field--top-level {
+  margin-block: var(--kc-a-space-5);
+}
+
+.tabs-field__content-wrap .group-field--within-tab {
+  margin-inline: calc(-1 * var(--kc-a-space-5));
+  padding: var(--kc-a-space-5);
+  border-color: var(--kc-a-hairline);
+}
+
+.collapsible--style-default {
+  border-color: var(--kc-a-hairline);
+  border-radius: var(--kc-a-radius-l);
+  background: var(--kc-a-surface);
+}
+
+.collapsible--style-default:hover {
+  border-color: var(--kc-a-strong);
+}
+
+.collapsible__toggle-wrap {
+  min-height: var(--kc-a-target);
+  border-start-start-radius: calc(var(--kc-a-radius-l) - 1px);
+  border-start-end-radius: calc(var(--kc-a-radius-l) - 1px);
+}
+
+.collapsible--style-default > .collapsible__toggle-wrap {
+  background: var(--kc-a-surface);
+}
+
+.collapsible--style-default > .collapsible__toggle-wrap:not(.toggle-disabled):hover {
+  background: var(--kc-a-paper);
+}
+
+.collapsible__toggle-wrap:not(:has(.collapsible__drag)) {
+  padding-inline-start: var(--kc-a-space-5);
+}
+
+.collapsible--collapsed > .collapsible__toggle-wrap {
+  border-end-start-radius: calc(var(--kc-a-radius-l) - 1px);
+  border-end-end-radius: calc(var(--kc-a-radius-l) - 1px);
+}
+
+.collapsible__toggle-wrap .row-label {
+  font-size: var(--kc-a-font-m);
+  font-weight: 700;
+}
+
+.collapsible__content {
+  padding: var(--kc-a-space-5);
+  border-end-start-radius: calc(var(--kc-a-radius-l) - 1px);
+  border-end-end-radius: calc(var(--kc-a-radius-l) - 1px);
+}
+
+/* Telefonon (768 px alatt) a kártya belső tere 16 px: 320 px-en a 24 px-es
+   térköz 238 px-es mezőt hagyott a 288 px-es kártyában (MÉRVE), 16 px-szel
+   254 px marad. Material 3, compact ablakméret: 16 dp-s margó
+   (https://m3.material.io/foundations/layout/applying-layout/compact). */
+@media (max-width: 768px) {
+  .document-fields__fields > .tabs-field > .tabs-field__content-wrap,
+  .document-fields__fields > .group-field--top-level,
+  .tabs-field__content-wrap .group-field--within-tab,
+  .collapsible__content {
+    padding: var(--kc-a-space-4);
+  }
+
+  .tabs-field__content-wrap .group-field--within-tab {
+    margin-inline: calc(-1 * var(--kc-a-space-4));
+  }
+
+  .collapsible__toggle-wrap:not(:has(.collapsible__drag)) {
+    padding-inline-start: var(--kc-a-space-4);
+  }
+}
+
+/* A dokumentumsáv alsó vonala hairline (a core tint-je a paperen 1,09:1,
+   szinte láthatatlan; a hairline is dekoratív, 1,20:1, de a terv vonala). */
+.doc-controls__divider {
+  background: var(--kc-a-hairline);
+}
+
+/* ---- 16. Irányítópult: a gyűjtemény-kártyák ---------------------------------
+   A core kártyája halk szürke (elevation-50) felület 4 px-es sugárral, egér
+   alatt árnyékkal. A Kineticare kártyája fehér, hairline keretes, 12 px-es
+   sugarú és árnyék nélküli; a kattintható kártya egér alatt akcent keretet
+   kap (ui.css .kc-card--interactive: az akcent itt dekoráció, fehéren
+   4,70:1, SC 1.4.11). */
+.card {
+  border-color: var(--kc-a-hairline);
+  border-radius: var(--kc-a-radius-l);
+  background: var(--kc-a-surface);
+}
+
+.card--has-onclick:hover {
+  border-color: var(--kc-a-accent);
+  background: var(--kc-a-surface);
+  box-shadow: none;
 }
