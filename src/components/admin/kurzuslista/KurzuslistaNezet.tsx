@@ -2,7 +2,12 @@ import { DefaultListView, ExternalLinkIcon, SetStepNav } from '@payloadcms/ui'
 import type { ListViewClientProps, ListViewServerProps } from 'payload'
 import { formatAdminURL } from 'payload/shared'
 
-import { kurzusAllapot, vasarloiSor, type KurzusAllapot } from '../../../lib/admin/kurzus-allapot'
+import {
+  kurzusAllapot,
+  vasarloiSor,
+  type KurzusAllapot,
+  type ProgramSor,
+} from '../../../lib/admin/kurzus-allapot'
 import {
   kurzusHivatkozasok,
   kurzusOldalElerheto,
@@ -182,12 +187,17 @@ function sorokat(
   foSorok: Map<number, FoSor>,
   /** A közzétett blogbejegyzések kurzushivatkozásai, bejegyzésenként. */
   bejegyzesek: readonly CourseRouteParam[][],
+  /** A témakurzusok teljes programjainak fő sora: a lefedettség-teendőhöz (mint a szerkesztőben). */
+  programok: Map<number, ProgramSor>,
   adminRoute: string,
   most: Date,
 ): Sor[] {
   const programIdk = new Set(legutobbi.flatMap((product) => parentCourseIdsOf(product)))
   return legutobbi.map((product) => {
-    const ellenorzo = courseEditorialChecklist(product, most)
+    const szulok = isTopicCourse(product)
+      ? parentCourseIdsOf(product).flatMap((id) => programok.get(id) ?? [])
+      : undefined
+    const ellenorzo = courseEditorialChecklist(product, most, szulok)
     const teendok = ellenorzo.items.filter((item) => item.key !== 'publish')
     const ures = ![product.displayTitle, product.sku].some(
       (ertek) => typeof ertek === 'string' && ertek.trim().length > 0,
@@ -418,10 +428,25 @@ export async function KurzuslistaNezet(props: ListViewServerProps) {
           where: { _status: { equals: 'published' } },
         })
       : null
+    const szuloIdk = [
+      ...new Set(
+        legutobbi.docs.filter(isTopicCourse).flatMap((product) => parentCourseIdsOf(product)),
+      ),
+    ]
+    const programok =
+      szuloIdk.length > 0
+        ? await payload.find({
+            ...kozos,
+            draft: false,
+            select: { sku: true, displayTitle: true, modules: true, videos: true },
+            where: { id: { in: szuloIdk } },
+          })
+        : null
     sorok = sorokat(
       legutobbi.docs,
       fo,
       (bejegyzesek?.docs ?? []).map((post) => kurzusHivatkozasok(post.content)),
+      new Map((programok?.docs ?? []).map((doc) => [doc.id, doc])),
       adminRoute,
       most,
     )
