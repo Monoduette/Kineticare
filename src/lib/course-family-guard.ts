@@ -386,7 +386,7 @@ export const courseWithTopicsIsNotDeleted: CollectionBeforeDeleteHook = async ({
 
 /** A munkatárs ár nélkül nem teheti közzé a témakurzust. */
 export const TOPIC_PUBLISH_NEEDS_PRICE_MESSAGE =
-  'A témakurzus csak árral tehető közzé. Az „Ár és hozzáférés” fülön kapcsold be a „Fizetős kurzus” pipát, és töltsd ki az Ár (Ft) mezőt.'
+  'A témakurzus csak árral tehető közzé. Az „Ár és hozzáférés” dobozban kapcsold be a „Fizetős kurzus” pipát, és töltsd ki az Ár (Ft) mezőt.'
 
 function positivePrice(value: unknown): boolean {
   return typeof value === 'number' && Number.isFinite(value) && value > 0

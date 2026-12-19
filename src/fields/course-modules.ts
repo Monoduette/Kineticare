@@ -134,7 +134,7 @@ const lessonFields: Field[] = [
       // értéket kell a Bunny felületéről kimásolni — és rossz érték mellett a
       // videó némán nem indul el.
       description:
-        'A lecke felvétele a védett videótárból. A nyilvános előzetes videót külön, a Kurzusoldal fülön választod ki.',
+        'A lecke felvétele a védett videótárból. A nyilvános előzetes videót külön, a Kurzusoldal dobozban választod ki.',
     },
   },
   {

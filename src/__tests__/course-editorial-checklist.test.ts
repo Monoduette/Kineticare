@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   courseEditorialChecklist,
-  editorialGroups,
-  groupTally,
   lessonsDetail,
-  PRICE_TAB_LABEL,
 } from '../components/admin/course-editorial-checklist'
+import { KURZUS_KARTYA } from '../lib/admin/kurzus-kartyak'
 import { formatPriceHuf } from '../lib/format-price'
 
 describe('editorial readiness, never a publication gate', () => {
@@ -84,8 +82,7 @@ describe('K42: köznyelvi sorok, az Árazás az akció állapotát mutatja', () 
     const invalid = price({ promoEnabled: true, promoPriceHuf: 99_000 })
     expect(invalid.ready).toBe(false)
     expect(invalid.detail).toBe('Ár megadva. Akció: az akciós ár nem kisebb a rendes árnál.')
-    expect(price({}).tab).toBe(PRICE_TAB_LABEL)
-    expect(PRICE_TAB_LABEL).toBe('Ár és hozzáférés')
+    expect(price({}).card).toBe(KURZUS_KARTYA.ar)
   })
 
   it('a sorokban nincs gondolatjel és verzál szó', () => {
@@ -140,27 +137,5 @@ describe('UX 3.1.7: ki intézi a sort, munkatárs vagy tulajdonos', () => {
       )!
     expect(publish('draft').ready).toBe(false)
     expect(publish('published').ready).toBe(true)
-  })
-
-  it('a csoportcím a néző szerepköréhez igazodik, az összesítő számol', () => {
-    const items = courseEditorialChecklist({ ...kesz, status: 'draft' }).items
-    const munkatarsnak = editorialGroups(items, false)
-    expect(munkatarsnak.map((group) => group.title)).toEqual([
-      'Ezt te intézed',
-      'A tulajdonosra vár: ár, közzététel',
-    ])
-    expect(editorialGroups(items, true).map((group) => group.title)).toEqual([
-      'A munkatársak intézik',
-      'Ezt te intézed',
-    ])
-    const [, tulajdonos] = munkatarsnak
-    expect(groupTally(tulajdonos!)).toBe('Kész: 2, hátra: 1.')
-
-    // Témakurzuson a tulajdonosi csoportban csak a felsőbb kurzus áll.
-    const topic = courseEditorialChecklist({ ...kesz, parentCourses: [7], status: 'draft' }).items
-    expect(editorialGroups(topic, false).map((group) => group.title)).toEqual([
-      'Ezt te intézed',
-      'A tulajdonos állítja be',
-    ])
   })
 })

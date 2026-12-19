@@ -109,9 +109,7 @@ describe('H37 (B20): a kódban élő feliratokat a súgó kimondja', () => {
     const group = allFields(collectionFields).find(
       (candidate) =>
         candidate.type === 'collapsible' &&
-        allFields(candidate.fields).some(
-          (inner) => 'name' in inner && inner.name === 'promoEnabled',
-        ),
+        candidate.fields.some((inner) => 'name' in inner && inner.name === 'promoEnabled'),
     )
     const text = descriptionOf(group)
     const feliratok = quoted(text)

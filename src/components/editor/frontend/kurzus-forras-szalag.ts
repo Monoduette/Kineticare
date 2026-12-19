@@ -1,3 +1,4 @@
+import { KURZUS_KARTYA } from '../../../lib/admin/kurzus-kartyak'
 import { isCoursePromoDisplayed, type CoursePromoDisplayFields } from '../../../lib/course-promo'
 import type { SalesForras, SalesForrasok } from '../../courses/sales-content'
 import { szekcioMelylink } from '../szekcio-melylink'
@@ -23,7 +24,7 @@ import { SZERKESZTEM_FELIRAT, type SzalagLink } from './szerkeszto-szalag'
  *   informed about what is going on”
  *   (https://www.nngroup.com/articles/visibility-system-status/).
  *
- * A SZÖVEGEK. A forrás-mondat a mezőt és a fület nevezi meg; címsorból vágott
+ * A SZÖVEGEK. A forrás-mondat a mezőt és a dobozt nevezi meg; címsorból vágott
  * vagy tartalék tartalomnál azt is, mit kell tenni, hogy a saját szöveg
  * látsszon. NN/g, Error-Message Guidelines: „Merely stating the problem is
  * also not enough; offer some potential remedies.” és „Avoid technical jargon
@@ -34,47 +35,48 @@ import { SZERKESZTEM_FELIRAT, type SzalagLink } from './szerkeszto-szalag'
  * https://design-system.service.gov.uk/components/warning-text/). Töltelék
  * gondolatjel nincs (termektervezes skill, 2. pont; docs/ui-sztenderdek.md).
  *
- * A MEZŐ- ÉS FÜLNEVEK BETŰRE AZ ADMIN FELIRATAI (WCAG 2.2 SC 3.2.4 Consistent
+ * A MEZŐ- ÉS DOBOZNEVEK BETŰRE AZ ADMIN FELIRATAI (WCAG 2.2 SC 3.2.4 Consistent
  * Identification): a src/plugins/ecommerce.ts `label`-jei és a
- * `courseEditorTabs` fülcímkéi, a tananyagé a src/fields/course-modules.ts-ből.
- * A config ide nem importálható (Payload-függő), ezért az egyezést a
+ * dobozcímkéi (mindkettő a src/lib/admin/kurzus-kartyak.ts állandóiból), a
+ * tananyagé a src/fields/course-modules.ts-ből. A config ide nem importálható
+ * (Payload-függő), ezért a mezőfeliratok egyezését a
  * src/__tests__/kurzus-forras-szalag.test.tsx forrás-olvasással őrzi.
  *
  * A LINK. Látható felirata „Szerkesztem” (vagy azzal kezdődik: SC 2.5.3 Label
- * in Name), vizuálisan rejtett folytatása megnevezi a szakaszt, a fület és a
+ * in Name), vizuálisan rejtett folytatása megnevezi a szakaszt, a dobozt és a
  * mezőt (SC 2.4.4 Link Purpose, C7 technika). A cél a Kurzusok szerkesztője a
  * `?mezo=<mezőnév>` paraméterrel (szekcio-melylink.ts, az admin mélylink-nyitója
- * a fület kiválasztja, és a mezőhöz görget).
+ * a dobozt kinyitja, és a mezőhöz görget).
  */
 
 /** A kurzusoldal szakaszai, a route horgony-azonosítóival (a galéria képnek nincs horgonya). */
 export type KurzusSzakaszId =
   'mi-ez' | 'galeria' | 'hogyan-mukodik' | 'tananyag' | 'kinek-valo' | 'garancia' | 'gyik'
 
-/** A Kurzusok szerkesztőjének fülei (src/plugins/ecommerce.ts `courseEditorTabs`). */
-export const KURZUSOLDAL_FUL = 'Kurzusoldal'
-export const TANANYAG_FUL = 'Tananyag'
-export const AR_ES_HOZZAFERES_FUL = 'Ár és hozzáférés'
+/** A Kurzusok szerkesztőjének dobozai (src/plugins/ecommerce.ts `courseEditorCards`). */
+export const KURZUSOLDAL_DOBOZ = KURZUS_KARTYA.kurzusoldal
+export const TANANYAG_DOBOZ = KURZUS_KARTYA.tananyag
+export const AR_ES_HOZZAFERES_DOBOZ = KURZUS_KARTYA.ar
 
 /**
- * A szalagokon hivatkozott mezők admin-felirata és füle. A kulcs a Payload
+ * A szalagokon hivatkozott mezők admin-felirata és doboza. A kulcs a Payload
  * mezőneve (ez kerül a `?mezo=` paraméterbe), a felirat BETŰRE az admin
  * `label`-je.
  */
 export const KURZUS_MEZOK = {
-  longDescription: { cimke: 'Részletes leírás', ful: KURZUSOLDAL_FUL },
-  salesHighlights: { cimke: 'Fő előnyök (pipás sorok)', ful: KURZUSOLDAL_FUL },
-  howItWorks: { cimke: 'Hogyan működik? (lépések)', ful: KURZUSOLDAL_FUL },
-  fitFor: { cimke: 'Kinek való (pipás lista)', ful: KURZUSOLDAL_FUL },
-  notFitFor: { cimke: 'Kinek nem való', ful: KURZUSOLDAL_FUL },
-  guaranteeTitle: { cimke: 'Garancia címe', ful: KURZUSOLDAL_FUL },
-  guaranteeText: { cimke: 'Garancia szövege', ful: KURZUSOLDAL_FUL },
-  faq: { cimke: 'Gyakori kérdések (GYIK)', ful: KURZUSOLDAL_FUL },
-  gallery: { cimke: 'Képgaléria', ful: KURZUSOLDAL_FUL },
-  modules: { cimke: 'Tananyag (modulok)', ful: TANANYAG_FUL },
-  videos: { cimke: 'Videók (régi, fejezet nélküli lista)', ful: TANANYAG_FUL },
-  promoEnabled: { cimke: 'Akciós kurzus', ful: AR_ES_HOZZAFERES_FUL },
-} as const satisfies Record<string, { cimke: string; ful: string }>
+  longDescription: { cimke: 'Részletes leírás', doboz: KURZUSOLDAL_DOBOZ },
+  salesHighlights: { cimke: 'Fő előnyök (pipás sorok)', doboz: KURZUSOLDAL_DOBOZ },
+  howItWorks: { cimke: 'Hogyan működik? (lépések)', doboz: KURZUSOLDAL_DOBOZ },
+  fitFor: { cimke: 'Kinek való (pipás lista)', doboz: KURZUSOLDAL_DOBOZ },
+  notFitFor: { cimke: 'Kinek nem való', doboz: KURZUSOLDAL_DOBOZ },
+  guaranteeTitle: { cimke: 'Garancia címe', doboz: KURZUSOLDAL_DOBOZ },
+  guaranteeText: { cimke: 'Garancia szövege', doboz: KURZUSOLDAL_DOBOZ },
+  faq: { cimke: 'Gyakori kérdések (GYIK)', doboz: KURZUSOLDAL_DOBOZ },
+  gallery: { cimke: 'Képgaléria', doboz: KURZUSOLDAL_DOBOZ },
+  modules: { cimke: 'Tananyag (modulok)', doboz: TANANYAG_DOBOZ },
+  videos: { cimke: 'Videók (régi, fejezet nélküli lista)', doboz: TANANYAG_DOBOZ },
+  promoEnabled: { cimke: 'Akciós kurzus', doboz: AR_ES_HOZZAFERES_DOBOZ },
+} as const satisfies Record<string, { cimke: string; doboz: string }>
 
 export type KurzusMezo = keyof typeof KURZUS_MEZOK
 
@@ -191,16 +193,16 @@ function mezoCimke(mezo: string): string {
   return mezo in KURZUS_MEZOK ? KURZUS_MEZOK[mezo as KurzusMezo].cimke : mezo
 }
 
-function mezoFul(mezo: string): string {
-  return mezo in KURZUS_MEZOK ? KURZUS_MEZOK[mezo as KurzusMezo].ful : KURZUSOLDAL_FUL
+function mezoDoboza(mezo: string): string {
+  return mezo in KURZUS_MEZOK ? KURZUS_MEZOK[mezo as KurzusMezo].doboz : KURZUSOLDAL_DOBOZ
 }
 
 /**
- * „A Kurzusoldal fül „Részletes leírás” mezőjéből” (pont nélkül). Mondat
+ * „A Kurzusoldal doboz „Részletes leírás” mezőjéből” (pont nélkül). Mondat
  * belsejében (`mondatElejen: false`) kisbetűs névelővel.
  */
 function mezobolSzoveg(mezo: string, mondatElejen = true): string {
-  return `${mondatElejen ? 'A' : 'a'} ${mezoFul(mezo)} fül „${mezoCimke(mezo)}” mezőjéből`
+  return `${mondatElejen ? 'A' : 'a'} ${mezoDoboza(mezo)} doboz „${mezoCimke(mezo)}” mezőjéből`
 }
 
 /** „Ha a „Kinek való (pipás lista)” mezőt kitöltöd, az látszik helyette.” */
@@ -208,9 +210,9 @@ function helyetteMondat(mezo: string): string {
   return `Ha a „${mezoCimke(mezo)}” mezőt kitöltöd, az látszik helyette.`
 }
 
-/** A link vizuálisan rejtett folytatása: szakasz, fül, mező (SC 2.4.4). */
+/** A link vizuálisan rejtett folytatása: szakasz, doboz, mező (SC 2.4.4). */
 function rejtettKontextus(szakasz: string, mezo: string): string {
-  return `: ${szakasz}, ${mezoFul(mezo)} fül, ${mezoCimke(mezo)} mező`
+  return `: ${szakasz}, ${mezoDoboza(mezo)} doboz, ${mezoCimke(mezo)} mező`
 }
 
 function termekCim(product: KurzusSzalagTermek): string {
@@ -330,7 +332,7 @@ export function kurzusForrasSzalagok({
 
   if (galeria) {
     szakaszok.galeria = egyszeru('galeria', SZAKASZ_CIMEK.galeria, {
-      mondat: `A ${KURZUSOLDAL_FUL} fül „${KURZUS_MEZOK.gallery.cimke}” mezőjének első képe.`,
+      mondat: `A ${KURZUSOLDAL_DOBOZ} doboz „${KURZUS_MEZOK.gallery.cimke}” mezőjének első képe.`,
       mezo: 'gallery',
     })
   }
@@ -405,7 +407,7 @@ export function kurzusForrasSzalagok({
             `Ha a „${cimMezo}” és a „${szovegMezo}” mezőt is kitöltöd, azok látszanak helyette.`,
           )
         : {
-            mondat: `A ${KURZUSOLDAL_FUL} fül „${cimMezo}” és „${szovegMezo}” mezőjéből.`,
+            mondat: `A ${KURZUSOLDAL_DOBOZ} doboz „${cimMezo}” és „${szovegMezo}” mezőjéből.`,
             mezo: 'guaranteeTitle',
           }
     szakaszok.garancia = egyszeru('garancia', SZAKASZ_CIMEK.garancia, resz)
@@ -446,7 +448,7 @@ export function kurzusForrasSzalagok({
         szoveg: AKCIOS_SZOVEG,
         link: {
           felirat: AKCIO_LINK,
-          rejtettKontextus: `: ${AR_ES_HOZZAFERES_FUL} fül, ${AKCIOS_MEGJELENES_DOBOZ}`,
+          rejtettKontextus: `: ${AR_ES_HOZZAFERES_DOBOZ} doboz, ${AKCIOS_MEGJELENES_DOBOZ}`,
           href: href('promoEnabled'),
         },
       }

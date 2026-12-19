@@ -1,0 +1,282 @@
+/*
+ * A kurzusszerkesztő dobozai és oldalsávja („B” terv, 2026-12-19). Csak a
+ * custom.scss közös tokenjei (--kc-a-*) és osztályai (.kc-a-card, .kc-a-badge,
+ * .kc-a-button, .kc-a-link); saját szín nincs. A Payload szabályai a
+ * `payload-default` rétegben állnak, ezek a rétegen kívüli szabályok nyernek.
+ */
+
+/* ---- Bal hasáb: a dobozok ------------------------------------------------ */
+
+.kc-kartya {
+  margin-bottom: var(--kc-a-space-5);
+  border: 1px solid var(--kc-a-hairline);
+  border-radius: var(--kc-a-radius-l);
+  background: var(--kc-a-surface);
+}
+
+.kc-kartya.collapsible-field--has-error {
+  border-color: var(--kc-a-danger);
+}
+
+.kc-kartya > .collapsible {
+  border: 0;
+  background: transparent;
+}
+
+/* A Payload átlátszó szövegű, állapot nélküli kapcsolója helyett a címsorban
+   álló saját gomb dolgozik (KartyaCim.tsx); az ::after rétege a teljes
+   fejlécre kattintható. */
+.kc-kartya > .collapsible > .collapsible__toggle-wrap {
+  padding: var(--kc-a-space-5);
+  border-radius: var(--kc-a-radius-l);
+  background: transparent;
+}
+
+.kc-kartya > .collapsible > .collapsible__toggle-wrap:hover {
+  background: transparent;
+}
+
+.kc-kartya > .collapsible > .collapsible__toggle-wrap > .collapsible__toggle {
+  display: none;
+}
+
+.kc-kartya > .collapsible > .collapsible__toggle-wrap > .collapsible__header-wrap {
+  overflow: visible;
+}
+
+.kc-kartya__cim {
+  margin: 0;
+}
+
+.kc-kartya__gomb {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kc-a-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.kc-kartya__gomb::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--kc-a-radius-l);
+  content: '';
+}
+
+.kc-kartya__gomb:focus-visible {
+  outline: none;
+}
+
+.kc-kartya__gomb:focus-visible::after {
+  outline: var(--accessibility-outline);
+  outline-offset: -2px;
+}
+
+.kc-kartya__osszegzes {
+  margin: var(--kc-a-space-1) 0 0;
+  color: var(--kc-a-ink-soft);
+  font-size: var(--kc-a-font-s);
+}
+
+.kc-kartya > .collapsible .collapsible__content {
+  background: transparent;
+}
+
+.kc-kartya > .collapsible > .rah-static > div > .collapsible__content {
+  padding: 0 var(--kc-a-space-5) var(--kc-a-space-5);
+}
+
+/* 320 px-en (WCAG 2.2 SC 1.4.10) a 24 px-es belső margó mellett a tananyag
+   tömbjének fejléc-műveletei kilógtak a képből; keskeny képernyőn kisebb. */
+@media (max-width: 480px) {
+  .kc-kartya > .collapsible > .collapsible__toggle-wrap {
+    padding: var(--kc-a-space-4) var(--kc-a-space-3);
+  }
+
+  .kc-kartya > .collapsible > .rah-static > div > .collapsible__content {
+    padding: 0 var(--kc-a-space-3) var(--kc-a-space-4);
+  }
+}
+
+.kc-felso-uzenet {
+  margin-bottom: var(--kc-a-space-5);
+}
+
+/* ---- Lap teteje: az állapot címkéje --------------------------------------- */
+
+.kc-fejlec-allapot {
+  white-space: nowrap;
+}
+
+/* ---- Oldalsáv: állapot, teendők, figyelmeztetés, hol látszik ------------- */
+
+.kc-allapotpanel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--kc-a-px));
+  margin-bottom: var(--kc-a-space-5);
+  color: var(--kc-a-ink);
+  font-size: var(--kc-a-font-s);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.kc-allapotpanel p {
+  margin: 0;
+}
+
+.kc-allapotpanel__doboz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-a-space-3);
+}
+
+.kc-allapotpanel__felirat {
+  margin: 0;
+  color: var(--kc-a-ink-soft);
+  font-size: var(--kc-a-font-s);
+}
+
+.kc-allapotpanel__cim {
+  margin: 0;
+}
+
+.kc-allapotpanel__fej {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--kc-a-space-2);
+}
+
+.kc-allapotpanel__szamlalo {
+  font-weight: 700;
+}
+
+.kc-allapotpanel__szamlalo--kesz {
+  color: var(--kc-a-success);
+}
+
+/* Az „Élesítem a boltban” és az „Előnézet” egy sorban áll (tulajdonosi
+   kérés). A két gomb 12 px-es oldalsó belső margóval 318 px; ennyi hely a
+   Payload 33,33%-os oldalsávjában 1440 px alatt nincs, ezért a kurzusszerkesztő
+   oldalsávja legalább 470 px (a Payload erre szánt változója). A mobil nézet
+   (a mezők alatti oldalsáv) ezt nem használja; ott a gombok egymás alá törnek. */
+.collection-edit--products .document-fields__sidebar-wrap {
+  --sidebar-wrap-min-width: calc(470 * var(--kc-a-px));
+}
+
+.kc-allapotpanel__gombok {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-a-space-2);
+  margin-top: var(--kc-a-space-2);
+}
+
+.kc-allapotpanel__gombok > * {
+  margin: 0;
+  padding-inline: var(--kc-a-space-3);
+}
+
+.kc-allapotpanel__ikon {
+  display: inline-flex;
+}
+
+.kc-allapotpanel__ok {
+  font-weight: 600;
+}
+
+.kc-allapotpanel__kicsi,
+.kc-allapotpanel__webcim {
+  color: var(--kc-a-ink-soft);
+}
+
+.kc-allapotpanel__figyelem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-a-space-2);
+  padding: calc(20 * var(--kc-a-px)) var(--kc-a-space-5);
+  border: 1px solid var(--kc-a-warning);
+  border-radius: var(--kc-a-radius-l);
+  background: var(--kc-a-warning-bg);
+}
+
+.kc-allapotpanel__linkek {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kc-allapotpanel__linkek a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.kc-teendok {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--kc-a-px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kc-teendo {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(10 * var(--kc-a-px));
+  color: var(--kc-a-warning);
+}
+
+.kc-teendo--kesz {
+  color: var(--kc-a-success);
+}
+
+.kc-teendo__ikon {
+  flex: 0 0 auto;
+  width: calc(20 * var(--kc-a-px));
+  height: calc(20 * var(--kc-a-px));
+  margin-top: calc(3 * var(--kc-a-px));
+}
+
+.kc-teendo__szoveg {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--kc-a-space-1);
+  color: var(--kc-a-ink);
+}
+
+.kc-teendo__reszlet {
+  color: var(--kc-a-ink-soft);
+}
+
+.kc-teendo__ugras {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Vizuálisan rejtett, a képernyőolvasónak szóló szöveg. */
+.kc-rejtett {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

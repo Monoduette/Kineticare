@@ -8,7 +8,7 @@ import './TemakurzusVarazslo.css'
 
 /**
  * A varázsló sikerüzenete a frissen létrehozott piszkozat szerkesztőjében
- * (a CourseEditorialChecklist rajzolja, a fülek fölött). A varázsló a
+ * (a kurzusszerkeszto/KurzusFelsoUzenetek rajzolja, a dobozok fölött). A varázsló a
  * létrehozás után a sessionStorage-ba írja, hány lecke került át, és mely
  * leckék mellékleteit kell újra feltölteni; ez a doboz ezt mutatja, amíg a
  * szerkesztő be nem zárja.
@@ -79,7 +79,8 @@ export function TemakurzusVarazsloSiker({ docId }: { docId: number }) {
       {adat.kihagyottMellekletek.length > 0 ? (
         <>
           <p>
-            Ezeknek a leckéknek a mellékletei nem jöttek át. A Tananyag fülön töltsd fel őket újra:
+            Ezeknek a leckéknek a mellékletei nem jöttek át. A Tananyag dobozban töltsd fel őket
+            újra:
           </p>
           <ul>
             {adat.kihagyottMellekletek.map((sor) => (

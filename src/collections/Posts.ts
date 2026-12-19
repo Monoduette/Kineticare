@@ -269,6 +269,19 @@ export const Posts: CollectionConfig = {
       },
     },
     {
+      // A tartalom linkje vagy az Ajánlott kurzus még nem élő kurzusra mutat:
+      // közzététel előtt szól, a fülek fölött, hogy bármelyik fülről látsszon.
+      name: 'kurzusFigyelmeztetes',
+      type: 'ui',
+      admin: {
+        ...NEM_OSZLOP,
+        components: {
+          Field:
+            '/components/admin/kurzusszerkeszto/CikkKurzusFigyelmeztetes#CikkKurzusFigyelmeztetes',
+        },
+      },
+    },
+    {
       type: 'tabs',
       tabs: [
         { label: 'Blogbejegyzés', fields: blogbejegyzesFul },

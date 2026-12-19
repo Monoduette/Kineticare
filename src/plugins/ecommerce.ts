@@ -79,6 +79,7 @@ import { logger } from '../lib/logger'
 import { orderIntegrityBeforeChange } from '../lib/order-integrity'
 import { withoutPluginPaymentEndpoints } from '../lib/payments/barion-adapter'
 import { buildAdminPreviewUrl } from '../lib/preview/preview-target'
+import { KURZUS_KARTYA } from '../lib/admin/kurzus-kartyak'
 
 /**
  * Az „Akciós megjelenés” csoport mezői (WP58). Lapos nevek (collapsible, nem
@@ -100,53 +101,69 @@ const isCoursePromoCollapsible = (field: Field): boolean =>
   field.type === 'collapsible' &&
   field.fields.some((inner) => 'name' in inner && coursePromoFieldNameSet.has(inner.name))
 
-/** Unnamed tabs change layout only: stored paths and existing field objects survive. */
-function courseEditorTabs(fields: Field[]): Field[] {
+/**
+ * A kurzusszerkesztő bal hasábja egymás alatti, névtelen csukható dobozokból
+ * áll (a tulajdonos 2026-12-19-i döntése, „B” terv). A névtelen collapsible,
+ * mint korábban a névtelen fül, csak elrendezés: a tárolt útvonal, a séma és a
+ * mezőobjektumok (az access-függvényekkel együtt) változatlanok. A ritkán kellő
+ * belső mezők és a haladás egy alapból csukott dobozba kerülnek, a tananyag
+ * doboza a fejlécében összegez (NN/g, Progressive Disclosure:
+ * https://www.nngroup.com/articles/progressive-disclosure/; Polaris, Layout:
+ * https://polaris.shopify.com/components/layout-and-structure/layout).
+ * Az oldalsáv mezői és a lap tetejének tájékoztatója dobozon kívül maradnak.
+ */
+function courseEditorCards(fields: Field[]): Field[] {
   const root: Field[] = []
-  const tabs = [
-    { label: 'Alapadatok', fields: [] as Field[] },
-    { label: 'Ár és hozzáférés', fields: [] as Field[] },
-    { label: 'Kurzusoldal', fields: [] as Field[] },
-    { label: 'Tananyag', fields: [] as Field[] },
-    { label: 'Haladás', fields: [] as Field[] },
+  const cards = [
+    { label: KURZUS_KARTYA.alapadatok, fields: [] as Field[] },
+    { label: KURZUS_KARTYA.ar, fields: [] as Field[] },
+    { label: KURZUS_KARTYA.kurzusoldal, fields: [] as Field[] },
+    { label: KURZUS_KARTYA.tananyag, fields: [] as Field[] },
+    { label: KURZUS_KARTYA.ritkan, fields: [] as Field[] },
   ]
   for (const field of fields) {
     const name = 'name' in field ? field.name : undefined
-    if (
-      field.admin?.position === 'sidebar' ||
-      name === 'courseVisibilityNotice' ||
-      name === 'courseEditorialChecklist'
-    ) {
-      if (name === 'courseVisibilityNotice') root.unshift(field)
-      else root.push(field)
+    if (field.admin?.position === 'sidebar' || name === 'courseEditorNotices') {
+      root.push(field)
       continue
     }
-    const tab =
-      name === 'courseProgressPanel'
-        ? 4
-        : ['temakurzusLeckek', 'modules', 'videos'].includes(name ?? '')
-          ? 3
-          : name === 'accessDurationDays' ||
-              name === 'parentCourses' ||
-              name === 'topicCoursesPanel' ||
-              (name !== undefined && coursePromoFieldNameSet.has(name)) ||
-              isCoursePromoCollapsible(field) ||
-              !name
-            ? 1
-            : [
-                  'displayTitle',
-                  'sku',
-                  'slug',
-                  'shortDescription',
-                  'category',
-                  'coverImage',
-                  'pageLayout',
-                ].includes(name)
-              ? 0
-              : 2
-    tabs[tab].fields.push(field)
+    const card = ['sku', 'category', 'courseProgressPanel'].includes(name ?? '')
+      ? 4
+      : ['temakurzusLeckek', 'modules', 'materials', 'videos'].includes(name ?? '')
+        ? 3
+        : name === 'accessDurationDays' ||
+            name === 'parentCourses' ||
+            name === 'topicCoursesPanel' ||
+            (name !== undefined && coursePromoFieldNameSet.has(name)) ||
+            isCoursePromoCollapsible(field) ||
+            !name
+          ? 1
+          : ['displayTitle', 'slug', 'audience'].includes(name)
+            ? 0
+            : 2
+    cards[card].fields.push(field)
   }
-  return [...root, { type: 'tabs', tabs: tabs.filter((tab) => tab.fields.length > 0) }]
+  return [
+    ...root,
+    ...cards
+      .filter((card) => card.fields.length > 0)
+      .map((card): Field => ({
+        type: 'collapsible',
+        label: card.label,
+        fields: card.fields,
+        admin: {
+          className: 'kc-kartya',
+          initCollapsed:
+            card.label === KURZUS_KARTYA.tananyag || card.label === KURZUS_KARTYA.ritkan,
+          components: {
+            Label:
+              card.label === KURZUS_KARTYA.tananyag
+                ? '/components/admin/kurzusszerkeszto/KartyaCim#TananyagKartyaCim'
+                : '/components/admin/kurzusszerkeszto/KartyaCim#KartyaCim',
+          },
+        },
+      })),
+  ]
 }
 
 /**
@@ -2356,42 +2373,54 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
     // A useAsTitle önmagában csak a technikai azonosítóra keresne; a szerkesztő
     // a kurzus CÍMÉRE keres.
     listSearchableFields: ['sku', 'displayTitle'],
-    // A Kurzusok lista a „C” változat szerint (tulajdonosi döntés,
-    // 2026-12-19). A Lomtárban és a kapcsolatválasztó fiókban a nézet a
-    // Payload alap listáját adja (KurzuslistaNezet, FiokbanAlapLista).
-    components: {
-      views: {
-        list: { Component: '/components/admin/kurzuslista/KurzuslistaNezet#KurzuslistaNezet' },
-      },
-    },
     preview: (doc) =>
       typeof doc.id === 'number' && Number.isSafeInteger(doc.id) && doc.id > 0
         ? buildAdminPreviewUrl('products', doc.slug)
         : null,
+    // A lap teteje: a Payload „Állapot: Közzétéve” felirata helyett a közzétett
+    // sorból számolt állapot; a közzététel és az előnézet gombja az oldalsáv
+    // Állapot dobozában áll, egymás mellett, hogy ne legyen két közzétételi gomb
+    // (src/components/admin/kurzusszerkeszto/KurzusFejlec.tsx).
+    // A Kurzusok lista a „C” változat szerint (tulajdonosi döntés,
+    // 2026-12-19). A szemetesben és a kapcsolatválasztó fiókban a nézet a
+    // Payload alap listáját adja (KurzuslistaNezet, FiokbanAlapLista).
+    components: {
+      edit: {
+        Status: '/components/admin/kurzusszerkeszto/KurzusFejlec#KurzusFejlecAllapot',
+        PublishButton: '/components/admin/kurzusszerkeszto/KurzusFejlec#KurzusMentesBillentyu',
+        PreviewButton: '/components/admin/kurzusszerkeszto/KurzusFejlec#NincsFelsoElonezet',
+      },
+      views: {
+        list: { Component: '/components/admin/kurzuslista/KurzuslistaNezet#KurzuslistaNezet' },
+      },
+    },
   },
-  fields: courseEditorTabs([
+  fields: courseEditorCards([
     {
-      name: 'courseEditorialChecklist',
+      /**
+       * Az oldalsáv teteje: állapot, teendők, figyelmeztetés, hol látszik
+       * (src/components/admin/kurzusszerkeszto/KurzusAllapotPanel.tsx). A lap
+       * tetején a Payload „Állapot: Közzétéve” felirata csak a szerkesztői
+       * változatról szól, a bolt viszont a közzétett sor „Megjelenés a
+       * weboldalon” mezőjét nézi; a panel ezt a kettőt egy állapotban mondja ki.
+       * UI-mező, nem tárol adatot.
+       */
+      name: 'kurzusAllapotPanel',
       type: 'ui',
       admin: {
+        position: 'sidebar',
         components: {
-          Field: '/components/admin/CourseEditorialChecklist#CourseEditorialChecklist',
+          Field: '/components/admin/kurzusszerkeszto/KurzusAllapotPanel#KurzusAllapotPanel',
         },
       },
     },
     {
-      /**
-       * A LEGELSŐ elem a lapon: kimondja, látszik-e a kurzus a weboldalon.
-       *
-       * Az admin UX-audit mérte, hogy a szerkesztő a felső sáv „Állapot:
-       * Közzétett" feliratának hisz, miközben a bolt a `status` mezőt nézi — a
-       * cáfolatnak ezért ugyanott kell lennie, ahol a téves üzenet.
-       */
-      name: 'courseVisibilityNotice',
+      // A bal hasáb teteje: a varázsló sikerüzenete és az ingyenes kurzus sávja.
+      name: 'courseEditorNotices',
       type: 'ui',
       admin: {
         components: {
-          Field: '/components/admin/CourseVisibilityNotice#CourseVisibilityNotice',
+          Field: '/components/admin/kurzusszerkeszto/KurzusFelsoUzenetek#KurzusFelsoUzenetek',
         },
       },
     },
@@ -2742,7 +2771,7 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
         { label: 'Szakembereknek', value: 'szakember' },
       ],
       admin: {
-        position: 'sidebar',
+        // Az Alapadatok dobozban, a cím és a webcím mellett („B” terv).
         description:
           'Ez dönti el, melyik célközönség felirata áll a kurzuskártyán és a kurzusoldalon: „Otthoni gyakorlóknak” vagy „Szakembereknek”. A Statisztika is e szerint csoportosít. Ha üresen marad, az otthoni csoportba kerül.',
       },
@@ -3052,8 +3081,10 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
        * normál folyamattal felvitt kurzus `_status=published`, `status=NULL`
        * állapotban maradt, és nem jelent meg a /kurzusok oldalon, figyelmeztetés
        * nélkül. Két, azonos nevű mező közül a láthatatlanabbik döntött.
-       * A név most kimondja, mit csinál; a szomszédos figyelmeztető sáv
-       * (CourseVisibilityNotice) pedig a lap tetején cáfolja a téves üzenetet.
+       * A név most kimondja, mit csinál; a lap tetején és az oldalsáv
+       * Állapot dobozában a KÖZZÉTETT sorból számolt állapot áll
+       * (src/components/admin/kurzusszerkeszto/), az „Élesítem a boltban”
+       * gomb pedig ezt a mezőt és a közzétételt egy lépésben állítja.
        */
       label: 'Megjelenés a weboldalon',
       // Duplikáláskor a másolat mindig piszkozat: a forrás „Közzétéve” értéke
@@ -3080,7 +3111,7 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
         // közepén, 3000 px-rel lejjebb, ahol az audit szerint sosem találták meg.
         position: 'sidebar',
         description:
-          'Ez dönti el, hogy a kurzus látszik-e a weboldalon. A lap tetején lévő „Állapot” a szerkesztői változatra vonatkozik, nem erre. Témakurzusnál a munkatárs is állíthatja, minden más kurzusnál csak a tulajdonos.',
+          'Ez dönti el, hogy a kurzus látszik-e a weboldalon. A változás a közzététellel lép életbe; a fenti „Élesítem a boltban” gomb ezt a mezőt is beállítja. Témakurzusnál a munkatárs is állíthatja, minden más kurzusnál csak a tulajdonos.',
       },
       // T-011: a publikálás/archiválás (status create/update) owneri döntés,
       // a staff draftot készíthet. Kivétel a témakurzus: ott a munkatárs is

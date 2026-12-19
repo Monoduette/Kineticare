@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { courseVisibilityNotice, normalizeVisibility } from '../components/admin/course-visibility'
 import {
   lessonRowLabel,
   moduleRowLabel,
@@ -15,9 +14,9 @@ import {
 } from '../fields/course-modules'
 
 /**
- * A KURZUS-SZERKESZTŐLAP két UX-javításának tiszta logikája.
+ * A KURZUS-SZERKESZTŐLAP tananyag-sorainak tiszta logikája.
  *
- * Mindkettőt egy valódi böngészővel végzett admin UX-audit hívta életre, amely
+ * Egy valódi böngészővel végzett admin UX-audit hívta életre, amely
  * végigjátszotta egy új kurzus felvitelét owner és staff jogosultsággal is.
  * A tesztek TISZTA függvényeket hívnak: nincs DOM, nincs hálózat. A mezőleírás
  * konstansok a `course-modules` modulból jönnek (Payload-mező objektum nélkül
@@ -160,95 +159,5 @@ describe('szerkesztői mezőleírások — ne hazudjanak a lejátszásról', () 
     expect(COURSE_MODULES_ADMIN_DESCRIPTION).toContain('elrejtődik')
     expect(COURSE_MODULES_ADMIN_DESCRIPTION).toContain('kurzus:videok-modulba')
     expect(COURSE_MODULES_ADMIN_DESCRIPTION).not.toMatch(/[–—]/)
-  })
-})
-
-/**
- * Az audit végigjátszotta egy új kurzus felvitelét: a rendszer „Állapot:
- * Közzétett"-et írt (a Payload `_status`-a), a mentés sikeres volt, DE az
- * adatbázisban `status=NULL` maradt, és a kurzus NEM jelent meg a /kurzusok
- * oldalon. A bolt kizárólag a `products.status` mezőt nézi. A munkatárs
- * ráadásul nem is tudja átállítani (owner-only mező), tehát sem észrevenni, sem
- */
-describe('courseVisibilityNotice — látszik-e a kurzus a weboldalon', () => {
-  it('a rejtett közzétett kurzusnál pontosan elválasztja a listázást a hozzáféréstől', () => {
-    const notice = courseVisibilityNotice('published', true, true)
-    expect(notice.kind).toBe('rendben')
-    expect(notice.title).toContain('közvetlen linkkel')
-    expect(notice.body).toContain('bárki')
-    expect(notice.body).toContain('Kurzusaim')
-    expect(notice.body).toContain('nem hozzáférés-védelem')
-  })
-
-  it('a rejtett jelzés nem teszi elérhetővé a piszkozatot vagy az archivált kurzust', () => {
-    for (const status of ['draft', 'archived', null]) {
-      expect(courseVisibilityNotice(status, true, true)).toEqual(
-        courseVisibilityNotice(status, true),
-      )
-    }
-    for (const unlisted of [undefined, null, false, 'true']) {
-      expect(courseVisibilityNotice('published', true, unlisted)).toEqual(
-        courseVisibilityNotice('published', true),
-      )
-    }
-  })
-
-  it('a KITÖLTETLEN mezőnél figyelmeztet, és megnevezi a félrevezető felső sávot', () => {
-    const notice = courseVisibilityNotice(null, false)
-    expect(notice.kind).toBe('figyelmeztetes')
-    expect(notice.title).toBe('Figyelem: ez a kurzus még nem látszik a weboldalon.')
-    expect(notice.body).toContain('Állapot: Közzétett')
-    // K42: verzál helyett kiemelés (<strong>), a kiemelt részlet a szövegben áll.
-    expect(notice.emphasis).toBe('nem a weboldali megjelenésre')
-    expect(notice.body).toContain(notice.emphasis)
-  })
-
-  it('MUNKATÁRSNAK megmondja, hogy a tulajdonost kell megkérnie', () => {
-    const notice = courseVisibilityNotice('draft', false)
-    expect(notice.kind).toBe('figyelmeztetes')
-    expect(notice.body).toContain('tulajdonos')
-  })
-
-  it('TULAJDONOSNAK a konkrét teendőt mondja, felesleges kerülőút nélkül', () => {
-    const notice = courseVisibilityNotice('draft', true)
-    expect(notice.body).toContain('Megjelenés a weboldalon')
-    expect(notice.body).not.toContain('Ezt csak a tulajdonos')
-  })
-
-  it('archiváltnál is figyelmeztet — az sem látszik', () => {
-    const notice = courseVisibilityNotice('archived', true)
-    expect(notice.kind).toBe('figyelmeztetes')
-    expect(notice.title).toBe('Figyelem: ez a kurzus archivált, ezért nem látszik a weboldalon.')
-  })
-
-  it('közzétett kurzusnál megerősít, nem riogat', () => {
-    const notice = courseVisibilityNotice('published', false)
-    expect(notice.kind).toBe('rendben')
-    expect(notice.title).toBe('Ez a kurzus látszik a weboldalon.')
-  })
-
-  it('ismeretlen érték = nincs beállítva (sosem hazudik „látszik"-ot)', () => {
-    for (const ertek of [undefined, '', 'Published', 'aktív', 42, {}, []]) {
-      expect(normalizeVisibility(ertek)).toBeNull()
-      expect(courseVisibilityNotice(ertek, true).kind).toBe('figyelmeztetes')
-    }
-  })
-
-  it('K42: a szövegekben nincs verzál szó, gondolatjel és ASCII idézőjel', () => {
-    const cases: Array<[unknown, boolean, unknown]> = [
-      ['published', true, false],
-      ['published', false, true],
-      ['draft', true, false],
-      ['draft', false, false],
-      ['archived', false, false],
-      [null, false, false],
-    ]
-    for (const [status, canEdit, unlisted] of cases) {
-      const notice = courseVisibilityNotice(status, canEdit, unlisted)
-      for (const text of [notice.title, notice.body]) {
-        expect(text).not.toMatch(/\b[A-ZÁÉÍÓÖŐÚÜŰ]{2,}\b/u)
-        expect(text).not.toMatch(/[–—"]/)
-      }
-    }
   })
 })

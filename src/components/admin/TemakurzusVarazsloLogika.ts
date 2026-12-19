@@ -30,7 +30,7 @@ export const HALOZATI_HIBA =
   'Nem sikerült elérni a szervert. A kiválasztásod megmaradt, ellenőrizd a kapcsolatot, és próbáld újra.'
 export const SIKER_CIM = 'Elkészült a témakurzus piszkozata.'
 export const SIKER_TEENDO =
-  'A szövegek a csuklós minta felépítésében, általános mondatokkal előre ki vannak töltve. Írd át őket a témára (Rövid leírás az Alapadatok fülön, a többi a Kurzusoldal fülön), majd az Ár és hozzáférés fülön add meg az árat, és tedd közzé.'
+  'A szövegek a csuklós minta felépítésében, általános mondatokkal előre ki vannak töltve. Írd át őket a témára a Kurzusoldal dobozban, majd az Ár és hozzáférés dobozban add meg az árat, és élesítsd a kurzust.'
 export const MENTES_ELOTT = 'Előbb mentsd el a változtatásokat.'
 
 /** „Mind a 23 leckét bejelölted…” (a topicCoversProgram tiltott állapota). */
@@ -48,9 +48,9 @@ export function mindBekerulneUzenet(osszes: number): string {
 
 /** Az üres szülő mondata (UX 3.1.4: a gomb helyett mondat és visszaút). */
 export const URES_SZULO =
-  'Ebből a kurzusból nem készíthető témakurzus: a témakurzus a leckéinek csak egy része lehet, ehhez legalább két lecke kell. Előbb a Tananyag fülön vegyél fel leckéket.'
+  'Ebből a kurzusból nem készíthető témakurzus: a témakurzus a leckéinek csak egy része lehet, ehhez legalább két lecke kell. Előbb a Tananyag dobozban vegyél fel leckéket.'
 export const NINCS_JELOLT =
-  'Még egyik kurzusnak sincs legalább két leckéje, ezért témakurzus sem készíthető. Előbb egy kurzus Tananyag fülén vegyél fel leckéket.'
+  'Még egyik kurzusnak sincs legalább két leckéje, ezért témakurzus sem készíthető. Előbb egy kurzus Tananyag dobozában vegyél fel leckéket.'
 
 /**
  * Ennyi lecke kell egy kurzusban, hogy témakurzus készülhessen belőle: legalább

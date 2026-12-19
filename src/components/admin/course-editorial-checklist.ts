@@ -1,3 +1,4 @@
+import { KURZUS_KARTYA, type KurzusKartya } from '../../lib/admin/kurzus-kartyak'
 import { hasDuplicateSkuSuffix, isTopicCourse } from '../../lib/course-family'
 import { resolveCoursePromo } from '../../lib/course-promo'
 import { buildCurriculum } from '../../lib/curriculum/curriculum'
@@ -23,12 +24,9 @@ export interface EditorialCheck {
   ready: boolean
   detail: string
   owner: EditorialOwner
-  /** A kurzusszerkesztő füle, ahol a sor javítható (ugrógombot kap). */
-  tab?: string
+  /** A kurzusszerkesztő doboza, ahol a sor javítható (ugrógombot kap). */
+  card?: KurzusKartya
 }
-
-/** A kurzusszerkesztő fülének felirata, ahol az ár és az akció áll (src/plugins/ecommerce.ts). */
-export const PRICE_TAB_LABEL = 'Ár és hozzáférés'
 
 /**
  * K42: a Tananyag sora köznyelvi mondat („N lecke, ebből M videó még nem
@@ -98,6 +96,7 @@ function topicTextPriceCheck(product: Partial<Product>): EditorialCheck {
     label: 'Kézzel írt ár a szövegben',
     owner: 'munkatars',
     ready: found.length === 0,
+    card: KURZUS_KARTYA.kurzusoldal,
     detail:
       found.length === 0
         ? 'A szövegben nincs kézzel írt ár.'
@@ -124,6 +123,7 @@ function textsCheck(product: Partial<Product>): EditorialCheck {
     label: 'Szövegek',
     owner: 'munkatars',
     ready: missing.length === 0 && template.length === 0,
+    card: KURZUS_KARTYA.kurzusoldal,
     detail:
       missing.length > 0
         ? `Hiányzik: ${missing.join(', ')}.`
@@ -149,6 +149,7 @@ function coverCheck(product: Partial<Product>, topic: boolean): EditorialCheck {
     label: 'Borítókép és kinézet',
     owner: 'munkatars',
     ready: hasCover,
+    card: KURZUS_KARTYA.kurzusoldal,
     detail: `${hasCover ? 'Borítókép megadva.' : 'Nincs borítókép.'} Kinézet: ${layout}.${hint}`,
   }
 }
@@ -175,7 +176,7 @@ function ownerChecks(product: Partial<Product>, topic: boolean): EditorialCheck[
       ready: true,
       detail:
         'Beállítva. Aki a teljes programot megvette, itt nem vásárlógombot lát, hanem a saját kurzusa linkjét.',
-      tab: PRICE_TAB_LABEL,
+      card: KURZUS_KARTYA.ar,
     })
   }
   items.push(
@@ -200,45 +201,6 @@ function ownerChecks(product: Partial<Product>, topic: boolean): EditorialCheck[
   return items
 }
 
-export interface EditorialGroup {
-  owner: EditorialOwner
-  title: string
-  items: EditorialCheck[]
-  done: number
-  remaining: number
-}
-
-/**
- * A sorok két csoportja a néző szerepköre szerint (UX-követelmények 3.1.7;
- * GOV.UK Complete multiple tasks: a feladatok csoportokban, saját
- * állapottal, https://design-system.service.gov.uk/patterns/complete-multiple-tasks/).
- * A munkatársnak a saját része áll elöl; a tulajdonosnak a sajátja a második
- * csoport, a megszokott helyén. Témakurzuson a tulajdonosi csoportban csak a
- * felsőbb kurzus sora áll, ezért a cím ott nem ígér árat és közzétételt.
- */
-export function editorialGroups(items: readonly EditorialCheck[], isOwner: boolean) {
-  const ownerSells = items.some((item) => item.owner === 'tulajdonos' && item.key === 'publish')
-  const titles: Record<EditorialOwner, string> = isOwner
-    ? { munkatars: 'A munkatársak intézik', tulajdonos: 'Ezt te intézed' }
-    : {
-        munkatars: 'Ezt te intézed',
-        tulajdonos: ownerSells ? 'A tulajdonosra vár: ár, közzététel' : 'A tulajdonos állítja be',
-      }
-  return (['munkatars', 'tulajdonos'] as const).map((owner): EditorialGroup => {
-    const own = items.filter((item) => item.owner === owner)
-    const done = own.filter((item) => item.ready).length
-    return { owner, title: titles[owner], items: own, done, remaining: own.length - done }
-  })
-}
-
-/** A csoport összesítője: „Kész: 3, hátra: 1.” (ragozás nélkül). */
-export function groupTally(group: EditorialGroup): string {
-  return `Kész: ${group.done}, hátra: ${group.remaining}.`
-}
-
-export const STAFF_DONE_MESSAGE =
-  'A te részed kész. Szólj a tulajdonosnak, hogy beállítsa az árat és közzétegye.'
-
 /** A munkatárs állapotszövege egy tulajdonosi soron, amely még nincs kész. */
 export const OWNER_PENDING_LABEL = 'A tulajdonosra vár'
 
@@ -260,6 +222,7 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
       owner: 'munkatars',
       ready: hasTitle,
       detail: hasTitle ? 'Kitöltve.' : 'Hiányzik.',
+      card: KURZUS_KARTYA.alapadatok,
     },
     {
       key: 'category',
@@ -267,6 +230,7 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
       owner: 'munkatars',
       ready: Boolean(product.category),
       detail: product.category ? 'Kiválasztva.' : 'Hiányzik.',
+      card: KURZUS_KARTYA.ritkan,
     },
     {
       key: 'price',
@@ -281,7 +245,7 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
             : topic
               ? 'Nincs érvényes ár. Kapcsold be a „Fizetős kurzus” pipát, és töltsd ki az Ár (Ft) mezőt.'
               : 'Nincs érvényes ár. Tulajdonosi ellenőrzés szükséges.',
-      tab: PRICE_TAB_LABEL,
+      card: KURZUS_KARTYA.ar,
     },
     {
       key: 'lessons',
@@ -289,6 +253,7 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
       owner: 'munkatars',
       ready: curriculum.lessons.length > 0 && pendingVideoCount === 0,
       detail: lessonsDetail(curriculum.lessons.length, videoLessons.length, pendingVideoCount),
+      card: KURZUS_KARTYA.tananyag,
     },
     textsCheck(product),
     coverCheck(product, topic),
@@ -304,6 +269,7 @@ export function courseEditorialChecklist(product: Partial<Product>, now: Date = 
       owner: 'munkatars',
       ready: false,
       detail: 'A cím vagy a belső azonosító még „- Copy” végű. Közzététel előtt írd át.',
+      card: KURZUS_KARTYA.alapadatok,
     })
   }
   // A varázslóból jött témakurzus mindig felsőbb kurzushoz kötve jön létre

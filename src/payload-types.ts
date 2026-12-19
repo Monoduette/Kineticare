@@ -576,7 +576,7 @@ export interface BlockCourseCards {
  */
 export interface BlockFreeSos {
   /**
-   * A sáv legnagyobb szövege, pl. „Ingyenes villámkurzus”. A fölötte álló kis sor a kurzus neve: azt a Webshop → Kurzusok → SOS Kézrelax villámkurzus → Alapadatok fülön, a „Kurzus címe” mezőben írod át. Ha éppen nincs elérhető ingyenes kurzus, a sáv ehelyett a „Kurzusaink” címet mutatja.
+   * A sáv legnagyobb szövege, pl. „Ingyenes villámkurzus”. A fölötte álló kis sor a kurzus neve: azt a Webshop → Kurzusok → SOS Kézrelax villámkurzus → Alapadatok dobozban, a „Kurzus címe” mezőben írod át. Ha éppen nincs elérhető ingyenes kurzus, a sáv ehelyett a „Kurzusaink” címet mutatja.
    */
   title: string;
   /**
@@ -1764,15 +1764,11 @@ export interface User {
 export interface Product {
   id: number;
   /**
-   * Ez dönti el, melyik célközönség felirata áll a kurzuskártyán és a kurzusoldalon: „Otthoni gyakorlóknak” vagy „Szakembereknek”. A Statisztika is e szerint csoportosít. Ha üresen marad, az otthoni csoportba kerül.
-   */
-  audience?: ('laikus' | 'szakember') | null;
-  /**
    * Kimarad a listákból, ajánlókból és menükből, de linkkel megnyitható és megvásárolható. Ez nem hozzáférés-védelem.
    */
   unlisted?: boolean | null;
   /**
-   * Ez dönti el, hogy a kurzus látszik-e a weboldalon. A lap tetején lévő „Állapot” a szerkesztői változatra vonatkozik, nem erre. Témakurzusnál a munkatárs is állíthatja, minden más kurzusnál csak a tulajdonos.
+   * Ez dönti el, hogy a kurzus látszik-e a weboldalon. A változás a közzététellel lép életbe; a fenti „Élesítem a boltban” gomb ezt a mezőt is beállítja. Témakurzusnál a munkatárs is állíthatja, minden más kurzusnál csak a tulajdonos.
    */
   status?: ('draft' | 'published' | 'archived') | null;
   /**
@@ -1784,25 +1780,9 @@ export interface Product {
    */
   slug?: string | null;
   /**
-   * Egy-három mondat. A kurzusoldal tetején, a kosárban, a Kapcsolódó kurzusok kártyáin és a blogbejegyzések kurzusajánlójában látszik. Az ingyenes kurzusnál a kezdőlapi sáv szövege is ez, ha ott nem írsz sajátot.
+   * Ez dönti el, melyik célközönség felirata áll a kurzuskártyán és a kurzusoldalon: „Otthoni gyakorlóknak” vagy „Szakembereknek”. A Statisztika is e szerint csoportosít. Ha üresen marad, az otthoni csoportba kerül.
    */
-  shortDescription?: string | null;
-  /**
-   * A kurzus kártyáján (kezdőlap, Kurzusok oldal, Kapcsolódó kurzusok, Kurzusaim), a kezdőlap alsó felhívás-sávjában és a kurzusoldal tetején látszik (az akciós megjelenésen kívül csak akkor, ha nincs Nyilvános előzetes videó). Ha a Megosztási kép üres, megosztáskor is ez látszik; ha ez is üres, a Kineticare alapképe (csapatfotó). Cseréhez az X-szel vedd ki a képet, aztán tölts fel újat az „Új létrehozása” gombbal, vagy válassz a meglévők közül. A ceruza a kép adatait minden oldalon módosítja.
-   */
-  coverImage?: (number | null) | Media;
-  /**
-   * Kötelező. Ha nincs megfelelő, előbb hozd létre a Tartalom → Kategóriák alatt.
-   */
-  category: number | Category;
-  /**
-   * A „Fotós fejléc” teljes szélességű fejlécet ad a borítóképpel (kép nélkül sötét háttérrel), alatta a kurzus szakaszaival és az árral. Témakurzushoz ezt ajánljuk. Élő akció idején a kurzusoldal mindig a fotós fejlécet kapja.
-   */
-  pageLayout?: ('standard' | 'landing') | null;
-  /**
-   * A kurzus egyedi azonosítója, két kurzusnak nem lehet ugyanaz. Ez áll a számlán, a rendeléseken, a vásárlási visszaigazoló e-mailben és a Barion fizetőoldalán (egy módosítás a következő vásárlástól látszik). A weboldalon a fenti „Kurzus címe” látszik, ha ki van töltve, különben ez az azonosító.
-   */
-  sku?: string | null;
+  audience?: ('laikus' | 'szakember') | null;
   /**
    * Bepipálva a vásárló az Ár (Ft) mezőben megadott összeget fizeti. Pipa nélkül a kurzus ingyenes: bárki megkapja, aki megadja a nevét és az e-mail-címét, és a hozzáférése akkor is megmarad, ha a pipát később visszateszed. Az eladás leállítása nem ez, hanem a „Megjelenés a weboldalon” mező „Archivált” értéke (a „Piszkozat” a vásárlóktól is elveszi a videókat). Témakurzusnál a munkatárs is bekapcsolhatja, de ingyenessé csak a tulajdonos teheti. Minden más kurzusnál csak a tulajdonos állíthatja.
    */
@@ -1837,6 +1817,10 @@ export interface Product {
    */
   parentCourses?: (number | Product)[] | null;
   inventory?: number | null;
+  /**
+   * Egy-három mondat. A kurzusoldal tetején, a kosárban, a Kapcsolódó kurzusok kártyáin és a blogbejegyzések kurzusajánlójában látszik. Az ingyenes kurzusnál a kezdőlapi sáv szövege is ez, ha ott nem írsz sajátot.
+   */
+  shortDescription?: string | null;
   /**
    * Ma sehol nem jelenik meg a weboldalon: a kurzuskártya a kezdőlapon és a Kurzusok oldalon a címet, a célközönséget, az árat és a gombot mutatja. A beírt sorok megmaradnak. A kurzusoldal pipás sorait a lenti „Fő előnyök (pipás sorok)” mezőben írod.
    */
@@ -1923,6 +1907,10 @@ export interface Product {
       }[]
     | null;
   /**
+   * A kurzus kártyáján (kezdőlap, Kurzusok oldal, Kapcsolódó kurzusok, Kurzusaim), a kezdőlap alsó felhívás-sávjában és a kurzusoldal tetején látszik (az akciós megjelenésen kívül csak akkor, ha nincs Nyilvános előzetes videó). Ha a Megosztási kép üres, megosztáskor is ez látszik; ha ez is üres, a Kineticare alapképe (csapatfotó). Cseréhez az X-szel vedd ki a képet, aztán tölts fel újat az „Új létrehozása” gombbal, vagy válassz a meglévők közül. A ceruza a kép adatait minden oldalon módosítja.
+   */
+  coverImage?: (number | null) | Media;
+  /**
    * Jelenleg csak az első kép jelenik meg, a kurzusoldalon a Részletes leírás után. A további képek megmaradnak, de nem látszanak. Nem kötelező.
    */
   gallery?:
@@ -1960,18 +1948,9 @@ export interface Product {
    */
   previewVideoStreamId?: string | null;
   /**
-   * Az egész kurzushoz tartozó anyagok, például a gyakorlatfüzet. A vásárló minden lecke alatt és a Kurzusaim oldalon is megtalálja. Előbb mentsd el a kurzust, majd tölts fel hozzá védett kurzusfájlt (PDF vagy kép, legfeljebb 10 MB).
+   * A „Fotós fejléc” teljes szélességű fejlécet ad a borítóképpel (kép nélkül sötét háttérrel), alatta a kurzus szakaszaival és az árral. Témakurzushoz ezt ajánljuk. Élő akció idején a kurzusoldal mindig a fotós fejlécet kapja.
    */
-  materials?:
-    | {
-        /**
-         * Ezt látja a vásárló, például „Gyakorlatfüzet”. Ha üres, a fájl neve áll ott.
-         */
-        label?: string | null;
-        protectedFile: number | CourseFile;
-        id?: string | null;
-      }[]
-    | null;
+  pageLayout?: ('standard' | 'landing') | null;
   /**
    * A kurzusoldal alján ajánlott további kurzusok. Csak a közzétett, nem rejtett kurzusok látszanak. A sáv címe („Kapcsolódó kurzusok”, ingyenes kurzusnál „Mi jön az ingyenes kurzus után?”) és az ingyenes kurzusnál megjelenő bevezető szöveg a weboldal kódjában van, itt nem írható át.
    */
@@ -2004,7 +1983,7 @@ export interface Product {
                */
               summary?: string | null;
               /**
-               * A lecke felvétele a védett videótárból. A nyilvános előzetes videót külön, a Kurzusoldal fülön választod ki.
+               * A lecke felvétele a védett videótárból. A nyilvános előzetes videót külön, a Kurzusoldal dobozban választod ki.
                */
               streamAssetId?: string | null;
               /**
@@ -2064,6 +2043,19 @@ export interface Product {
       }[]
     | null;
   /**
+   * Az egész kurzushoz tartozó anyagok, például a gyakorlatfüzet. A vásárló minden lecke alatt és a Kurzusaim oldalon is megtalálja. Előbb mentsd el a kurzust, majd tölts fel hozzá védett kurzusfájlt (PDF vagy kép, legfeljebb 10 MB).
+   */
+  materials?:
+    | {
+        /**
+         * Ezt látja a vásárló, például „Gyakorlatfüzet”. Ha üres, a fájl neve áll ott.
+         */
+        label?: string | null;
+        protectedFile: number | CourseFile;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * A kurzus korábbi, modulok nélküli videólistája. Csak a régi kurzusokon látszik. Új leckét a fenti „Tananyag (modulok)” mezőben vegyél fel. Az itt lévő videókat nem kell átmozgatni, azok változatlanul működnek.
    */
   videos?:
@@ -2084,37 +2076,18 @@ export interface Product {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Kötelező. Ha nincs megfelelő, előbb hozd létre a Tartalom → Kategóriák alatt.
+   */
+  category: number | Category;
+  /**
+   * A kurzus egyedi azonosítója, két kurzusnak nem lehet ugyanaz. Ez áll a számlán, a rendeléseken, a vásárlási visszaigazoló e-mailben és a Barion fizetőoldalán (egy módosítás a következő vásárlástól látszik). A weboldalon a fenti „Kurzus címe” látszik, ha ki van töltve, különben ez az azonosító.
+   */
+  sku?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * Témakörök a blogbejegyzésekhez és a kurzusokhoz.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  /**
-   * A kategória neve, ahogy az olvasó látja (pl. „Kézrehabilitáció").
-   */
-  title: string;
-  /**
-   * A lap linkjének vége, pl. a kineticare.hu/rolunk címben a „rolunk”. A címből magától kitöltődik, ékezetek nélkül, kötőjelekkel. Ha átírod, a régi link nem működik tovább.
-   */
-  slug: string;
-  /**
-   * Blogkategória a Tudástár cikkeihez, kurzuskategória a webshop termékeihez. A blog csak a blogkategóriákat mutatja.
-   */
-  type?: ('content' | 'product') | null;
-  /**
-   * Csak akkor töltsd ki, ha ez egy nagyobb témakör alkategóriája.
-   */
-  parent?: (number | null) | Category;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * PDF vagy kép. Csak a kijelölt kurzus jogosult vevői érik el, miután a kurzushoz vagy egy leckéhez csatoltad, és közzétetted a kurzust. Cseréhez tölts fel új fájlt.
@@ -2186,6 +2159,33 @@ export interface CourseFile {
       filename?: string | null;
     };
   };
+}
+/**
+ * Témakörök a blogbejegyzésekhez és a kurzusokhoz.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  /**
+   * A kategória neve, ahogy az olvasó látja (pl. „Kézrehabilitáció").
+   */
+  title: string;
+  /**
+   * A lap linkjének vége, pl. a kineticare.hu/rolunk címben a „rolunk”. A címből magától kitöltődik, ékezetek nélkül, kötőjelekkel. Ha átírod, a régi link nem működik tovább.
+   */
+  slug: string;
+  /**
+   * Blogkategória a Tudástár cikkeihez, kurzuskategória a webshop termékeihez. A blog csak a blogkategóriákat mutatja.
+   */
+  type?: ('content' | 'product') | null;
+  /**
+   * Csak akkor töltsd ki, ha ez egy nagyobb témakör alkategóriája.
+   */
+  parent?: (number | null) | Category;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * A leadott rendelések és a fizetésük állapota. A rendeléseket a rendszer kezeli, kézzel ne módosítsd őket.
@@ -4098,16 +4098,11 @@ export interface CourseProgressSelect<T extends boolean = true> {
  * via the `definition` "products_select".
  */
 export interface ProductsSelect<T extends boolean = true> {
-  audience?: T;
   unlisted?: T;
   status?: T;
   displayTitle?: T;
   slug?: T;
-  shortDescription?: T;
-  coverImage?: T;
-  category?: T;
-  pageLayout?: T;
-  sku?: T;
+  audience?: T;
   priceInHUFEnabled?: T;
   priceInHUF?: T;
   accessDurationDays?: T;
@@ -4118,6 +4113,7 @@ export interface ProductsSelect<T extends boolean = true> {
   promoOriginalPriceHuf?: T;
   parentCourses?: T;
   inventory?: T;
+  shortDescription?: T;
   cardHighlights?:
     | T
     | {
@@ -4159,6 +4155,7 @@ export interface ProductsSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  coverImage?: T;
   gallery?:
     | T
     | {
@@ -4175,13 +4172,7 @@ export interface ProductsSelect<T extends boolean = true> {
       };
   ogImage?: T;
   previewVideoStreamId?: T;
-  materials?:
-    | T
-    | {
-        label?: T;
-        protectedFile?: T;
-        id?: T;
-      };
+  pageLayout?: T;
   relatedProducts?: T;
   modules?:
     | T
@@ -4211,6 +4202,13 @@ export interface ProductsSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  materials?:
+    | T
+    | {
+        label?: T;
+        protectedFile?: T;
+        id?: T;
+      };
   videos?:
     | T
     | {
@@ -4220,6 +4218,8 @@ export interface ProductsSelect<T extends boolean = true> {
         status?: T;
         id?: T;
       };
+  category?: T;
+  sku?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;

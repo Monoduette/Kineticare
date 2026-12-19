@@ -66,7 +66,7 @@ describe('course editor presentation bindings', () => {
     )
   })
 
-  it('keeps root field paths and all original access functions under task tabs', async () => {
+  it('keeps root field paths and all original access functions under the editor boxes', async () => {
     const price: Field = {
       type: 'group',
       fields: [
@@ -79,12 +79,13 @@ describe('course editor presentation bindings', () => {
       defaultCollection: { slug: 'products', fields: [price], versions },
     })
     expect(collection.versions).toBe(versions)
-    expect(collection.fields.some((field) => field.type === 'tabs')).toBe(true)
+    // Névtelen csukható dobozok: csak elrendezés, a mezőútvonal nem változik.
+    expect(
+      collection.fields.filter((field) => field.type === 'collapsible').map((field) => field.label),
+    ).toEqual(['Alapadatok', 'Ár és hozzáférés', 'Kurzusoldal', 'Tananyag', 'Ritkán kell'])
     const fields = paths(collection.fields)
     expect(readOnly(fields.get('priceInHUF'))).toBe(true)
-    expect('name' in collection.fields[0] && collection.fields[0].name).toBe(
-      'courseVisibilityNotice',
-    )
+    expect('name' in collection.fields[0] && collection.fields[0].name).toBe('kurzusAllapotPanel')
     for (const name of [
       'displayTitle',
       'sku',
@@ -142,7 +143,7 @@ describe('course editor presentation bindings', () => {
       const field = fields.get(path)!
       expect('access' in field && field.access?.update).toBe(ownerOrStaffOnTopicCourseFieldAccess)
     }
-    expect(fields.has('courseEditorialChecklist')).toBe(true)
+    expect(fields.get('kurzusAllapotPanel')?.admin?.position).toBe('sidebar')
     for (const prefix of ['modules.lessons', 'videos']) {
       expect(readOnly(fields.get(`${prefix}.durationSec`))).toBe(true)
       const status = fields.get(`${prefix}.status`)!
