@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 
 const EXPECTED_NODE = '24.20.0'
 const EXPECTED_NPM = '11.19.0'
-const EXPECTED_LOCK_SHA256 = '404e4a8286c415b488713c63939b1dc036e85995e75a6ca886a51a15d5f17df3'
+const EXPECTED_LOCK_SHA256 = 'fed723cb2a9eebc9d1293237232e12f07c6e7ab80bb8cb42776f5d4801196ae6'
 
 const EXPECTED_APPROVALS = {
   '@parcel/watcher@2.6.0': true,
