@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -18,10 +18,9 @@ import { describe, expect, it } from 'vitest'
  *      ismer (payload.config.ts `theme: 'light'`), és a fájlban nincs halott
  *      sötét-témás szabály. Ha valaki a témaválasztót visszakapcsolná, a
  *      sötét témán semmi nem volna mérve, ezért ez az őr hangosan bukik;
- *   3. a `--kc-a-*` tokenek, amelyekre a lista- és a szerkesztőnézet
- *      komponensei hivatkoznak, a vezetői tervben rögzített néven és
- *      értékkel léteznek (egy átnevezés a komponensekben némán üres
- *      `var()`-t adna);
+ *   3. minden `--kc-a-*` token, amelyre az admin-komponensek és a téma-réteg
+ *      hivatkoznak, definiálva van (egy átnevezés vagy elgépelés némán üres
+ *      `var()`-t adna), és a méretek a három betűméret lépcsőjén állnak;
  *   4. a Payload változóinak leképezése után minden szöveg ≥ 4,5:1, a
  *      mezőhatár és a fókuszgyűrű ≥ 3:1 a Payload VALÓDI háttérszínein
  *      (WCAG 2.2 SC 1.4.3, 1.4.11, 2.4.7);
@@ -339,29 +338,27 @@ describe('a Payload referenciái egyeznek a pinned colors.scss-sel és app.scss-
 })
 
 describe('a közös tokenek (vezetői terv, közös szerződés 2.)', () => {
-  // A lista- és a szerkesztő-komponensek CSAK ezekre hivatkoznak.
-  const ELVART_SZINEK: Record<string, string> = {
-    '--kc-a-paper': '#f6f9fc',
-    '--kc-a-surface': '#ffffff',
-    '--kc-a-tint': '#e6f0f8',
-    '--kc-a-ink': '#10243e',
-    '--kc-a-ink-soft': '#33495f',
-    '--kc-a-accent': '#3d78aa',
-    '--kc-a-accent-deep': '#2f6e9f',
-    '--kc-a-hairline': '#d8e2eb',
-    '--kc-a-strong': '#6b7f94',
-    '--kc-a-success': '#166534',
-    '--kc-a-success-bg': '#e8f5ec',
-    '--kc-a-warning': '#8a5a00',
-    '--kc-a-warning-bg': '#fdf3e0',
-    '--kc-a-danger': '#b3261e',
-  }
-
-  it('minden színtoken a rögzített néven és értékkel áll', () => {
-    const dekl = gyokerDeklaraciok()
-    for (const [nev, hex] of Object.entries(ELVART_SZINEK)) {
-      expect(dekl[nev]?.toLowerCase(), nev).toBe(hex)
-    }
+  // A lista- és a szerkesztő-komponensek CSAK ezekre hivatkoznak: egy
+  // átnevezett vagy elgépelt token némán üres var()-t adna (eltűnő szín,
+  // keret, térköz), és ezt semmilyen kontraszt-számolás nem venné észre.
+  it('minden var(--kc-a-*) hivatkozás a custom.scss :root-jában definiált tokenre mutat', () => {
+    const forrasok = [
+      join('src', 'app', '(payload)', 'custom.scss'),
+      ...readdirSync(join(REPO, 'src', 'components', 'admin'), { recursive: true })
+        .map(String)
+        .filter((ut) => /\.(css|scss|tsx?)$/.test(ut))
+        .map((ut) => join('src', 'components', 'admin', ut)),
+    ]
+    const definialt = new Set(Object.keys(gyokerDeklaraciok()))
+    const hivatkozasok = forrasok.flatMap((ut) =>
+      [...olvas(ut).matchAll(/var\((--kc-a-[\w-]+)/g)].map((t) => ({ ut, token: t[1] })),
+    )
+    // A felderítés nem üresült ki: a lista és a szerkesztő is ezekkel rajzol.
+    expect(new Set(hivatkozasok.map((h) => h.ut)).size).toBeGreaterThan(3)
+    const hianyzo = hivatkozasok
+      .filter((h) => !definialt.has(h.token))
+      .map((h) => `${h.ut}: ${h.token}`)
+    expect(hianyzo).toEqual([])
   })
 
   it('a méretek a 13-as gyökérhez igazított egységben, a három betűméret L 32 / M 18 / S 16', () => {
