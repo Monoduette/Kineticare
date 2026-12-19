@@ -513,6 +513,7 @@ html {
      strong       fehér  4,13 · paper  3,91 · tint  3,57 (mezőhatár, SC 1.4.11)
      danger       fehér  6,54 · paper  6,19 · tint  5,66
      success a success-bg-n 6,35 · warning a warning-bg-n 5,38
+     ink az accent-quiet-en 8,49 (info-címke)
    A méretek a 13-as Payload-gyökérhez igazított rem-egységben (`--kc-a-px`,
    a Statisztika `--kc-as-px`-ének párja, lásd a fájl elején): csak a három
    betűméret (L 32, M 18, S 16 tervezési px; tokens.css + NN/g Visual
@@ -551,6 +552,8 @@ html {
   --kc-a-accent-deep: #2f6e9f;
   /* Az elsődleges gomb hover- és nyomott lépcsője (tokens.css accent-deeper). */
   --kc-a-accent-deeper: #275c87;
+  /* Az info-címke felülete (tokens.css accent-quiet, ui.css .kc-badge--info). */
+  --kc-a-accent-quiet: #9ec4df;
   --kc-a-hairline: #d8e2eb;
   --kc-a-strong: #6b7f94;
   --kc-a-success: #166534;
@@ -1408,7 +1411,9 @@ body {
    a szín nem lehet az egyetlen jelzés). Tónusok (vezetői terv, közös
    szerződés 1.), SZÁMOLT arányok, a félkövér S szövegre a 4,5:1 küszöb jár:
    - siker: success a success-bg-n 6,35:1;
-   - info: ink a tinten 13,53:1;
+   - info: ink az accent-quiet-en 8,49:1 (a terv info-címkéje, a storefront
+     ui.css .kc-badge--info felülete; a tint a kiválasztott listasor háttere,
+     azon a címke nem vált volna el);
    - figyelem: warning a warning-bg-n 5,38:1;
    - semleges: ink-soft a paperen 8,80:1, hairline kerettel (a fehér
      kártyán így is látszik a címke doboza; a keret dekoratív).
@@ -1434,7 +1439,7 @@ body {
 }
 
 .kc-a-badge--info {
-  background: var(--kc-a-tint);
+  background: var(--kc-a-accent-quiet);
   color: var(--kc-a-ink);
 }
 
@@ -1478,6 +1483,18 @@ body {
 
 .kc-a-dot--semleges {
   background: var(--kc-a-strong);
+}
+
+/* .kc-rejtett: vizuálisan rejtett, a képernyőolvasónak szóló szöveg (például
+   a lista dátuma elé a „Módosítva:”, a teendő elé a „Kész:”). Egy osztály a
+   lista és a szerkesztő számára; a clip-path a clip utódja (MDN, clip). */
+.kc-rejtett {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* .kc-a-link: ink + aláhúzás, egér alatt accent-deep és vastagabb aláhúzás,
@@ -1837,6 +1854,66 @@ a.nav__link:hover {
   border-radius: var(--kc-a-radius-m);
 }
 
+/* Az „Oszlopok”, „Szűrők” (és a rendezés, csoportosítás) kapcsolója a core
+   24 px magas, szürke „pill”-je helyett a másodlagos gomb nyelvén áll: 44 px
+   magas, 2 px-es ink keret, 8 px-es sugár (11. szakasz .kc-a-button--secondary;
+   SZÁMOLT: ink a paperen 14,79, egér alatt fehér az inken 15,63:1). A nyitott
+   panel kapcsolója (aria-expanded) tint hátterű, ink felirattal (13,53:1), a
+   chevron a felirat színét követi (core: stroke: currentColor).
+   A kereső sávja a core-ban 10 px-es függőleges belső teret ad a
+   kapcsolóknak; a 44 px-es kapcsolók mellett ez 64 px-re nyújtaná a
+   keresőmezőt, ezért a függőleges tér 0 (a sáv a core 46 px-es minimumán
+   marad, MÉRVE).
+   Források: WCAG 2.2 SC 2.5.8 (legalább 24 px, a repó célja 44 px); Apple
+   HIG, Buttons (https://developer.apple.com/design/human-interface-guidelines/buttons). */
+.search-bar__actions {
+  padding-block: 0;
+}
+
+.list-controls [class*='list-controls__toggle-'] {
+  min-height: var(--kc-a-target);
+  padding-inline: var(--kc-a-space-3);
+  border: 2px solid var(--kc-a-ink);
+  border-radius: var(--kc-a-radius-m);
+  background: transparent;
+  color: var(--kc-a-ink);
+  font-weight: 700;
+}
+
+.list-controls [class*='list-controls__toggle-'][aria-expanded='true'] {
+  background: var(--kc-a-tint);
+}
+
+.list-controls [class*='list-controls__toggle-']:hover {
+  background: var(--kc-a-ink);
+  color: var(--kc-a-surface);
+}
+
+/* Az általános listák Állapot oszlopa (a Payload `_status` mezője: „Közzétéve”,
+   „Piszkozat”) a C-változat pöttyét kapja a felirat elé: a core a select-cellát
+   `selected--<érték>` osztállyal rajzolja (ui Table/DefaultCell), a pötty
+   ennek ::before-je. Méret és szín a .kc-a-dot-é (11. szakasz, SZÁMOLT:
+   success a fehér soron 7,13, a tint hover-soron 6,17; strong 4,13 / 3,57:1,
+   SC 1.4.11); a jelentést a felirat viszi (SC 1.4.1). */
+.cell-_status :is(.selected--published, .selected--draft) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-a-space-2);
+}
+
+.cell-_status :is(.selected--published, .selected--draft)::before {
+  flex: 0 0 auto;
+  width: calc(10 * var(--kc-a-px));
+  height: calc(10 * var(--kc-a-px));
+  border-radius: 50%;
+  background: var(--kc-a-strong);
+  content: '';
+}
+
+.cell-_status .selected--published::before {
+  background: var(--kc-a-success);
+}
+
 /* ---- 15. Szerkesztőnézet: a B-változat kártyái minden gyűjteményen --------
    A B-változat szerkesztője modulokra bontja az űrlapot: minden modul fehér
    kártya (1 px-es hairline keret, 12 px-es sugár, 24 px-es belső tér) a
@@ -1921,7 +1998,10 @@ a.nav__link:hover {
   background: var(--kc-a-surface);
 }
 
-.collapsible--style-default > .collapsible__toggle-wrap:not(.toggle-disabled):hover {
+/* A :where() a fejléc szelektorát (0,2,0)-ra szorítja: a saját dobozok
+   (kurzusszerkeszto.css .kc-kartya) erősebb hover-szabálya így a stíluslapok
+   betöltési sorrendjétől függetlenül nyer, nem a véletlen dönt. */
+.collapsible--style-default > :where(.collapsible__toggle-wrap:not(.toggle-disabled)):hover {
   background: var(--kc-a-paper);
 }
 
