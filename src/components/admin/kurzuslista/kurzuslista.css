@@ -208,15 +208,6 @@
   white-space: nowrap;
 }
 
-.kc-kl-rejtett {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @container kc-kl-lista (max-width: 520px) {
   .kc-kl-sor {
     grid-template-columns: auto minmax(0, 1fr);

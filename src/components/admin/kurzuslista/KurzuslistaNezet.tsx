@@ -2,10 +2,15 @@ import { DefaultListView, ExternalLinkIcon, SetStepNav } from '@payloadcms/ui'
 import type { ListViewClientProps, ListViewServerProps } from 'payload'
 import { formatAdminURL } from 'payload/shared'
 
-import { hasOwnerRole } from '../../../access/roles'
 import { kurzusAllapot, vasarloiSor, type KurzusAllapot } from '../../../lib/admin/kurzus-allapot'
+import {
+  kurzusHivatkozasok,
+  kurzusOldalElerheto,
+  kurzusraMutat,
+} from '../../../lib/admin/kurzus-hivatkozas'
 import { isTopicCourse, parentCourseIdsOf } from '../../../lib/course-family'
 import { coursePriceBadgeKind, coursePriceLabel, courseTitle } from '../../../lib/courses'
+import type { CourseRouteParam } from '../../../lib/course-url'
 import { logger } from '../../../lib/logger'
 import { buildAdminPreviewUrl } from '../../../lib/preview/preview-target'
 import type { Product } from '../../../payload-types'
@@ -41,6 +46,11 @@ import './kurzuslista.css'
  * bolt pontosan ezt a kettőt olvassa (src/app/(frontend)/kurzusok/page.tsx,
  * DISCOVERABLE_COURSES_WHERE). A `?szuro=` és a `?kurzus=` csak a már
  * jogosultsággal lekért sorok közül választ, lekérdezésbe nem kerül.
+ *
+ * Ha legalább egy kurzusoldal nem nyílik meg az olvasónak, egy további
+ * lekérdezés olvassa a közzétett blogbejegyzések szövegét (csak a `content`
+ * mezőt): a panel mondata kimondja, hány bejegyzés mutat már a kurzusra. A
+ * szabály ugyanaz, mint a szerkesztő Állapot dobozáé (kurzus-hivatkozas.ts).
  *
  * A szemetes nézete és a kapcsolatválasztó fiók ugyanezt a komponenst kapná
  * (renderListView), ott a Payload alap listája marad.
@@ -107,6 +117,8 @@ function alapListaProps(props: ListViewServerProps): ListViewClientProps {
 interface Sor extends ListaSorAlap {
   cim: string
   allapot: KurzusAllapot
+  /** A kurzusra mutató közzétett blogbejegyzések száma, ha az oldala nem nyílik meg. */
+  blogDarab: number
   meta: string
   ar: string
   lathatosag: string
@@ -156,9 +168,20 @@ function lathatosag(elo: Pick<Product, 'status' | 'unlisted'> | undefined): stri
   return elo.unlisted === true ? 'Csak linkkel' : 'Kurzuslistában'
 }
 
+type FoSor = Pick<Product, '_status' | 'status' | 'unlisted' | 'slug'>
+
+/** Megnyílik-e a kurzusoldal az olvasónak (a fő sor szerint, mint a route). */
+function oldalNyilik(sor: FoSor | undefined): boolean {
+  return kurzusOldalElerheto(
+    sor ? { _status: sor._status, status: sor.status, unlisted: sor.unlisted } : null,
+  )
+}
+
 function sorokat(
   legutobbi: Product[],
-  foSorok: Map<number, Pick<Product, '_status' | 'status' | 'unlisted'>>,
+  foSorok: Map<number, FoSor>,
+  /** A közzétett blogbejegyzések kurzushivatkozásai, bejegyzésenként. */
+  bejegyzesek: readonly CourseRouteParam[][],
   adminRoute: string,
   most: Date,
 ): Sor[] {
@@ -169,7 +192,9 @@ function sorokat(
     const ures = ![product.displayTitle, product.sku].some(
       (ertek) => typeof ertek === 'string' && ertek.trim().length > 0,
     )
-    const elo = vasarloiSor(foSorok.get(product.id)) ?? undefined
+    const fo = foSorok.get(product.id)
+    const elo = vasarloiSor(fo) ?? undefined
+    const kurzus = { id: product.id, slugok: [fo?.slug, product.slug] }
     const allapot = kurzusAllapot({
       elo: elo ? { status: elo.status, unlisted: elo.unlisted } : null,
       teendok: ellenorzo.items,
@@ -188,6 +213,11 @@ function sorokat(
       szulok: parentCourseIdsOf(product),
       cim: ures ? `Cím nélküli kurzus (#${product.id})` : courseTitle(product),
       allapot,
+      blogDarab: oldalNyilik(fo)
+        ? 0
+        : bejegyzesek.filter((hivatkozasok) =>
+            hivatkozasok.some((hivatkozas) => kurzusraMutat(hivatkozas, kurzus)),
+          ).length,
       meta: `${tipus} · ${ar ?? 'nincs ár'}`,
       ar: ar ?? 'Nincs ár',
       lathatosag: lathatosag(elo),
@@ -255,7 +285,7 @@ function SorElem({
       </span>
       <span className="kc-kl-halk">{sor.leckek} lecke</span>
       <span className="kc-kl-halk">
-        <span className="kc-kl-rejtett">Módosítva: </span>
+        <span className="kc-rejtett">Módosítva: </span>
         {rovidDatum(sor.modositva, most)}
       </span>
     </li>
@@ -287,20 +317,23 @@ function Panel({ sor, szuro, most }: { sor: Sor; szuro: KurzusSzuro; most: Date 
       <div>
         <span className={`kc-a-badge kc-a-badge--${sor.allapot.tonus}`}>{sor.allapot.cimke}</span>
       </div>
-      <p className="kc-kl-mondat">{sor.allapot.mondat}</p>
+      <p className="kc-kl-mondat">
+        {sor.allapot.mondat}
+        {sor.blogDarab > 0 ? ` ${sor.blogDarab} közzétett blogbejegyzés már ide mutat.` : null}
+      </p>
       <div className="kc-kl-ellenorzo">
         <span className="kc-kl-ellenorzo-fej">
-          <strong>Élesítési ellenőrzőlista</strong>
+          <strong>Teendők</strong>
           <span>
             {sor.kesz}/{sor.osszes}
           </span>
         </span>
         <div
-          aria-label="Élesítési ellenőrzőlista"
+          aria-label="Teendők"
           aria-valuemax={100}
           aria-valuemin={0}
           aria-valuenow={szazalek}
-          aria-valuetext={`${sor.osszes} lépésből ${sor.kesz} kész`}
+          aria-valuetext={`${sor.osszes} teendőből ${sor.kesz} kész`}
           className="kc-kl-sav"
           role="progressbar"
         >
@@ -366,10 +399,32 @@ export async function KurzuslistaNezet(props: ListViewServerProps) {
     } as const
     const [legutobbi, foSorok] = await Promise.all([
       payload.find({ ...kozos, draft: true, sort: 'createdAt' }),
-      payload.find({ ...kozos, draft: false, select: { _status: true, status: true, unlisted: true } }),
+      payload.find({
+        ...kozos,
+        draft: false,
+        select: { _status: true, status: true, unlisted: true, slug: true },
+      }),
     ])
     const fo = new Map(foSorok.docs.map((doc) => [doc.id, doc]))
-    sorok = sorokat(legutobbi.docs, fo, adminRoute, most)
+    const vanZartOldal = legutobbi.docs.some((product) => !oldalNyilik(fo.get(product.id)))
+    const bejegyzesek = vanZartOldal
+      ? await payload.find({
+          collection: 'posts',
+          depth: 0,
+          overrideAccess: false,
+          pagination: false,
+          select: { content: true },
+          user,
+          where: { _status: { equals: 'published' } },
+        })
+      : null
+    sorok = sorokat(
+      legutobbi.docs,
+      fo,
+      (bejegyzesek?.docs ?? []).map((post) => kurzusHivatkozasok(post.content)),
+      adminRoute,
+      most,
+    )
   } catch (error) {
     betoltesiHiba = true
     logger.error('kurzuslista: a kurzusok lekérdezése nem sikerült', {
@@ -388,7 +443,6 @@ export async function KurzuslistaNezet(props: ListViewServerProps) {
   const darab = darabszamok(sorok)
   const csoportok = csoportositas(sorok, szurtSorok(sorok, szuro))
   const kivalasztott = kivalasztottSor(csoportok.sorrend, kertKurzus)
-  const tulajdonos = hasOwnerRole(user) && props.hasCreatePermission
 
   const sorLista = (lista: Sor[], programId: number | null) => (
     <ul className="kc-kl-lista">
@@ -420,7 +474,7 @@ export async function KurzuslistaNezet(props: ListViewServerProps) {
                 Szemetes
               </a>
             ) : null}
-            {tulajdonos ? (
+            {props.hasCreatePermission ? (
               <a className="kc-a-button kc-a-button--ghost" href={props.newDocumentURL}>
                 Új kurzus
               </a>
