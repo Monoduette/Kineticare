@@ -1184,6 +1184,14 @@ describe('G-K5 — célfelület: minden `cursor: pointer` elem mérete indokolt'
         'programozottan fókuszálható (tabIndex -1). A `cursor: pointer` itt a ' +
         'natív <summary> öröksége — célfelület-követelmény nem vonatkozik rá.',
     ],
+    [
+      '.kc-kl-csoportfej',
+      'Az admin Kurzusok lista csoportfeje (<summary>). A magassága ' +
+        '`min-height: var(--kc-a-target)`, a custom.scss admin-tokenje (44 ' +
+        'admin-px, a 13 px-es Payload-gyökéren 44 CSS px). A MERET minta a ' +
+        'var()-t nem oldja fel, a rem-es alak itt 13 px-es rem-mel számolna. ' +
+        'Böngészőben 1440 és 320 px-en mérve 44 px magas.',
+    ],
   ])
 
   const mutatoSzabalyok = MINDEN_SZABALY.filter((sz) => /cursor\s*:\s*pointer/.test(sz.torzs))

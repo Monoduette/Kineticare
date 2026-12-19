@@ -59,6 +59,7 @@ import { ProtectedBunnyVideoField as ProtectedBunnyVideoField_d58bbef92a23c9306b
 import { LessonRowLabel as LessonRowLabel_1ae3bdfcb2f2552e78505f80c9b85768 } from '../../../components/admin/CurriculumRowLabels'
 import { ModuleRowLabel as ModuleRowLabel_1ae3bdfcb2f2552e78505f80c9b85768 } from '../../../components/admin/CurriculumRowLabels'
 import { CourseProgressPanel as CourseProgressPanel_845dc8fb8bc09ce445f441a2d473205a } from '../../../components/admin/CourseProgressPanel'
+import { KurzuslistaNezet as KurzuslistaNezet_dcbf7919cbce6b9070176048eae3a8e6 } from '../../../components/admin/kurzuslista/KurzuslistaNezet'
 import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { OrderItemsCell as OrderItemsCell_2c6d79b4079205291accce4c0768f7ee } from '../../../components/admin/OrderItemsCell'
 import { OrderTotalCell as OrderTotalCell_092d39989f15f5870ff70ec52ebd99da } from '../../../components/admin/OrderTotalCell'
@@ -150,6 +151,7 @@ export const importMap = {
   "/components/admin/CurriculumRowLabels#LessonRowLabel": LessonRowLabel_1ae3bdfcb2f2552e78505f80c9b85768,
   "/components/admin/CurriculumRowLabels#ModuleRowLabel": ModuleRowLabel_1ae3bdfcb2f2552e78505f80c9b85768,
   "/components/admin/CourseProgressPanel#CourseProgressPanel": CourseProgressPanel_845dc8fb8bc09ce445f441a2d473205a,
+  "/components/admin/kurzuslista/KurzuslistaNezet#KurzuslistaNezet": KurzuslistaNezet_dcbf7919cbce6b9070176048eae3a8e6,
   "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
   "/components/admin/OrderItemsCell#OrderItemsCell": OrderItemsCell_2c6d79b4079205291accce4c0768f7ee,
   "/components/admin/OrderTotalCell#OrderTotalCell": OrderTotalCell_092d39989f15f5870ff70ec52ebd99da,

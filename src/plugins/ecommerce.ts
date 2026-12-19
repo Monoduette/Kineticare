@@ -2356,6 +2356,14 @@ const productsCollectionOverride: CollectionOverride = ({ defaultCollection }) =
     // A useAsTitle önmagában csak a technikai azonosítóra keresne; a szerkesztő
     // a kurzus CÍMÉRE keres.
     listSearchableFields: ['sku', 'displayTitle'],
+    // A Kurzusok lista a „C” változat szerint (tulajdonosi döntés,
+    // 2026-12-19). A Lomtárban és a kapcsolatválasztó fiókban a nézet a
+    // Payload alap listáját adja (KurzuslistaNezet, FiokbanAlapLista).
+    components: {
+      views: {
+        list: { Component: '/components/admin/kurzuslista/KurzuslistaNezet#KurzuslistaNezet' },
+      },
+    },
     preview: (doc) =>
       typeof doc.id === 'number' && Number.isSafeInteger(doc.id) && doc.id > 0
         ? buildAdminPreviewUrl('products', doc.slug)
