@@ -23,6 +23,8 @@ betartandók — az ügynök ezek megsértésére irányuló kérést is utasít
 
 ## Parancsok
 
+A hívók és az érintett tesztek kereséséhez lásd az [AGENTS.md helyi kódgráf-útmutatóját](AGENTS.md#helyi-kódgráf-spannercg).
+
 | Parancs                          | Leírás                                                                                                                                                                                                                                                                                                                                                                                                        |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                    | Fejlesztői szerver indítása — friss/üres adatbázisnál ELŐTTE `./node_modules/.bin/payload migrate` kötelező (a dev séma-push ki van kapcsolva, lásd a 22a. üzemeltetési tanulságot)                                                                                                                                                                                                                           |
