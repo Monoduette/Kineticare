@@ -1,0 +1,12 @@
+{
+  "repoId": "Monoduette/Kineticare",
+  "storeSource": false,
+  "exclude": [
+    ".env*",
+    "src/payload-types.ts",
+    "src/app/(payload)/admin/importMap.js",
+    "**/fixtures/",
+    "/backups/",
+    "/media/"
+  ]
+}

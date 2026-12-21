@@ -51,6 +51,33 @@ videói tokenes embeddel, bejelentkezés után nézhetők.
   elsőfél-proxy a `next.config.ts`-ben; **GA4** opcionális, szintén consenthez kötve
 - **Cloudflare Turnstile** — kapcsolat-űrlap spam-védelem (env nélkül kikapcsolva)
 
+## Helyi kódgráf (SpannerCG)
+
+Ha van friss helyi index, módosítás előtt nézd meg a hívókat, a hatást és az érintett teszteket.
+Ellenőrizd a találatokat a forrásban. Az `affected` csak támpont, a kötelező teszteket futtasd le.
+Index nélkül használd a forráskeresést.
+
+Csak helyben indexelj. A gépen fusson a [Spanner Omni Dockerben](https://github.com/cloudspannerecosystem/spannercg#run-locally-with-spanner-omni-instead-of-cloud-spanner).
+A repón kívül telepített `@google-cloud/spannercg@0.1.19` és `@sourcegraph/scip-typescript@0.6.2`
+parancssori eszközökkel dolgozz. Az egyszeri gépi beállításkor az MCP-kapcsolat is választható.
+
+```bash
+spannercg setup --backend omni --endpoint 127.0.0.1:15000
+```
+
+A projekt függőségeinek telepítése után a repó gyökerében futtasd az alábbiakat.
+Új terminálban ismételd meg az `export` sort. Kódváltozás után az indexelő sorban
+a `spannercg index` helyett `spannercg sync` kell, mindig frissen készített SCIP-fájllal.
+
+```bash
+export SPANNERCG_SPANNER_BACKEND=omni SPANNERCG_SPANNER_ENDPOINT=127.0.0.1:15000
+spannercg census
+scip-typescript index && spannercg index --scip index.scip
+spannercg callers resolveCourseAccess
+spannercg impact resolveCourseAccess
+spannercg affected src/lib/course-access.ts
+```
+
 ## Parancsok
 
 **Node 24.20.0 és npm 11.19.0 kell** — `nvm use` / `fnm use` a `.nvmrc`
