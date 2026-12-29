@@ -1,10 +1,63 @@
-import type { CollectionConfig, Field } from 'payload'
+import { stat } from 'node:fs/promises'
+import path from 'node:path'
+
+import { NotFound, type CollectionConfig, type Field, type UploadConfig } from 'payload'
 
 import { publicMediaReadAccess } from '../access/mediaFilename'
 import { resolveMediaStaticDir } from '../lib/media-dir'
 
 /** A feltöltési célkönyvtár a `PAYLOAD_MEDIA_DIR`-ből (env nélkül `undefined`). */
 const mediaStaticDir = resolveMediaStaticDir()
+
+/**
+ * A Payload a jogosultság és a fájlnév ellenőrzése után hívja. A 3.90.2
+ * minden hiányzó helyi fájlra 500-at ad. Csak az ismeretlen nevet válasszuk
+ * le róla: a kötet vagy egy nyilvántartott képméret elvesztése valódi hiba.
+ */
+const checkMissingMedia: NonNullable<UploadConfig['handlers']>[number] = async (
+  req,
+  { doc, params: { filename } },
+) => {
+  const upload = req.payload.collections.media.config.upload
+  if (doc || upload.disableLocalStorage || !upload.staticDir) return
+
+  let entry
+  try {
+    entry = await stat(path.join(upload.staticDir, filename))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return
+  }
+  if (entry?.isFile()) return
+
+  // Egy könyvtárat a fájlkiszolgáló nem tud streamelni. Csak hiányzó
+  // bejegyzésnél kell megkülönböztetni az ismeretlen nevet a tárolási hibától.
+  if (!entry) {
+    try {
+      if (!(await stat(upload.staticDir)).isDirectory()) return
+      const record = await req.payload.db.findOne({
+        collection: 'media',
+        req,
+        select: { id: true },
+        where: {
+          or: [
+            { filename: { equals: filename } },
+            ...(upload.imageSizes ?? []).map(({ name }) => ({
+              [`sizes.${name}.filename`]: { equals: filename },
+            })),
+          ],
+        },
+      })
+      if (record !== null) return
+    } catch {
+      // Bizonytalan eredménynél a Payload saját hibakezelése marad érvényben.
+      return
+    }
+  }
+
+  req.responseHeaders ??= new Headers()
+  req.responseHeaders.set('Cache-Control', 'no-store')
+  throw new NotFound(req.t)
+}
 
 /**
  * A Képek gyűjtemény leírása (modul-térkép H34). Egy Kép-dokumentumot több
@@ -106,6 +159,7 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
+    handlers: [checkMissingMedia],
     // A kulcs CSAK akkor kerül be, ha van env-érték: enélkül a Payload
     // szanitálása állítja be az alapértelmezést (a collection slugja), tehát a
     // mai fejlesztői viselkedés bitre azonos marad.
