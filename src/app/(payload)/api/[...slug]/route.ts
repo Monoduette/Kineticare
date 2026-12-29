@@ -12,6 +12,7 @@ import { getPayload } from 'payload'
 import { withPrivateCourseFileResponse } from '@/access/privateResponse'
 import { withPayloadRestBodyLimit } from '@/lib/security/payload-rest-body-limit'
 import { createProtectedPayloadPost } from '@/lib/security/payload-rest-post'
+import { resolveEffectiveHttpMethod } from '@/lib/security/rate-limit'
 
 /**
  * A reset aliasai a konkrét útvonallal közös védett handlerre mennek: a
@@ -33,12 +34,29 @@ import { createProtectedPayloadPost } from '@/lib/security/payload-rest-post'
  * korlátozó réteg MÖGÉ kerül, hogy az idegen eredetű kérés törzsolvasás
  * nélkül bukjon el.
  */
-export const GET = withPrivateCourseFileResponse(REST_GET(config))
+function withMediaFilename(handler: ReturnType<typeof REST_GET>): ReturnType<typeof REST_GET> {
+  return async (request, args) => {
+    // A Next már dekódolta a szegmenseket. Név nélkül a Payload a „file”
+    // részt numerikus rekordazonosítóként próbálja használni.
+    const { slug } = await args.params
+    if (slug?.[0] === 'media' && slug[1]?.toLowerCase() === 'file' && !slug[2]) {
+      // A Payload mindkét fejlécet elfogadja GET-ként. A POST ellenőrzései
+      // és a törzsméret-korlát ekkor is a külső rétegben maradnak.
+      const method = resolveEffectiveHttpMethod(request.method, request.headers)
+      if (method === 'GET' || method === 'HEAD') {
+        return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+      }
+    }
+    return handler(request, args)
+  }
+}
+
+export const GET = withPrivateCourseFileResponse(withMediaFilename(REST_GET(config)))
 export const HEAD = GET
 export const POST = withPrivateCourseFileResponse(
   createProtectedPayloadPost({
     getPayload: () => getPayload({ config }),
-    payloadPost: withPayloadRestBodyLimit(REST_POST(config)),
+    payloadPost: withPayloadRestBodyLimit(withMediaFilename(REST_POST(config))),
   }),
 )
 export const DELETE = withPrivateCourseFileResponse(REST_DELETE(config))

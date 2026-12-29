@@ -121,7 +121,9 @@ describe('a Payload REST catch-all bekötése', () => {
       new URL('../../app/(payload)/api/[...slug]/route.ts', import.meta.url),
       'utf8',
     )
-    expect(source).toContain('payloadPost: withPayloadRestBodyLimit(REST_POST(config))')
+    expect(source).toContain(
+      'payloadPost: withPayloadRestBodyLimit(withMediaFilename(REST_POST(config)))',
+    )
     expect(source).toContain('withPayloadRestBodyLimit(REST_PATCH(config))')
     expect(source).toContain('withPayloadRestBodyLimit(REST_PUT(config))')
   })

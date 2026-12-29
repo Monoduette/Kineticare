@@ -68,7 +68,7 @@ afterAll(async () => {
   if (fixture) await rm(fixture, { recursive: true, force: true })
 })
 
-function publicRequest(filename: string): PayloadRequest {
+function publicRequest(filename: string, findOne = vi.fn(), staticDir = fixture): PayloadRequest {
   return {
     routeParams: { collection: 'media', filename },
     headers: new Headers(),
@@ -80,20 +80,57 @@ function publicRequest(filename: string): PayloadRequest {
       config: { cors: [] },
       collections: {
         media: {
-          config: { ...Media, upload: { ...(Media.upload as object), staticDir: fixture } },
+          config: { ...Media, upload: { ...(Media.upload as object), staticDir } },
         },
       },
-      db: { findOne: vi.fn() },
+      db: { findOne },
       logger: { error: vi.fn() },
     },
   } as unknown as PayloadRequest
 }
 
 describe('a publikus file-végpont nem érheti el a privát almappát', () => {
-  it('a nyilvános képet a tényleges pinned Payload továbbra is kiszolgálja', async () => {
-    const response = await getFile(publicRequest('public.png'))
+  it('a nyilvános képet a tényleges pinned Payload adatbázis-olvasás nélkül adja', async () => {
+    const req = publicRequest('public.png')
+    const response = await getFile(req)
     expect(response.status).toBe(200)
     expect(Buffer.from(await response.arrayBuffer())).toEqual(pixels)
+    expect(req.payload.db.findOne).not.toHaveBeenCalled()
+  })
+
+  it.each(['ismeretlen.png', '_course_files'])(
+    'a nem fájlt jelölő %s nem tárolható 404-et kap',
+    async (name) => {
+      const req = publicRequest(name, vi.fn().mockResolvedValue(null))
+      await expect(getFile(req)).rejects.toMatchObject({ status: 404 })
+      expect(req.responseHeaders?.get('Cache-Control')).toBe('no-store')
+    },
+  )
+
+  it.each(['filename', 'sizes.xs.filename', 'sizes.og.filename'])(
+    'a meglévő %s rekord elveszett fájlja továbbra is tárolási hiba',
+    async (field) => {
+      type FileQuery = { where: { or?: Record<string, { equals: string }>[] } }
+      const findOne = vi.fn(async ({ where }: FileQuery) =>
+        where.or?.some((term) => term[field]?.equals === 'elveszett.png') ? { id: 1 } : null,
+      )
+      const response = await getFile(publicRequest('elveszett.png', findOne))
+      expect(response.status).toBe(500)
+      expect(findOne).toHaveResolvedWith({ id: 1 })
+    },
+  )
+
+  it('hiányzó feltöltési könyvtárnál nem minősíti ismeretlennek a fájlt', async () => {
+    const findOne = vi.fn().mockResolvedValue(null)
+    const response = await getFile(publicRequest('kep.png', findOne, path.join(fixture, 'nincs')))
+    expect(response.status).toBe(500)
+    expect(findOne).not.toHaveBeenCalled()
+  })
+
+  it('adatbázishibánál a Payload tárolási hibája megmarad', async () => {
+    const findOne = vi.fn().mockRejectedValue(new Error('Az adatbázis nem elérhető'))
+    const response = await getFile(publicRequest('kep.png', findOne))
+    expect(response.status).toBe(500)
   })
 
   it.each([
