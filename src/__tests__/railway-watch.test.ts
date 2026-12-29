@@ -110,7 +110,14 @@ it.each([
   { name: 'felcserélt oszlopok', logs: [[at, 'Error: aborted', 'error', {}]] },
   {
     name: 'hibás számláló',
-    logs: [[at, 'info', 'webhook-retry task lefutott', { context: { failed: 'ismeretlen' } }]],
+    logs: [
+      [
+        at,
+        'info',
+        'webhook-retry task lefutott',
+        { context: { failed: 'ismeretlen', exhausted: 0 } },
+      ],
+    ],
   },
   {
     name: 'hibás számláló pozitív számláló mellett',

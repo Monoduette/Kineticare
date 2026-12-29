@@ -19,7 +19,7 @@ Egységes UTC időablak az utolsó 3 óra 15 perc. Az összes ellenőrzést vég
 
 http{service=Kineticare} rollup count
 http{service=Kineticare (http_status>=500 OR (http_status=403 response_details="Blocked by Railway WAF"))}
-logs{service=Kineticare (level=error OR @alert=true OR message:~"Failed query" OR message:~"invalid input syntax for type" OR message:"order-poll futás kész" OR message:"webhook-retry task lefutott")}
+logs{service=Kineticare (level=error OR @alert=true OR message:~"Failed query" OR message:~"invalid input syntax for type" OR message="order-poll futás kész" OR message="webhook-retry task lefutott")}
 
 Hibás sorok, időrend, időpont vagy kérésszám esetén jelezz mérési hibát. A HTTP-sorok lekérdezéséhez add meg a columns=["timestamp","http_status","path","response_details"] paramétert. A naplósorokhoz add meg a columns=["timestamp","level","message","attributes"] paramétert, mert az attributes alapértelmezésben kimarad.
 
