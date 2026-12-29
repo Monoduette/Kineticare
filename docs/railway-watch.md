@@ -19,13 +19,13 @@ Egységes UTC időablak az utolsó 3 óra 15 perc. Az összes ellenőrzést vég
 
 http{service=Kineticare} rollup count
 http{service=Kineticare (http_status>=500 OR (http_status=403 response_details="Blocked by Railway WAF"))}
-logs{service=Kineticare (level=error OR @alert=true OR message:~"Failed query" OR message:~"invalid input syntax for type" OR ((message:"order-poll futás kész" OR message:"webhook-retry task lefutott") (@context.failed>0 OR @context.exhausted>0)))}
+logs{service=Kineticare (level=error OR @alert=true OR message:~"Failed query" OR message:~"invalid input syntax for type" OR message:"order-poll futás kész" OR message:"webhook-retry task lefutott")}
 
-Hibás sorok, időrend, időpont vagy kérésszám esetén jelezz mérési hibát. A HTTP oszlopok sorrendje timestamp, http_status, path, response_details. A napló oszlopai timestamp, level, message, attributes.
+Hibás sorok, időrend, időpont vagy kérésszám esetén jelezz mérési hibát. A HTTP-sorok lekérdezéséhez add meg a columns=["timestamp","http_status","path","response_details"] paramétert. A naplósorokhoz add meg a columns=["timestamp","level","message","attributes"] paramétert, mert az attributes alapértelmezésben kimarad.
 
 3. Jelezz már egyetlen 5xx esetén is a /penztar, /fizetes, /kurzusaim, /api/checkout, /api/barion, /api/orders, /api/stream-token, /api/course-progress és /api/course-files útvonalakon és alattuk. A /api/media/file és az alatta található összes fájl 5xx válaszait külön összevont hibaként jelezd. Az összes 5xx küszöbe továbbra is legalább 10 darab vagy legalább 3 darab és 2% feletti arány.
 
-4. Naplószinttől függetlenül jelezz minden SQL-hibamintát (Failed query, invalid input syntax for type), azonos hibát összevonva. Külön jelezd a strukturált alert=true riasztásokat és az order-poll vagy webhook-retry pozitív failed vagy exhausted számlálóját. Egy sikeres callback HTTP-válasza nem bizonyít sikeres fizetést.
+4. Naplószinttől függetlenül jelezz minden SQL-hibamintát (Failed query, invalid input syntax for type), azonos hibát összevonva. Külön jelezd a strukturált alert=true riasztásokat. Csak az „order-poll futás kész” és „webhook-retry task lefutott” üzenetekhez tartozó attributes.context mezőt értelmezd. Objektumot és JSON-szövegként kódolt objektumot is fogadj el. Mindkét összesítésben kötelező a failed számláló, a webhook-retry esetén az exhausted is. Mindegyik nemnegatív, pontosan ábrázolható egész szám legyen. Hiányzó vagy hibás adat esetén jelezz mérési hibát. A nulla szabályos érték. Bármely pozitív számláló fizetési feladathibát jelez. A többi riasztást ettől függetlenül vizsgáld. Egy sikeres callback HTTP-válasza nem bizonyít sikeres fizetést.
 
 5. Az error sorokat időrendben, a szélső szóközök elhagyása után dolgozd fel. Csak az alábbi négy egymást követő, egy másodpercen belüli sort vond össze egy megszakadt kapcsolattá:
 Error: aborted

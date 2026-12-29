@@ -50,8 +50,33 @@ it('L02 – az info szintű SQL-hiba és a média 500 a WAF mellett sem vész el
 
 it('a pénztári 5xx és a fizetési feladat hibája önálló jelzés', () => {
   expect(replay([], [[at, '503', '/api/checkout/start', '']]).findings).toEqual(['critical-5xx'])
-  const job = [at, 'info', 'webhook-retry task lefutott', { context: { exhausted: 1 } }]
+  const job = [at, 'info', 'webhook-retry task lefutott', { context: { failed: 0, exhausted: 1 } }]
   expect(replay([job]).findings).toEqual(['payment-job'])
+})
+
+it('a JSON-szövegben érkező fizetési hibajelzések is számítanak', () => {
+  const poll = [at, 'info', 'order-poll futás kész', { context: '{"failed":1}' }]
+  const retry = [
+    at,
+    'info',
+    'webhook-retry task lefutott',
+    { context: '{"failed":0,"exhausted":1}' },
+  ]
+  expect(replay([poll]).findings).toEqual(['payment-job'])
+  expect(replay([retry]).findings).toEqual(['payment-job'])
+})
+
+it('a nullás összesítések mellett az SQL-hibát és az alkalmazás riasztását is megőrzi', () => {
+  const poll = [at, 'info', 'order-poll futás kész', { context: '{"failed":0}' }]
+  const retry = [
+    at,
+    'info',
+    'webhook-retry task lefutott',
+    { context: { failed: 0, exhausted: 0 } },
+  ]
+  const unrelated = [at, 'info', 'Failed query', { alert: true, context: 'DUMMY' }]
+  expect(replay([poll, retry]).findings).toEqual([])
+  expect(replay([poll, retry, unrelated]).findings).toEqual(['sql', 'app-alert'])
 })
 
 it('a hagyományos küszöböknél a hiányos stack és a nem kritikus útvonal is számít', () => {
@@ -86,6 +111,18 @@ it.each([
   {
     name: 'hibás számláló',
     logs: [[at, 'info', 'webhook-retry task lefutott', { context: { failed: 'ismeretlen' } }]],
+  },
+  {
+    name: 'hibás számláló pozitív számláló mellett',
+    logs: [[at, 'info', 'webhook-retry task lefutott', { context: { failed: 1, exhausted: -1 } }]],
+  },
+  {
+    name: 'hiányzó exhausted',
+    logs: [[at, 'info', 'webhook-retry task lefutott', { context: { failed: 1 } }]],
+  },
+  {
+    name: 'érvénytelen JSON a fizetési feladat összesítésében',
+    logs: [[at, 'info', 'order-poll futás kész', { context: 'DUMMY' }]],
   },
   { name: 'hiányzó számláló', logs: [[at, 'info', 'order-poll futás kész', { context: {} }]] },
 ])('$name esetén nem adhat zöld állapotot', ({ logs, http, requests }) => {

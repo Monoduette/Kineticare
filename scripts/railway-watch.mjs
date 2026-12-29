@@ -20,6 +20,18 @@ function checkedRows(rows) {
   })
 }
 
+// A Railway a beágyazott context mezőt JSON-szövegként is visszaadhatja.
+// Csak a két ismert feladat összesítésénél értelmezzük. A nulla érvényes adat.
+function paymentJobFailed(raw, retry) {
+  const context = typeof raw === 'string' ? JSON.parse(raw) : raw
+  const counts = [context?.failed]
+  if (retry) counts.push(context?.exhausted)
+  if (counts.some((count) => !Number.isSafeInteger(count) || count < 0)) {
+    throw new Error('Hiányzó vagy hibás fizetési számláló')
+  }
+  return counts.some((count) => count > 0)
+}
+
 function evaluate({ requests, http, logs }) {
   if (!Number.isSafeInteger(requests) || requests < http.length) {
     throw new Error('Érvénytelen kérésszám')
@@ -71,17 +83,13 @@ function evaluate({ requests, http, logs }) {
     }
     const sql = /failed query|invalid input syntax for type/i.test(message)
     const alert = attrs.alert === true || attrs.alert === 'true'
-    const job = /order-poll futás kész|webhook-retry task lefutott/.test(message)
-    const failed =
-      job &&
-      [attrs.context?.failed, attrs.context?.exhausted].some(
-        (count) => Number.isSafeInteger(count) && count > 0,
-      )
+    const retry = message === 'webhook-retry task lefutott'
+    const job = retry || message === 'order-poll futás kész'
     // A szűrt RailQL-lekérdezés más sorokat nem adhat vissza.
-    if (level !== 'error' && !sql && !alert && !failed) throw new Error('Váratlan naplósor')
+    if (level !== 'error' && !sql && !alert && !job) throw new Error('Váratlan naplósor')
     if (sql) findings.add('sql')
     if (alert) findings.add('app-alert')
-    if (failed) findings.add('payment-job')
+    if (job && paymentJobFailed(attrs.context, retry)) findings.add('payment-job')
     if (level === 'error') errors.push({ ms, line: message.trim() })
   }
 
