@@ -130,7 +130,7 @@ Hiányzó adatra ne helyettesíts nullát. A privát mellékletben benne van a h
 
 Két ismétlés, új példányok, egy-egy 200-as adminválasz és utána 900 s forgalom nélkül. A CPU oszlop a mért folyamat felhasználói és rendszerideje. Az első oszlopban a kapcsoló állapota szerepel. Az induló adminválasz a táblázat memóriamintáit megelőzte.
 
-| Futás | RSS átlag / max / utolsó, MiB | Heap used átlag, MiB | External átlag, MiB | ArrayBuffer átlag, MiB | CPU, s | Mintázott idő, s | Cronok max. | Esemény |
+| Futás | RSS átlag / max / utolsó, MiB | Heap used átlag, MiB | External átlag, MiB | ArrayBuffer átlag, MiB | CPU, s | Mintázott idő, s | Cronok max. | Monitorjelek |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 · ki | 266,7 / 389,5 / 261,8 | 137,7 | 4,75 | 0,61 | 2,607 | 895,8 | 3 | 0 |
 | 1 · be | 266,7 / 390,7 / 262,0 | 137,7 | 4,75 | 0,61 | 2,752 | 890,7 | 3 | 3 |
@@ -144,6 +144,162 @@ után érkezett. A négy felső szintű mező a ts, level, msg és context volt.
 Az esemény nevén kívül a context csak a hét előírt numerikus értéket tartalmazta.
 A tesztkiszolgáló a SIGTERM jelre kilépett. A három regisztrált cron a
 háttérfeladatok ütemezését igazolja. A sikeres végrehajtások száma ebből nem derül ki.
+
+## Hosszú páros mérések
+
+A és B egyenletes ritmusú ismétlés. C külön kontroll az adminellenőrzéssel és a percenkénti darabszámokkal. A párokon belül csak a 90 perces szakasz képkérései térnek el. A három párt ne vond össze egyetlen hatásértékké. Minden memóriaadat MiB.
+
+### Teljes futás a mérő indításától
+
+| Futás | Idő, s | RSS első / átlag / max. | Heap used átlag / max. | External átlag / max. | ArrayBuffer átlag / max. | CPU, s | 5 s-os minták / 300 s-os monitorjelek |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · kontroll | 8 125,6 | 45,8 / 282,1 / 334,2 | 132,5 / 147,8 | 5,3 / 6,8 | 1,0 / 2,7 | 50,05 | 1625 / 27 |
+| A · képek | 8 125,7 | 45,7 / 459,4 / 536,1 | 135,9 / 151,4 | 5,2 / 7,7 | 1,1 / 3,5 | 69,62 | 1625 / 27 |
+| B · kontroll | 8 125,1 | 45,8 / 282,8 / 331,7 | 134,6 / 147,1 | 5,2 / 7,0 | 1,1 / 2,8 | 47,78 | 1625 / 27 |
+| B · képek | 8 125,7 | 45,8 / 451,7 / 522,9 | 133,4 / 152,1 | 5,3 / 8,1 | 1,0 / 3,8 | 64,14 | 1625 / 27 |
+| C · kontroll | 8 127,4 | 45,8 / 318,3 / 419,6 | 148,7 / 201,9 | 5,6 / 8,7 | 1,5 / 4,6 | 42,13 | 1625 / 27 |
+| C · képek | 8 126,8 | 45,7 / 523,6 / 664,4 | 150,5 / 205,8 | 6,0 / 12,0 | 1,8 / 7,7 | 55,61 | 1625 / 27 |
+
+### Hideg indulás, normál forgalom és közös bemelegítés
+
+| Futás | Üresjárat RSS utolsó | Normál p50 / p95 / p99, ms | Hideg p50 / p95 / p99, ms | Meleg p50 / p95 / p99, ms | Kódolás hideg / meleg |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A · kontroll | 206,4 | 108,53 / 1 845,96 / 1 845,96 | 96,50 / 165,25 / 165,25 | 5,34 / 7,45 / 7,45 | 8 / 0 |
+| A · képek | 208,0 | 125,71 / 1 841,01 / 1 841,01 | 77,68 / 159,97 / 159,97 | 5,16 / 8,15 / 8,15 | 8 / 0 |
+| B · kontroll | 206,9 | 100,58 / 1 338,38 / 1 338,38 | 99,96 / 153,81 / 153,81 | 4,98 / 18,81 / 18,81 | 8 / 0 |
+| B · képek | 206,2 | 100,94 / 1 872,50 / 1 872,50 | 98,83 / 163,84 / 163,84 | 7,59 / 14,23 / 14,23 | 8 / 0 |
+| C · kontroll | 261,0 | 72,08 / 483,74 / 483,74 | 96,88 / 135,73 / 135,73 | 5,39 / 9,61 / 9,61 | 8 / 0 |
+| C · képek | 262,1 | 73,07 / 357,66 / 357,66 | 87,24 / 104,70 / 104,70 | 4,36 / 11,44 / 11,44 | 8 / 0 |
+
+A normál szakaszban hat, a hideg és meleg szakaszban nyolc-nyolc válasz szerepel. Ilyen kis elemszámnál a p95 és a p99 is a maximum lehet. Mindegyik példányon nyolc MISS után nyolc HIT következett.
+
+### A 90 perces szakasz
+
+| Futás | RSS átlag / max. | Heap used átlag / max. | External átlag / max. | ArrayBuffer átlag / max. | CPU, s | CPU, átlagos mag | Válasz, MB | 5xx / összes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · kontroll | 298,3 / 334,2 | 138,1 / 147,8 | 5,4 / 6,6 | 1,3 / 2,5 | 42,96 | 0,00796 | 20,755 | 0 / 303 |
+| A · képek | 495,9 / 536,1 | 138,0 / 148,6 | 5,3 / 7,7 | 1,2 / 3,5 | 62,98 | 0,01167 | 35,739 | 0 / 830 |
+| B · kontroll | 298,4 / 331,7 | 137,9 / 147,1 | 5,4 / 7,0 | 1,2 / 2,8 | 41,34 | 0,00766 | 20,755 | 0 / 303 |
+| B · képek | 488,0 / 522,9 | 138,6 / 152,1 | 5,4 / 8,1 | 1,3 / 3,8 | 57,41 | 0,01064 | 35,739 | 0 / 830 |
+| C · kontroll | 322,2 / 419,6 | 149,6 / 201,9 | 5,6 / 8,7 | 1,4 / 4,6 | 32,32 | 0,00599 | 20,755 | 0 / 303 |
+| C · képek | 557,3 / 664,4 | 152,3 / 205,8 | 6,1 / 12,0 | 1,9 / 7,7 | 46,88 | 0,00869 | 35,739 | 0 / 830 |
+
+| Futás | Minden HTTP p50 / p95 / p99, ms | Csak lapok p50 / p95 / p99, ms | Csak kép p50 / p95 / p99, ms |
+| --- | ---: | ---: | ---: |
+| A · kontroll | 94,90 / 211,98 / 297,89 | 94,90 / 211,98 / 297,89 | – |
+| A · képek | 11,80 / 205,55 / 298,13 | 97,46 / 214,01 / 268,10 | 6,00 / 169,59 / 314,51 |
+| B · kontroll | 85,54 / 185,25 / 265,28 | 85,54 / 185,25 / 265,28 | – |
+| B · képek | 17,85 / 197,69 / 312,07 | 97,27 / 221,92 / 289,65 | 7,55 / 170,56 / 332,81 |
+| C · kontroll | 59,89 / 139,12 / 171,38 | 59,89 / 139,12 / 171,38 | – |
+| C · képek | 14,87 / 149,33 / 275,07 | 66,85 / 133,79 / 166,73 | 6,83 / 171,60 / 366,25 |
+
+| Futás | HIT / MISS | HIT, % | Kódolás | Kódolási idő p50 / p95 / p99, ms | Összes kódolási idő, s | Kép, MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · képek | 471 / 56 | 89,37 | 56 | 153,98 / 441,67 / 576,42 | 10,186 | 14,984 |
+| B · képek | 471 / 56 | 89,37 | 56 | 153,48 / 445,35 / 567,00 | 10,009 | 14,984 |
+| C · képek | 471 / 56 | 89,37 | 56 | 154,20 / 380,51 / 391,21 | 9,152 | 14,984 |
+
+A képek és oldalak összekevert p95 értéke a sok gyors találattól is javulhat. A vásárlói hatás megítéléséhez külön az oldalak oszlopát kell használni.
+
+### 30 perces nyugalom és a teljes futás végállapota
+
+| Futás | RSS első / utolsó | Heap used első / utolsó | Nagy GC utáni min. | External első / utolsó | ArrayBuffer első / utolsó | libvips első / utolsó | CPU, s | Pool max. / várakozó max. a teljes futásban |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · kontroll | 296,5 / 263,4 | 130,9 / 131,7 | – | 5,4 / 5,4 | 0,6 / 0,6 | 43,0 / 43,0 | 0,336 | 9 / 0 |
+| A · képek | 502,8 / 472,3 | 147,1 / 144,2 | – | 5,4 / 5,4 | 1,3 / 1,1 | 39,0 / 39,0 | 0,403 | 9 / 0 |
+| B · kontroll | 299,2 / 266,2 | 141,3 / 142,0 | – | 5,3 / 5,3 | 1,2 / 1,2 | 43,0 / 43,0 | 0,381 | 9 / 0 |
+| B · képek | 489,4 / 458,5 | 144,4 / 131,7 | 131,0 | 5,7 / 5,7 | 1,5 / 0,6 | 39,0 / 39,0 | 0,420 | 9 / 0 |
+| C · kontroll | 354,0 / 328,0 | 149,0 / 154,9 | – | 5,8 / 6,8 | 1,6 / 2,7 | 43,0 / 43,0 | 1,246 | 9 / 0 |
+| C · képek | 575,4 / 552,6 | 150,0 / 155,6 | – | 5,7 / 6,8 | 1,6 / 2,6 | 39,0 / 39,0 | 1,356 | 9 / 0 |
+
+A hiányzó GC-adat azt jelenti, hogy a szakaszban nem érkezett ilyen megfigyelés. Az öt másodpercenkénti állapotból nem látszik minden rövid várakozás, munkasor vagy átmeneti puffer. A CPU-t a gyermekfolyamatban mértük, a külön PostgreSQL és a terhelőprogram nélkül. A helyi folyamatméréshez nem tartozik Railway-számlázási adat.
+
+### A képes és a kontrollpéldány különbsége
+
+Minden oszlopban a képes példány értékéből vontuk le a kontrollét.
+A páronkénti terhelés előtti eltérés a közös bemelegítés utolsó RSS-mintája.
+Az utolsó öt perc átlaga kevésbé érzékeny a mintavétel időpontjára, mint az
+utolsó egyedi érték. Az utolsó oszlopok a 90 perces szakaszra vonatkoznak.
+
+| Pár | RSS előtte, MiB | RSS a terhelés átlagában, MiB | RSS az utolsó 5 percben, MiB | Heap used az utolsó 5 percben, MiB | CPU, s | Oldalak p95, ms | Választest, MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | +44,5 | +197,6 | +208,7 | +13,0 | +20,02 | +2,03 | +14,984 |
+| B | +0,1 | +189,6 | +192,4 | -10,3 | +16,07 | +36,67 | +14,984 |
+| C | +1,4 | +235,1 | +221,2 | +0,4 | +14,56 | -5,33 | +14,984 |
+
+### A nagy szemétgyűjtést követő legalacsonyabb megfigyelt heap
+
+Félóránként a legkisebb megfigyelt heap MiB-ban és a megfigyelések darabszáma zárójelben.
+Az utolsó félóra a nyugalom. A megfigyelő már a GC-esemény után kapja meg a vezérlést.
+A vonás azt jelzi, hogy nincs értékelhető esemény, így az adott időablakhoz nem rendelhető alsó szint.
+A kísérlet nem kényszerített ki GC-t.
+
+| Futás | 0–30 perc | 30–60 perc | 60–90 perc | 90–120 perc |
+| --- | ---: | ---: | ---: | ---: |
+| A · kontroll | 128,1 (29) | 129,6 (27) | 130,2 (25) | – |
+| A · képek | 127,0 (42) | 129,7 (38) | 130,6 (40) | – |
+| B · kontroll | 126,7 (32) | 129,9 (26) | 130,2 (21) | – |
+| B · képek | 127,3 (33) | 129,9 (26) | 130,9 (22) | 131,0 (1) |
+| C · kontroll | 135,8 (12) | 138,9 (20) | 140,7 (5) | – |
+| C · képek | 135,6 (11) | 139,5 (15) | 140,8 (8) | – |
+
+### A 100 ms-os küszöb és a feldolgozás
+
+A mért idő itt a helyi kliens teljes válaszideje a törzs átvételével együtt.
+A Railway szerveroldali idő más mennyiség. A helyi sorban minden MISS ablakába
+egy sikeres Sharp-hívás vége esett, a HIT ablakokba egy sem. Ezt az egyenként
+indított képek időbélyegeiből is ellenőriztük, 10 ms illesztési tűréssel.
+Az eredmény az adott kulcsokra és képkészletre vonatkozik.
+
+| Futás | HIT ≤ 100 ms | HIT > 100 ms | MISS ≤ 100 ms | MISS > 100 ms |
+| --- | ---: | ---: | ---: | ---: |
+| A · képek | 471 | 0 | 11 | 45 |
+| B · képek | 471 | 0 | 10 | 46 |
+| C · képek | 470 | 1 | 11 | 45 |
+
+### A mérés teljessége
+
+A hat hosszú mérésben összesen 3 533 sikeres HTTP-válasz érkezett,
+mindegyik az elvárt tartalomtípussal. A legnagyobb mérési mintaköz 5,071 s,
+az ütemezett lap- vagy képkérés indításának legnagyobb abszolút eltérése 35,37 ms volt.
+Páron belül a megfelelő lapválaszok mérete azonos. Azonos méretből nem következik, hogy a tartalom bájtra egyezik.
+Minden példányon 27 naplóeseményt számoltunk. A legnagyobb eltérés az induláskori jelzéstől
+számított ötperces ütemhez képest 0,065 s volt. A háttérfeladatok ütemezőiből
+A és B alatt legfeljebb 0, C alatt 3
+látszott az alapértelmezett Payload-bejegyzésen. A megfigyelt Payload-kulcsok maximuma
+1, a mintákban a kapcsolatoké 9, a kapcsolatra várakozóké
+0, a Sharp várakozási soráé 0. Két minta között rövid torlódás lehetséges.
+
+### Eredmény és korlátok
+
+**A képes példányok több memóriát tartottak meg.** A pihenő utolsó öt percének
+RSS-átlaga az A párban 263,4 és 472,1 MiB, a B párban 266,2 és 458,6 MiB, a C
+párban 329,1 és 550,3 MiB volt, kontroll és képes sorrendben. A B és C pár a
+terhelés előtt legfeljebb 1,5 MiB eltéréssel indult. Az A párnál már a terhelés
+előtti egyetlen mintában 44,5 MiB volt a különbség. A pihenő végén egyik
+párban sem követte ezt hasonló nagyságú heap-, external- vagy ArrayBuffer-eltérés.
+A libvips által követett terület a képes példányokon még kisebb is volt.
+A nyugalom alatt öt folyamatban nem láttunk nagy GC-eseményt. A második
+képes példányban egyet figyeltünk meg. Hosszabb időtávon fennálló
+szivárgást ezekből a próbákból sem igazolni, sem kizárni nem lehet.
+
+A képes példányokon a 90 perc alatt 471 találat és 56 új feldolgozás volt.
+A 89,37%-os találati arányt a nyolc előmelegített és 56 további kulcs adta.
+A három próba azonos képenkénti sorrendjéből az éles kódolások száma nem becsülhető.
+Egyes új feldolgozások 100 ms-on belül befejeződtek. A C mintában egy találat
+100 ms-nál tovább tartott. A képek nélkül futó kontrollokhoz képest
+14,56–20,02 további folyamat-CPU-másodperc és 14 984 214 bájttal több választest
+tartozott a képes példányokhoz. Az oldalak p95 értékének eltérése vegyes,
+a B párban 36,67 ms romlás is látszott. Közös gép és kevés ismétlés mellett
+ebből nem vezethető le éles válaszidő-változás.
+
+Az első, megszakadt sorozat adatait nem használtuk fel. A hat új futtató
+hibakód nélkül ért véget. A kiszolgáló standard hibakimenetén folyamatonként
+egy adatdarabot észlelt a mérő, a tartalmát nem tárolta. Mind a hat helyi
+adatbázis leállt. Az alkalmazás külön kilépési kódját a mérő nem rögzíti.
+A három párban a diagnosztika végig azonos állapotban volt. A kísérlet a
+többlet-képkérések hatását méri. A robotszabály önkéntes betartása,
+a számlázott memória és a megtakarítás éles utómérést igényel.
 
 ## Kép- és videóleltár
 
@@ -210,6 +366,36 @@ A normál A futás a Next eredeti kulcsát használta. A B futásban az eredeti 
 A mérés előtti RSS mediánja A/B sorrendben 130,1 / 129,0 MiB, a teljes folyamat Linux `maxRSS` csúcsainak mediánja 190,1 / 157,3 MiB volt (tartomány 190,0–212,0 / 156,5–158,5 MiB). Az első kör CPU-ideje ebben a mesterséges, minden szélességet végigkérő mintában 80,5%-kal csökkent. A lemezen 24 helyett 3 kulcs, 497 008 helyett 62 126 B képadat maradt. A kiadott képbájtok összege mindkét változatban körönként 497 008 B. Hálózati megtakarítás ebből nem következik.
 
 A próba nem tartalmazott HTTP-t vagy adatbázist. A gépen más folyamatok futottak, a kis minta p99-e a legnagyobb érték. A meleg találatok ideje hasonló. A folyamatcsúcsból nem becsülhető a tartós Railway-memória. Külön változtatás előtt mérni kell a szélességek valódi megoszlását, a nagyobb kérés elsőként érkezését, az eltérő formátumokat, a CMS-képcsere frissülését és a nagy pixelsűrűségű kijelzőket. Az `sm` név önmagában nem igazolja a forrás méretét.
+
+### Mi történik, ha a 3840-es képkérés érkezik először?
+
+**Változatlan képek mellett mind a 312 páros összevetés bájtra azonos eredményt adott. Azonos nevű képcsere után az összevont kulcs régi képet is kiszolgálhat.** Ezért a vizsgált módosítást nem javasoljuk élesítésre.
+
+A korábbi három helyi, 640 px széles Payload-minta szerepelt a próbában. Két pár futott A–B–B–A sorrendben, külön folyamatokban, üres lemeztárral, egy CPU-ra korlátozva és alacsony prioritással. A Node 24.20.0, Next 16.4.6, Sharp 0.35.5 és libvips 8.18.7 változatlan maradt. A Sharp képenkénti párhuzamossága 1 volt. Az offline mérő közvetlenül olvasta a helyi képfájlokat. Nem indított HTTP-kérést, alkalmazást vagy adatbázist.
+
+A próba az eredeti paraméterek Next-ellenőrzése után az A ágban az eredeti kulcsot használta. A B ág csak a 640-nél nagyobb szélességet cserélte 640-re a kulcsban. Maga a kódolás mindig az első ténylegesen kért szélességgel futott. A sorrend képenként 3840, 2048, 1920, 1200, 1080, 828, 750, 640 px volt, 75-ös minőséggel. Minden méretnél váltottuk a két Accept fejlécet ugyanabban a tárban.
+
+| Első kör, futásonként | A találat / kódolás | B találat / kódolás | Kiadott képadat mindkét ágban |
+| --- | ---: | ---: | ---: |
+| `image/webp` | 0 / 24 | 21 / 3 | 497 008 B |
+| `image/jpeg,image/png` | 0 / 24 | 21 / 3 | 654 200 B |
+
+A WebP-t nem kérő esetben a Next a WebP- és JPEG-forrást JPEG-ként, a PNG-t PNG-ként adta vissza. A két ágban a 48, illetve 6 kulcs alatt 1 151 208, illetve 143 901 B képadat maradt a lemezen. A kiadott bájtok összege azonos volt. A 96 fordított sorrendű, első körös WebP-kimenet mind megegyezett a korábbi növekvő sorrendű kontroll megfelelő képével.
+
+Az ismétlés 48/48 találatot adott. Az `image/avif,image/webp` és a `*/*` fejléc együtt újabb 48/48 találatot eredményezett. Az első a WebP-, a második a JPEG/PNG-változatot kapta, a beállítások nem engedélyeztek AVIF-kódolást. A külön 384 px-es ellenpróba hat önálló, valóban 384 px széles képet hozott létre mindkét ágban. Ismétléskor mind a hat találat volt. A 641 px-es szélességet és a 80-as minőséget a Next külön-külön elutasította. A 312 összevetés két párban egyenként 48 első, 48 ismételt, 48 eltérő Accept fejlécű és 12 kis méretű eredményből állt.
+
+#### Ellenpélda azonos néven cserélt képpel
+
+Külön, üres tárban az első 3840-es kérés után csak a mérő memóriájában cseréltük le a forrás bájtjait. A két forrás ugyanazt a képet ábrázolta, mindkettő 640×427-es WebP volt. A második a korábbi labor ugyanerről a fotóról készített újrakódolása volt. A név változatlan maradt. A következő kérés 640 px-re szólt, még a 14 400 másodperces lejárat előtt.
+
+| Első 640-es kérés | Kimenet | Méret | Az előző képhez képest eltérő RGB-pixelek |
+| --- | --- | ---: | ---: |
+| A, külön szélességkulcs | Friss kódolás | 12 976 B | 159 431 |
+| B, közös szélességkulcs | Korábbi találat | 13 310 B | 0 |
+
+A már kért 3840-es változat ismétlése mindkét ágban a régi képet adta. Az összevonás a korábban még nem kért 640-es szélességre is kiterjesztette ezt a hatást. Második ellenpróbaként eltérő oldalarányú csereképpel az A ág a friss 640×960-as, a B ág a régi 640×427-es változatot adta.
+
+Ez szimulált forráscsere. A tényleges CMS-feltöltés névképzését és érvénytelenítését külön kell ellenőrizni. A továbblépéshez igazolni kell a tartalomváltozáshoz kötött verziózást vagy az összes érintett kulcs érvénytelenítését, az aktuális forrásméretet, a formátumok elkülönítését és a keskenyebb változatok megőrzését. A kísérletből nem számolható éles válaszidő, hálózati vagy Railway-megtakarítás.
 
 ### Képméretek és a kezdőlapi klip
 

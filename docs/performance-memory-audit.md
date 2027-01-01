@@ -17,6 +17,17 @@ a konténermetrika önmagában kevés. Nem változtatunk limiten, allokátoron, 
 | Hideg és meleg kép | A saját kódolóhívás és a cache-fejléc külön mérhető. Azonos 640 px-es forrásból több kérési kulcs képezhet azonos kimenetet. | Az eltérő méretkérések száma és a 100 ms-nál lassabb kérések száma sem mondja meg a kódolások számát. |
 | Kizárható értelmezések | A böngészőben élő videó-Blob nem Node-heap. A buildben előállított alap OG-kép találata nem generál képet minden lekéréskor. | A hoszt fájlgyorsítótára, az átadás és az alkalmazás indulási költsége fennmaradhat. Az OOM-szövegtalálat hiánya nem zárja ki a memóriahibát. |
 
+**Mi maradt meg a képkérések után?** A három helyi párban a 30 perces
+pihenő utolsó öt percében a képes szerver RSS-e 208,7, 192,4 és 221,2 MiB-tal
+haladta meg a kontrollét. A közös bemelegítés utolsó mintájában már volt
+44,5, 0,1 és 1,4 MiB különbség. A terhelés utolsó félórájában a nagy GC utáni
+legkisebb megfigyelt heap eltérése páronként 1 MiB alatt maradt.
+A libvips által nyilvántartott memória a képes folyamatok nyugalmi végén
+39 MiB, a kontrollokban 43 MiB volt. A nagy RSS-eltérést egyik különbség
+sem magyarázza. A helyi képfeldolgozási útvonal tartós költsége kimutatható.
+Az éles szolgáltatáson a képkészlet, a korábbi bemelegedés, a forgalom és a
+konténer által elszámolt memória más lehet. Memóriaszivárgásra nincs bizonyíték.
+
 **Mit mutatott az allokátorpróba?** A 64 képes helyi kísérletben azonos szálbeállítás
 mellett a két arénára korlátozott glibc a 30 perces pihenő végén 136,0 és 200,0 MiB-tal
 kisebb RSS-t hagyott. Az arénákban szabadként nyilvántartott terület különbsége
@@ -54,7 +65,7 @@ A Next 16 új elnevezése nem indokol hatókörváltozást.
 
 ## Szerveroldali memória, CMS és háttérmunka
 
-A vizsgált alapverzió `98399961`. A számok a kódban beállított korlátokat mutatják. A ténylegesen betöltött sorok, SQL-hívások, feldolgozott bájtok és az objektumok élettartama futás közben mérendő.
+A vizsgált alapverzió `98399961`. A számok a kódban beállított korlátokat mutatják. A helyi adatbázis-műveleteket a fejezet végén mutatjuk be. Az éles adatoknál a ténylegesen betöltött sorok, SQL-hívások, feldolgozott bájtok és az objektumok élettartama külön mérendő.
 
 ### Renderelés és gyorsítótárak
 
@@ -102,6 +113,32 @@ A `withSessionAdvisoryLock` (`src/lib/advisory-lock.ts`) külön kapcsolatot fog
 | `order-poll` | Ötpercenként 1 feladat. Függő rendelésekből 25-ös köteg és legfeljebb egy pótlap. Késői sikerhez akár 500 jelöltből legfeljebb 20 ellenőrzés, visszatérítéshez 100 jelöltből legfeljebb 5 ellenőrzés. |
 
 A `src/jobs/index.ts` `buildJobsConfig`, `src/jobs/queues.ts` és `src/lib/order-poll/service.ts` alapján a sorok átfedhetik egymást. Az ötperces memóriaminta mindig azonos munkafázisra eshet vagy kimaradhatnak belőle a rövid csúcsok. Elkülönített próbán a feladatkezdetekkel együtt mérendő a `pool.totalCount`, `idleCount`, `waitingCount`, a kapcsolat megszerzésének és foglalásának ideje, a sorhossz, CPU és az RSS. Csak összesített értékek szükségesek. A forrásból sem szivárgás, sem a pool vagy az ütemezés csökkentésének biztonsága nem igazolható.
+
+### Hány adatbázis-művelet jut egy nyilvános oldalra?
+
+Négy új Node-folyamatban ugyanaz a kilenc oldal ismétlésenként összesen **84 adatbázis-műveletet** indított. Az első dinamikus kéréshez két különböző kezdőoldal esetében is **87 további művelet** társult. A kezdőlap 105-ről 18-ra, az egyszerűbb, közös elrendezést használó `/elallas` kontroll 91-ről 4-re csökkent. Az első kérés a Payload indulását és a gyorsítótárak feltöltését is magában foglalhatja. A 87 többletművelet oka nincs egyenként azonosítva.
+
+| Vendégként lekért HTML, oldalanként 8 ismétlés | PG-beküldés | Payload find | Payload auth | Ebből beágyazott API-hívás |
+| --- | ---: | ---: | ---: | ---: |
+| `/` | 18 | 11 | 1 | 4 |
+| `/kurzusok` | 7 | 4 | 1 | 1 |
+| `/kurzusok/[slug]` | 8 | 5 | 2 | 1 |
+| `/blog` | 12 | 7 | 1 | 2 |
+| `/blog/[slug]` | 13 | 8 | 1 | 2 |
+| `/rolunk` és `/szolgaltatasok` egyenként | 7 | 4 | 1 | 1 |
+| `/kapcsolat` és `/szakembereknek` egyenként | 6 | 3 | 1 | 0 |
+| `/elallas` kontroll, csak GET | 4 | 2 | 1 | 0 |
+| `/robots.txt` statikus kontroll | 0 | – | – | – |
+
+A nyolc ismétlés minden útvonalon ugyanazt adta. A kilenc lap 49 `find` és 10 `auth` hívásából 12 egy másik megfigyelt API-híváson belül futott. A kontrolloldal a fejléccel és a lábléccel együtt renderel, az oldaltörzs is a lábléccel közös `getContactEmail` feloldót használja. A négy beküldés közvetlenül nem vonható le minden oldalból. A kérésen belüli közös feloldás miatt a költségek átfedhetnek.
+
+**Lejárat és kapcsolatok.** Egy ötödik folyamatban 65 másodperc kérésmentes szakasz alatt nem volt új beküldés. A hét kapcsolatból egy maradt a poolban, az sem szerepelt szabadként. A kontrolloldal 4 → 11 → 4 PG-beküldést és 2 → 8 → 2 `find` hívást adott a szünet előtt, az első utána következő kéréskor, majd ismétléskor. Ez összeillik a `src/lib/menus.ts` és `src/lib/tudastar-lathatosag.ts` 60 másodperces újraérvényesítésével. Más lejáratok hatását nem választottuk szét. A kurzusoldalon mért két `auth` hívás aszinkron környezetéből vendégnél ebben a próbában nem indult közvetlen PG-hívás.
+
+A négy fő futás végén egy-egy Payload-példány, egy pool és 7–8 nyitott kapcsolat látszott, közülük mindig eggyel kevesebb volt szabad. Az `@payloadcms/db-postgres/dist/connect.js` `connectWithReconnect` függvénye induláskor kivesz egy kapcsolatot, hibakezelőt köt rá és itt nem adja vissza. Ez magyarázhatja a tartósan lefoglalt helyet. A kérés utáni mintákban nulla várakozó volt. A kapcsolatkérés pillanatában látott legnagyobb sorhossz 6 volt. A `pg-pool` szabad kapcsolat esetén is sorba állíthatja a hívást a következő eseményciklusig, ezért ez önmagában nem igazol kapacitáshiányt vagy szivárgást.
+
+**Módszer.** A robotág (helyi mérési commit `93d5b68`, azonos Git-fájlfa a `6b620da` commitban) production buildjének külön másolata futott Node 24.20.0, Next 16.4.6, Payload 3.90.2, pg 8.20.0 és PostgreSQL 18.7 mellett, saját hálózati névtérben, csak a helyi hurokinterfészen. A demóadatbázis másolatát újrahasználtuk. A workerek és a monitor kikapcsolva maradtak. Egy CPU, alacsony prioritás, friss alkalmazásfolyamat, üres `.next/cache`, indulásonként három sorozat, egyszerre egy névtelen GET. A kezdőlap és a kontroll A–B–B–A sorrendben került az első helyre. A második és harmadik sorozatból jön oldalanként a nyolc ismétlés. A 128 fő és 13 kiegészítő válasz mind HTTP 200 volt. A próbaindítás nincs az összesítésben.
+
+A külön Node-előtöltő számlálók különbségét vette, nullázás nélkül. A 150 ms-os utóablakokban további beküldés nem volt. Futásonként 351 `pg.Query.submit` hívásra 351 `Client.query` és 351 `handleReadyForQuery` jutott, hibajelzés nélkül a négy fő mérésben. Egy beküldés több SQL-utasítást is tartalmazhat. A Payload-metódusok megfigyelése az első dinamikus válasz után kezdődött. A mérő nem mentett SQL-szöveget, paramétert vagy felhasználói adatot. A darabszámokból nem állapítható meg két lekérdezés azonossága, futási ideje vagy memóriaigénye. Elsőként a kezdőlap és a blogcikk publikus adatolvasásait érdemes külön mérni. A megfigyelés alapján sem megosztott cache, sem kisebb pool, sem jogosultsági változás nem indokolt.
 
 ## Folytatás
 
