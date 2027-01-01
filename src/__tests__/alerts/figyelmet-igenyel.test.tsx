@@ -187,6 +187,8 @@ describe('FigyelmetIgenyel', () => {
       // Az Irányítópult nem ad át vatMode-ot: a blokk a környezetből olvas.
       // Ha ez a visszaesés elveszne, a tulajdonos 70/90%-os keret-figyelmeztetése
       // némán eltűnne élesben.
+      // A panel az aktuális évet nézi. A mintaszámla és a hozzá tartozó keret 2026-os.
+      vi.spyOn(Date, 'now').mockReturnValue(NOW)
       vi.stubEnv('SZAMLAZZ_AFAKULCS', env)
       const { payload } = payloadWith({
         orders: [

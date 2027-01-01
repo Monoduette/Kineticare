@@ -10,7 +10,7 @@ import { exactNodeChildEnv, resolveAdjacentNpmCli } from './exact-npm-cli.mjs'
 const NODE_VERSION = '24.20.0'
 const NPM_VERSION = '11.19.0'
 const CHECKSUM_MANIFEST_SHA256 =
-  '8383ac8528bca2bfd08a7a2eaf7c3f4bbd90069306816fda40fd24ce9a8ccd61'
+  'b70258721d7ecc0c747e7916f895a1be83888c1c02db0d9311999b88dd681a5a'
 const CHECKSUM_TARGETS = [
   'scripts/verify-install-script-lock.mjs',
   'scripts/exact-npm-cli.mjs',
