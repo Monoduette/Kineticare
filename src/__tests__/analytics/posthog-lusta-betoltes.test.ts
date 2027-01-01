@@ -294,17 +294,22 @@ describe('PostHog SDK: lusta betöltés', () => {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, 'granted')
     // 1. lap: belépés, az SDK sosem érkezik meg, a lap újratölt.
     vi.resetModules()
-    vi.doMock('posthog-js', () => new Promise<never>(() => {}))
+    const elsoLetoltes = vi.fn(() => new Promise<never>(() => {}))
+    vi.doMock('posthog-js', elsoLetoltes)
     const elsoLap = await import('@/lib/analytics/posthog')
     elsoLap.initPostHog()
     expect(elsoLap.identifyUser(42)).toBe(true)
+    // Az első import már az elakadó gyárat használja, amikor lecseréljük.
+    await vi.waitFor(() => expect(elsoLetoltes).toHaveBeenCalledTimes(1))
+    expect(sdk.hivasok).toEqual([])
 
     // 2. lap: az SDK megérkezik.
     vi.doMock('posthog-js', () => sdk.modul())
     vi.resetModules()
     const masodikLap = await import('@/lib/analytics/posthog')
     masodikLap.initPostHog()
-    await kivar()
+    // Egyetlen időzítőforduló nem garantálja a dinamikus import befejezését.
+    await vi.waitFor(() => expect(sdk.init).toHaveBeenCalledTimes(1))
     expect(sdk.hivasok).toEqual(['opt_in', 'identify:42'])
   })
 
