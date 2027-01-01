@@ -1,8 +1,8 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { createElement, Fragment, type ReactNode } from 'react'
 
 import { courseHref } from '../../lib/course-url'
+import { StorefrontImage } from '../content/StorefrontImage'
 import { sanitizeCmsUrl } from '../../lib/safe-url'
 import {
   isPrivateCourseFileUrl,
@@ -314,7 +314,7 @@ function renderUpload(node: LexicalNode, key: string): ReactNode {
   const dimensions = mediaDimensions(media, 'md')
   const sizes = '(max-width: 720px) 100vw, 720px'
   const image = dimensions
-    ? createElement(Image, {
+    ? createElement(StorefrontImage, {
         src,
         unoptimized: isPrivateCourseFileUrl(src),
         alt,
@@ -323,7 +323,7 @@ function renderUpload(node: LexicalNode, key: string): ReactNode {
         sizes,
       })
     : // Intrinsic méret hiányában kitöltős render (a figure aránytartó).
-      createElement(Image, {
+      createElement(StorefrontImage, {
         src,
         alt,
         fill: true,

@@ -1,27 +1,14 @@
 # Railway deploy — runbook
 
-> **Frissítve 2026-09-23.** A `main` branch a Railway **`Kineticare`**
+> **Alkalmazáskiadás ellenőrizve 2027-01-01.** A `main` branch a Railway **`Kineticare`**
 > szolgáltatására (production) deployol automatikusan. A merge-utáni kör csak
 > ez a szolgáltatás; a `Kineticare-demo` 2026-08-29-től kivezetve, oda semmit
 > nem deployolunk (`AGENTS.md`, `docs/demo-kornyezet.md`).
 >
-> A gyökérben lévő `railway.json` tartalmazza a build/start konfigurációt, és
-> kulcsonként felülírja a dashboard beállítását (`CLAUDE.md` 2. üzemeltetési
-> tanulság). Ezt kizárólag a már Config as Code-dal kezelt, meglévő
-> `Kineticare` szolgáltatás olvassa; új szolgáltatás már nem kapcsolható erre
-> a legacy konfigurációra.
-
-> **Railway kivezetési határ: 2026-12-01.** A `railway.json` Config as Code
-> deprecated, de a már ezt használó `Kineticare` szolgáltatásnál 2026-12-01-ig
-> továbbra is működik, és az itt megadott kulcsokra felülírja a dashboardot.
-> A hard cutoff előtt a live projekthez linkelt repóból előbb
-> `railway config migrate` előnézet, majd emberileg jóváhagyott
-> `railway config migrate --apply` kell: ez írja ki az IaC-fájlt és törli a
-> service Config File beállítását. Ezután a `railway config plan` legyen tiszta,
-> mielőtt a régi fájl törléséről külön döntés születik. A sima `config pull` +
-> `config plan` útvonal blokkolt, amíg ugyanazt a service-t a Config as Code
-> kezeli. A job-szolgáltatások (`railway.*-job.json`, lásd a 7. pontot) ugyanígy
-> config-fájlt használnak, velük ugyanez a döntés kell.
+> A [Railway kivezetési dátuma](https://docs.railway.com/infrastructure-as-code#iac-vs-config-as-code) 2027. január 1. A `railway.json` a várt beállítások referenciája. Kiadás előtt
+> ellenőrizd a tényleges szolgáltatásbeállításokat és a függő módosításokat is.
+> A fájl törlése, az IaC-átállás és a jobok konfigurálása külön tulajdonosi döntés.
+> A csatolt kötet miatt minden kiadás előtt olvasd el a 4.3 pontot.
 
 ## A projekt szolgáltatásai (2026-09-23)
 
@@ -69,7 +56,8 @@ egyszeri job mintája; a szolgáltatás csak a futás idejére él (7.2 pont).
    követett (a `payload_migrations` táblában), tehát minden bootnál biztonságosan
    lefut; új migráció esetén az indulás előtt érvényesül.
 3. **Healthcheck:** `GET /admin` (a Payload admin mindig 200-at ad, bejelentkezés
-   nélkül is a login-oldallal), 300 mp timeout, `ON_FAILURE` restart (3×).
+   nélkül is a login-oldallal), 300 mp timeout. A várt újrapróbálás
+   `ON_FAILURE`, legfeljebb 10 alkalommal. A leállási idő 60 másodperc.
 
 ## 1. Meglévő projekt és adatbázis ellenőrzése
 
@@ -188,6 +176,49 @@ menüfát. Idempotens, többször is lefuttatható.
   ezért a `railway run -- npm run seed` helyi gépről nem éri el. Adatbázison
   dolgozó scriptet a Railway-en belül, job-szolgáltatásként futtatunk
   (7. pont).
+
+### 4.3 Kiadási időpont és rövid kiesés
+
+A [Railway kötetes szolgáltatásánál](https://docs.railway.com/deployments/healthchecks#services-with-attached-volumes)
+az előző és az új példány nem használhatja egyszerre a kötetet. Az átadáskor
+az `/admin` ellenőrzés mellett is lehet rövid kiesés. A 60 másodperc a futó
+feladatok leállítására szolgál. A kötet a nyilvános médián kívül **védett
+tananyagot** is tárol. Ne válaszd le, ne skálázz több példányra, és ne hagyd
+ki a migrációt vagy a leállás kivárását.
+
+1. Kiadási engedély előtt a teljes UTC-napokat oszd 15 perces sávokra.
+   A 2026. december 3–31-i alkalmazásforgalomban 02:30–02:45 UTC között
+   29 nap alatt 197 kérés volt, köztük 0 képoptimalizálás, 0 író metódus és
+   0 találat az alábbi érzékeny útvonalmintákra. A teljes napi forgalomban
+   rendre 61 114, 15 491, 1 746 és 2 404 volt a 29 nap összege. A csoportok
+   átfedhetnek. Ez januárban 03:30–03:45 budapesti idő szerint. Az előző
+   negyedórában kisebb volt a forgalom, de ott volt képkérés.
+2. Ismételd meg az elemzést az aktuális időszakra. Az alábbi lekérdezésekben
+   `stepSeconds=900`, legfeljebb hat teljes nap kérésenként. Ellenőrizd a
+   visszaadott lépésközt és a napi 96 pontot, mert hosszú ablakon a Railway
+   ritkíthat. Azonos UTC-negyedórákat adj össze. Hiányos ablakot ne tekints
+   forgalommentesnek. A minták a kiadás időzítéséhez adnak támpontot,
+   nem bizonyítják, hogy épp senki sem vásárol.
+
+   ```text
+   http{service=Kineticare} rollup count
+   http{service=Kineticare path=/_next/image} rollup count
+   http{service=Kineticare (method=POST OR method=PUT OR method=DELETE OR method=PATCH)} rollup count
+   http{service=Kineticare (path:~penztar OR path:~fizetes OR path:~barion OR path:~checkout OR path:~orders OR path:~stream-token OR path:~course-progress OR path:~course-files OR path:~kurzusaim OR path:~/kosar OR path:~belepes OR path:~regisztracio OR path:~fiok)} rollup count
+   ```
+
+3. A váltás időpontjába számítsd bele a build idejét is. Az egyesítés előtt
+   ellenőrizd az utolsó teljes öt percet és az aktív riasztásokat. Vásárlási
+   vagy lejátszási forgalomnál, hibánál vagy hiányos adatnál halaszd a kiadást.
+   A mérési időszakban a jóváhagyott változatot is hagyd érintetlenül.
+4. Kiadáskor jegyezd fel a régi példány leállását és az új indulását. A váltás
+   előtti és utáni öt percben nézd meg mindkét példányt, a késve beérkező
+   hibákat is. A `http{service=Kineticare http_status=502} rollup count`
+   eredményét külön értékeld. Egyetlen hiba esetén is vizsgáld meg a módszert,
+   az útvonaltípust, a példányt és az upstream időt. Ne ments el nyers URL-t.
+   A [nyilvános képek helyreállítása](nyilvanos-kepek-502.md) mellett is számít
+   az eredeti hiba. Tartós 5xx vagy hibás üzleti útvonal esetén állítsd le a
+   további kiadásokat, és a 6. pont szerint készíts elő jóváhagyott visszaállítást.
 
 ## 5. Deploy utáni ellenőrzőlista
 

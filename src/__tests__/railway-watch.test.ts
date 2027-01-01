@@ -92,6 +92,32 @@ it('a fájlnévvel kért média hibáját sem hallgatja el', () => {
   expect(replay([], [[at, '500', '/api/media/file/kep.jpg', '']]).findings).toEqual(['media-5xx'])
 })
 
+it('a képoptimalizáló egyetlen 502-es hibáját is jelzi a válaszrészletek nélkül', () => {
+  const output = replay([], [[at, '502', '/_next/image', 'DUMMY upstream dial timeout']])
+  expect(output).toMatchObject({
+    serverErrors: 1,
+    mediaErrors: 0,
+    image502Count: 1,
+    findings: ['image-502'],
+  })
+  expect(JSON.stringify(output)).not.toContain('DUMMY')
+})
+
+it('csak a pontos képútvonal 502-es hibáit összesíti, az összes 5xx továbbra is számít', () => {
+  const image = [at, '502', '/_next/image', null]
+  const http = [
+    image,
+    image,
+    [at, '503', '/_next/image', null],
+    [at, '502', '/_next/images', null],
+    [at, '502', '/_next/image/extra', null],
+  ]
+  const output = replay([], http, 200)
+  expect(output).toMatchObject({ serverErrors: 5, image502Count: 2 })
+  expect(output.findings).toEqual(expect.arrayContaining(['image-502', '5xx-rate']))
+  expect(output.findings).toHaveLength(2)
+})
+
 it('a Next referenciaüzenet önmagában zaj, az alkalmazás riasztását nem fedi el', () => {
   const noise = Array(151).fill([at, 'error', 'Server Reference ID did not match', {}])
   expect(replay(noise).findings).toEqual([])
