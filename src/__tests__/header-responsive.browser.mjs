@@ -40,7 +40,7 @@ const bundle = await build({
   stdin: {
     contents: `
       import React from 'react'
-      import { createRoot } from 'react-dom/client'
+      import { createRoot, hydrateRoot } from 'react-dom/client'
       import { renderToString } from 'react-dom/server'
       import { Header } from './src/components/layout/Header'
       const root = createRoot(document.getElementById('root'))
@@ -54,6 +54,11 @@ const bundle = await build({
         window.fixtureSignedIn = signedIn
         window.fixtureEmptyMenu = false
         return renderToString(await Header())
+      }
+      window.hydrateHeader = async () => {
+        window.fixtureSignedIn = false
+        window.fixtureEmptyMenu = false
+        hydrateRoot(document.getElementById('ssr'), await Header())
       }
     `,
     loader: 'tsx',
@@ -853,6 +858,59 @@ try {
     console.log('PASS no-JS: server HTML opens and closes the drawer without React')
   } finally {
     await noScript.close()
+  }
+  // A Next korai klienskódja már fut, a React még nem. A natív nyitás
+  // túléli a hidratálást. A fiók linkje közben is, a nyitógomb pedig
+  // hidratálás után újra eléri a dokumentumszintű kattintásfigyelőt.
+  const startup = await build({
+    entryPoints: [path.join(root, 'src/instrumentation-client.ts')],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    platform: 'browser',
+  })
+  const early = await browser.newPage({
+    hasTouch: true,
+    reducedMotion: 'reduce',
+    viewport: { width: 390, height: 900 },
+  })
+  try {
+    early.on('pageerror', (error) => errors.push(error.message))
+    await early.route('**/*', (route) => route.abort())
+    await early.setContent(
+      `<html lang="hu"><head><style>${styles}</style></head><body><div id="root"></div><div id="ssr">${serverHtml}</div></body></html>`,
+    )
+    await early.addScriptTag({ content: startup.outputFiles[0].text })
+    await early.evaluate(() => {
+      window.clicks = []
+      document.addEventListener(
+        'click',
+        (event) => {
+          const link = event.target.closest('a')
+          if (link) event.preventDefault()
+          window.clicks.push(link ? 'link' : 'button')
+        },
+        true,
+      )
+    })
+    const toggle = early.locator(MOBILE_TOGGLE)
+    const drawer = early.locator(`${MOBILE_DRAWER}:popover-open`)
+    await toggle.tap()
+    assert.equal(await drawer.count(), 1, 'a korai koppintás natívan nyit')
+    await drawer.locator('a[href="/kurzusok"]').tap()
+    assert.deepEqual(await early.evaluate(() => window.clicks), ['link'])
+    await early.addScriptTag({ content: bundle.outputFiles[0].text })
+    await early.evaluate(() => window.hydrateHeader())
+    await early.locator(`${MOBILE_CLOSE}:focus`).waitFor()
+    assert.equal(await drawer.count(), 1, 'a nyitott fiók megmarad a hidratáláskor')
+    await early.keyboard.press('Escape')
+    await early.locator(`${MOBILE_TOGGLE}:focus`).waitFor()
+    await toggle.tap()
+    assert.equal(await drawer.count(), 1)
+    assert.deepEqual(await early.evaluate(() => window.clicks), ['link', 'button'])
+    console.log('PASS: natív nyitás, link, hidratálás, Escape és a következő kattintás')
+  } finally {
+    await early.close()
   }
   assert.deepEqual(errors, [])
   assert.deepEqual(failures, [])
