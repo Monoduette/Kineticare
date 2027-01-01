@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
-import Image from 'next/image'
+
+import { StorefrontImage } from './StorefrontImage'
 
 import {
   buildMediaSrcSet,
@@ -58,7 +59,7 @@ export function MediaImage({
   const dimensions = mediaDimensions(media, preferredSize)
 
   return (
-    <Image
+    <StorefrontImage
       src={src}
       unoptimized={isPrivateCourseFileUrl(src)}
       alt={alt}

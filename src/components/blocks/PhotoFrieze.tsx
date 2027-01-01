@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
-import Image from 'next/image'
 
 import { FRIEZE_PHOTOS } from '../../lib/foto-friz'
 import { fokuszPozicio, kepHelyMedia } from '../../lib/kep-helyek'
 import { MediaImage } from '../content/MediaImage'
+import { StorefrontImage } from '../content/StorefrontImage'
 
 import '../../app/(frontend)/styles/blocks/photo-frieze.css'
 
@@ -72,7 +72,7 @@ import '../../app/(frontend)/styles/blocks/photo-frieze.css'
  * egy ív viszont ~306 px (1440-en, a jobb fél hasáb fele). A next/image a
  * `sizes` alapján w-leírós srcsetet ad, tehát a böngésző az ívhez mért
  * változatot tölti. A repó MediaImage-je Media-dokumentumra épül, statikus
- * public-fájlra nem alkalmazható, ezért közvetlenül a next/image-et hívjuk.
+ * public-fájlra nem alkalmazható, ezért a közös StorefrontImage-et hívjuk.
  */
 
 const TEAM_DIR = '/media/team/'
@@ -135,7 +135,7 @@ export function PhotoFrieze({ photos = [] }: PhotoFriezeProps) {
                   sizes={SIZES}
                 />
               ) : (
-                <Image
+                <StorefrontImage
                   alt={photo.alt}
                   className="kc-photo-frieze__img"
                   decoding="async"

@@ -40,6 +40,7 @@ function evaluate({ requests, http, logs }) {
   const waf = []
   let serverErrors = 0
   let mediaErrors = 0
+  let image502Count = 0
   for (const [ms, status, path, details] of checkedRows(http)) {
     if (
       typeof status !== 'string' ||
@@ -55,6 +56,7 @@ function evaluate({ requests, http, logs }) {
     if (!/^5\d{2}$/.test(status)) throw new Error('Hibás HTTP-sor')
     serverErrors++
     if (/^\/api\/media\/file(?:\/|$)/.test(path)) mediaErrors++
+    if (path === '/_next/image' && status === '502') image502Count++
     if (
       /^\/(?:api\/(?:checkout|barion|orders|stream-token|course-progress|course-files)|penztar|fizetes|kurzusaim)(?:\/|$)/.test(
         path,
@@ -64,6 +66,7 @@ function evaluate({ requests, http, logs }) {
     }
   }
   if (mediaErrors) findings.add('media-5xx')
+  if (image502Count) findings.add('image-502')
   if (serverErrors >= 10 || (serverErrors >= 3 && serverErrors * 100 > requests * 2)) {
     findings.add('5xx-rate')
   }
@@ -124,6 +127,7 @@ function evaluate({ requests, http, logs }) {
     requests,
     serverErrors,
     mediaErrors,
+    image502Count,
     resets,
     matched,
     otherErrorLines,
