@@ -1,3 +1,4 @@
+import { resolveRobots } from 'next/dist/build/webpack/loaders/metadata/resolve-route-data.js'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -5,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { HomeView } from '../components/content/HomeView'
 import { FAQ_ITEMS } from '../components/content/home/Faq'
 import {
+  absoluteUrl,
   breadcrumbJsonLd,
   courseJsonLd,
   faqPageJsonLd,
@@ -27,14 +29,98 @@ describe('robots.txt', () => {
   const result = robots()
   const rules = Array.isArray(result.rules) ? result.rules : [result.rules]
 
+  it('a Next által kiírt robots.txt csak a Meta-WebIndexer két médiaútját zárja ki', () => {
+    const body = resolveRobots(result)
+    expect(body.split('\n')).toContain(`Sitemap: ${absoluteUrl('/sitemap.xml')}`)
+
+    // A Next blokkonként írja ki a csoportokat. Az azonos nevűek összeadódnak,
+    // a * viszont csak név szerinti találat híján érvényes (RFC 9309 §2.2.1).
+    const groups = body.split(/\n\n+/).map((block) => block.split('\n'))
+    function directives(agent: string) {
+      return groups
+        .filter((lines) =>
+          lines.some((line) => line.toLowerCase() === `user-agent: ${agent.toLowerCase()}`),
+        )
+        .flatMap((lines) => lines.filter((line) => /^(Allow|Disallow): /.test(line)))
+        .sort()
+    }
+
+    const common = directives('*')
+    const restricted = directives('Meta-WebIndexer')
+    expect(restricted).toEqual(
+      [...common, 'Disallow: /_next/image', 'Disallow: /media/film/'].sort(),
+    )
+
+    // A generált szabályok mind egyszerű előtagok. A leghosszabb egyezés dönt,
+    // így a nyilvános CMS-kép elérhető marad az /api/ tiltása ellenére is.
+    function allowed(lines: string[], path: string) {
+      const match = lines
+        .map((line) => line.split(': '))
+        .filter(([, prefix]) => path.startsWith(prefix))
+        .sort((a, b) => b[1].length - a[1].length)[0]
+      return match?.[0] !== 'Disallow'
+    }
+    // Valamennyi név szerinti csoport és a * alá eső előnézeti/kereső robotok.
+    const named = Array.from(body.matchAll(/^User-Agent: (.+)$/gm), (match) => match[1])
+    for (const agent of [
+      ...named,
+      'Googlebot',
+      'Googlebot-Image',
+      'AdsBot-Google',
+      'facebookexternalhit',
+      'meta-externalfetcher',
+      'meta-externalads',
+    ]) {
+      const specific = directives(agent)
+      const active = specific.length ? specific : common
+      const indexer = agent.toLowerCase() === 'meta-webindexer'
+      for (const path of [
+        '/_next/image?url=%2Fmedia%2Ffoto.webp&w=640&q=75',
+        '/media/film/one-hand-header-v1.mp4',
+        '/media/film/one-hand-header-v1-poster.webp',
+        '/media/film/one-hand-header-v1-mobile.mp4',
+      ]) {
+        expect(allowed(active, path), `${agent} ${path}`).toBe(!indexer)
+      }
+      for (const path of [
+        '/',
+        '/kurzusok/otthoni-kezrehab-program',
+        '/blog/cikk',
+        '/opengraph-image',
+        '/api/media/file/borito.webp',
+        '/media/foto.webp',
+        '/sitemap.xml',
+      ]) {
+        expect(allowed(active, path), `${agent} ${path}`).toBe(true)
+      }
+      for (const path of [
+        '/admin',
+        '/api/course-files/file/lecke.pdf',
+        '/kurzusaim/1',
+        '/fizetes/koszonom',
+      ]) {
+        expect(allowed(active, path), `${agent} ${path}`).toBe(false)
+      }
+    }
+  })
+
   it('minden AI-crawlert enged (a GEO-láthatóság előfeltétele)', () => {
     const agents = rules.map((rule) => rule.userAgent)
     for (const agent of [
       'GPTBot',
       'OAI-SearchBot',
+      'ChatGPT-User',
       'ClaudeBot',
+      'Claude-User',
+      'Claude-SearchBot',
       'PerplexityBot',
+      'Perplexity-User',
+      'CCBot',
       'Google-Extended',
+      'Google-Agent',
+      'Applebot-Extended',
+      'Bingbot',
+      'meta-externalagent',
     ]) {
       expect(agents).toContain(agent)
     }

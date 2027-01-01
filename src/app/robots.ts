@@ -99,6 +99,13 @@ export default function robots(): MetadataRoute.Robots {
         allow: ALLOWED_PATHS,
         disallow: DISALLOWED_PATHS,
       })),
+      // A saját csoport nem örökli a * szabályait (RFC 9309 §2.2.1).
+      // A megosztások előnézetét továbbra is a facebookexternalhit kéri.
+      {
+        userAgent: 'meta-webindexer',
+        allow: ALLOWED_PATHS,
+        disallow: [...DISALLOWED_PATHS, '/_next/image', '/media/film/'],
+      },
     ],
     sitemap: absoluteUrl('/sitemap.xml'),
     host: absoluteUrl('/'),
