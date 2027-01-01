@@ -29,6 +29,18 @@ export async function register(): Promise<void> {
     assertRequiredEnv((message, context) => logger.warn(message, context))
 
     installShutdownDrain({ log: logger.child({ module: 'shutdown' }) })
+
+    if (
+      process.env.ENABLE_MEMORY_MONITOR === 'true' &&
+      process.env.NEXT_PHASE !== 'phase-production-build'
+    ) {
+      try {
+        const { startMemoryMonitor } = await import('./lib/observability/memory-monitor')
+        startMemoryMonitor()
+      } catch {
+        logger.warn('runtime_memory_monitor_unavailable')
+      }
+    }
   }
 }
 
