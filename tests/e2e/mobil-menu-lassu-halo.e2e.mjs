@@ -12,8 +12,9 @@
  * PROFIL (a halott kattintás-elemzés lassított profilja): iPhone 14 emuláció,
  * CDP Network.emulateNetworkConditions (150 ms késleltetés, 1,6 Mbit/s le),
  * Emulation.setCPUThrottlingRate 4. Minden oldalt `domcontentloaded`-ig
- * töltünk, és AZONNAL koppintunk; a fióknak 500 ms-on belül nyitva kell lennie
- * (`:popover-open`, régi böngészőn `details[open]`).
+ * töltünk, és AZONNAL koppintunk. Az első pointerdown időbélyegétől számítva
+ * 500 ms-on belül nyitott fiókot kell látnunk egy képkockában (`:popover-open`,
+ * régi böngészőn `details[open]`). A Playwright teljes idejét külön mérjük.
  *
  * Futtatás egy `next build` + `next start` példány ellen (adatbázissal, a menü
  * a CMS-ből jön):
@@ -30,26 +31,52 @@ const { chromium, devices } = await import(pathToFileURL(path.resolve(playwright
 
 const OLDALAK = ['/', '/szolgaltatasok', '/rolunk']
 const NYITASI_HATAR_MS = 500
+// A hosszabb megfigyelés csak a késés és a nyitás hiányának elkülönítésére való.
+const MEGFIGYELES_MS = 5000
 const GOMB = '.kc-site-header__bar .kc-nav-mobile__toggle'
 
 /**
- * Nyitva van-e a fiók: popover (`:popover-open`) vagy a `<details>` tartalék.
- * Ha egyik sincs a lapon (a 2026-10-16 előtti, React-állapotú menü), a régi
- * fiók saját jele, a `data-open="true"` számít. Így az ellenpróba a régi kódon
- * is a valódi okból (nem nyílt ki) bukik, nem azért, mert a teszt nem találja
- * a fiókot. (A doboz láthatósága nem jó jel: a stíluslap megérkezése előtt a
- * rejtett fiók is a nézetablakban áll.)
+ * A tap() és az evaluate() is visszatérhet a határidő után. A böngészőben
+ * ezért már az oldal indulásakor figyeljük az első valódi koppintást. Az
+ * event.timeStamp a főszálra várást is beleszámítja. Képkockánként egyszer
+ * olvassuk a natív állapotot, elrendezésmérés és eseménybeavatkozás nélkül.
  */
-const NYITVA = () => {
-  const fiok = document.getElementById('kc-mobile-menu')
-  if (fiok && fiok.hasAttribute('popover') && typeof fiok.showPopover === 'function') {
-    return fiok.matches(':popover-open')
+function meresInditasa({ gomb, megfigyelesMs }) {
+  function nyitva() {
+    const fiok = document.getElementById('kc-mobile-menu')
+    if (fiok && fiok.hasAttribute('popover') && typeof fiok.showPopover === 'function') {
+      return fiok.matches(':popover-open')
+    }
+    const tartalek = document.querySelector('.kc-nav-mobile__fallback')
+    if (tartalek) return tartalek.hasAttribute('open')
+    // A natív popover előtti kód ellenpróbájához a régi állapotjelző is kell.
+    return document.querySelector('.kc-nav-mobile__drawer')?.getAttribute('data-open') === 'true'
   }
-  const tartalek = document.querySelector('.kc-nav-mobile__fallback')
-  if (tartalek) {
-    return tartalek.hasAttribute('open')
+
+  function elsoKoppintas(event) {
+    if (!event.isTrusted || !document.querySelector(gomb)?.contains(event.target)) return
+    window.removeEventListener('pointerdown', elsoKoppintas, true)
+    const kezdet = event.timeStamp
+    window.kcMenuMeres = new Promise((resolve) => {
+      let keret
+      const lejarat = window.setTimeout(() => {
+        cancelAnimationFrame(keret)
+        resolve({ ms: null, vegenNyitva: nyitva() })
+      }, megfigyelesMs)
+      function vizsgalat() {
+        if (!nyitva()) {
+          keret = requestAnimationFrame(vizsgalat)
+          return
+        }
+        // A rAF argumentuma a hosszú feladat előtt is keletkezhetett.
+        const ms = performance.now() - kezdet
+        window.clearTimeout(lejarat)
+        resolve({ ms })
+      }
+      keret = requestAnimationFrame(vizsgalat)
+    })
   }
-  return document.querySelector('.kc-nav-mobile__drawer')?.getAttribute('data-open') === 'true'
+  window.addEventListener('pointerdown', elsoKoppintas, { capture: true, passive: true })
 }
 
 /**
@@ -72,6 +99,7 @@ try {
     const context = await browser.newContext({ ...devices['iPhone 14'] })
     await csakSajatSzerver(context, baseUrl)
     const page = await context.newPage()
+    await page.addInitScript(meresInditasa, { gomb: GOMB, megfigyelesMs: MEGFIGYELES_MS })
     const cdp = await context.newCDPSession(page)
     await cdp.send('Network.enable')
     await cdp.send('Network.emulateNetworkConditions', {
@@ -90,26 +118,23 @@ try {
     const gomb = page.locator(GOMB).first()
     const doboz = await gomb.boundingBox()
     assert.ok(doboz, `${oldal}: a menügomb nem látszik DOMContentLoaded után`)
-    const koppintas = Date.now()
+    const koppintas = performance.now()
     await page.touchscreen.tap(doboz.x + doboz.width / 2, doboz.y + doboz.height / 2)
-
-    let nyitva = false
-    while (Date.now() - koppintas <= NYITASI_HATAR_MS) {
-      if (await page.evaluate(NYITVA)) {
-        nyitva = true
-        break
-      }
-      await page.waitForTimeout(20)
+    const meres = await page.evaluate(() => window.kcMenuMeres ?? null)
+    const teljesIdo = Math.round(performance.now() - koppintas)
+    let eredmeny
+    if (!meres) {
+      eredmeny = 'nem érkezett pointerdown a menügombra'
+    } else if (meres.ms === null) {
+      eredmeny = meres.vegenNyitva
+        ? 'a megfigyelés végén nyitva, de nem volt mérhető nyitott képkocka'
+        : `${MEGFIGYELES_MS} ms alatt nem láttunk nyitott fiókot`
+    } else {
+      eredmeny = `első nyitott képkocka ${meres.ms.toFixed(2)} ms`
     }
-    const reakcio = Date.now() - koppintas
-    console.log(
-      `${oldal}: DOMContentLoaded ${dcl} ms, első koppintás → ${nyitva ? `nyitva ${reakcio} ms alatt` : 'NEM nyílt'}`,
-    )
-    if (!nyitva) {
-      hibak.push(
-        `${oldal}: az első koppintás után ${NYITASI_HATAR_MS} ms-on belül nem nyílt ki a menü (elnyelt koppintás: 1)`,
-      )
-    }
+    const idoben = Number.isFinite(meres?.ms) && meres.ms >= 0 && meres.ms <= NYITASI_HATAR_MS
+    console.log(`${oldal}: DOMContentLoaded ${dcl} ms, ${eredmeny}, Playwright ${teljesIdo} ms`)
+    if (!idoben) hibak.push(`${oldal}: ${eredmeny}, határ ${NYITASI_HATAR_MS} ms`)
     await context.close()
   }
 } finally {
@@ -118,5 +143,5 @@ try {
 
 assert.deepEqual(hibak, [], hibak.join('\n'))
 console.log(
-  'PASS: lassított profilon az első koppintás 500 ms-on belül nyitja a menüt, elnyelt koppintás: 0',
+  `PASS: az első koppintás után ${NYITASI_HATAR_MS} ms-on belül látható a nyitott állapot`,
 )
